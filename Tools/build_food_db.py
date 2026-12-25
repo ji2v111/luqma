@@ -7,7 +7,6 @@ USDA's cleaned dump mixes kJ and kcal in one column, so energy is checked
 against the Atwater estimate (4/9/4) and converted where it is clearly kJ.
 """
 import os, re, sqlite3, sys, unicodedata
-import duckdb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEYS = ["calories","protein","fat","carbs","fiber","sugar","saturatedFat","transFat","cholesterol","sodium","potassium","calcium","iron","vitaminC","vitaminA"]
@@ -25,7 +24,15 @@ def atwater(p, f, c): return 4*(p or 0) + 9*(f or 0) + 4*(c or 0)
 def fix_energy(e, p, f, c):
     a = atwater(p, f, c)
     if e is None: return a
-    return e/4.184 if a > 5 and e/a > 2.2 else e
+    return e/4.184 if a > 2 and e/a > 1.6 else e   # fibre can only lower the real figure
+
+def dish_rows():
+    for l in open(f"{HERE}/dishes_estimated.tsv", encoding="utf8"):
+        if l.startswith("#") or not l.strip(): continue
+        x = l.rstrip("\n").split("\t"); v = [float(i) for i in x[2:10]]
+        a = atwater(v[1], v[2], v[3]); b = a - 2*v[4]
+        assert min(abs(a-v[0]), abs(b-v[0])) <= max(12, .12*a), (x[0], v[0], a)
+        yield x, v[:7]+[None,None,v[7]]+[None]*5
 
 def main(usda, off, out):
     if os.path.exists(out): os.remove(out)
@@ -43,6 +50,7 @@ def main(usda, off, out):
         db.execute(f"insert into food values({','.join('?'*(10+len(KEYS)))})", [n, ref, name, en, brand, code, src, pop, serving, grams, *vals])
         db.execute("insert into food_fts(rowid,t) values(?,?)", [n, norm(" ".join(x for x in (name, en, brand) if x))])
 
+    import duckdb
     c = duckdb.connect()
     c.execute("""create table g as select fdc_id, food_item n, data_type dt, serving_gram_weight w, Energy e, Protein p, "Total lipid (fat)" f,
       "Carbohydrate, by difference" c, "Fiber, total dietary" fi, "Fatty acids, total saturated" sf, "Fatty acids, total trans" tf, Cholesterol ch,
@@ -61,12 +69,8 @@ def main(usda, off, out):
         used.add(r[0]); add("usda:"+r[0], ar, r[1], None, None, 0, 1000, unit, float(grams), vals(r))
     assert not missing, missing
     # 2: Arabic dishes, estimated
-    for l in open(f"{HERE}/dishes_estimated.tsv", encoding="utf8"):
-        if l.startswith("#") or not l.strip(): continue
-        x = l.rstrip("\n").split("\t"); v = [float(i) for i in x[2:10]]
-        a = atwater(v[1], v[2], v[3])
-        assert abs(a - v[0]) <= max(12, .12*a), (x[0], v[0], a)
-        add("dish:"+x[1], x[0], x[1], None, None, 1, 900, x[10], float(x[11]), v[:7]+[None,None,v[7]]+[None]*5)
+    for x, v in dish_rows():
+        add("dish:"+x[1], x[0], x[1], None, None, 1, 900, x[10], float(x[11]), v)
     # 3: the rest of USDA's generic foods
     for r in c.execute("select * from g where e is not null order by fdc_id").fetchall():
         if r[0] in used or re.search(r"alcoholic|babyfood|infant formula|\bpork\b|\bbacon\b|\bham\b|\bbeer\b|\bwine\b|lard", r[1], re.I): continue
@@ -105,4 +109,4 @@ def main(usda, off, out):
     db.commit(); db.execute("vacuum"); db.close()
     print("total", n, "size MB", os.path.getsize(out)/1e6)
 
-main(*sys.argv[1:4])
+if __name__ == "__main__": main(*sys.argv[1:4])
