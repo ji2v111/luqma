@@ -16,6 +16,10 @@ public struct DaySummary: Sendable {
     public var stepCalories: Double
     public var food: Nutrients
     public var exerciseCalories: Double
+    public init(day: String, goal: DayGoal, entries: [DiaryEntry], exercises: [ExerciseEntry], log: DayLog, stepCalories: Double, food: Nutrients, exerciseCalories: Double) {
+        self.day = day; self.goal = goal; self.entries = entries; self.exercises = exercises; self.log = log
+        self.stepCalories = stepCalories; self.food = food; self.exerciseCalories = exerciseCalories
+    }
     public var remaining: Double { goal.target.calories - food.calories }
     public var netCalories: Double { food.calories - exerciseCalories }
     public func meal(_ i: Int) -> [DiaryEntry] { entries.filter { $0.meal == i } }

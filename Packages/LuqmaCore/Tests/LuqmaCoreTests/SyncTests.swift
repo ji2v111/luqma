@@ -49,3 +49,20 @@ final class SyncTests: XCTestCase {
         try s.queueAll(); XCTAssertEqual(try s.pendingCount(), 2); XCTAssertNil(s.lastSync)
     }
 }
+
+final class TextTests: XCTestCase {
+    override func tearDown() { Lang.table = [:]; Lang.isEnglish = false }
+    func testPhrases() {
+        XCTAssertEqual(L("باقي \(5) من \("س")"), "باقي 5 من س")
+        Lang.table = ["باقي %@ من %@": "%@ of %@ left", "ماء": "Water"]; Lang.isEnglish = true
+        XCTAssertEqual(L("باقي \(5) من \("100%@")"), "5 of 100%@ left")
+        XCTAssertEqual(L("ماء"), "Water"); XCTAssertEqual(tr("اسمي"), "اسمي")
+    }
+    func testDishArt() {
+        for (n, k) in [("كبسة دجاج", "kabsa"), ("شوربة عدس", "soup"), ("موز", "fruit"), ("بيض مسلوق", "eggs"), ("القهوة العربية", "drink"),
+                       ("صدر دجاج مشوي", "chicken"), ("Grilled chicken salad", "chicken"), ("تمر", "dates"), ("رز بسمتي مطبوخ", "rice"), ("سلطة خضراء", "salad")] {
+            XCTAssertEqual(DishArt.kind(n), k, n)
+        }
+        XCTAssertNil(DishArt.kind("زيت زيتون")); XCTAssertNil(DishArt.kind("Update steamer"))
+    }
+}

@@ -114,7 +114,7 @@ struct TodayView: View {
     private func complete() {
         let d = model.day
         var w: Double?
-        if model.change({ w = try $0.complete(d) }) {
+        if model.change(nil, { w = try $0.complete(d) }) {
             projection = w.map { "لو كل يوم مثل هاليوم، بيصير وزنك تقريبًا \(model.weight($0)) بعد 5 أسابيع." }
                 ?? "انحفظ اليوم. سعراتك المسجلة أقل من 1000، فما نقدر نعطيك توقع. إذا هذا كل أكلك، حاول تاكل كفايتك."
         }

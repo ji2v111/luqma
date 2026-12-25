@@ -158,7 +158,7 @@ struct FastingView: View {
         .navigationTitle("الصيام المتقطع").navigationBarTitleDisplayMode(.inline).toolbar { CloseButton(dismiss: dismiss) }
     }
     private func save(_ f: Fast) {
-        if model.change({ try $0.store.save(f) }) { Reminders.fast(endsAt: f.end == nil ? f.start.addingTimeInterval(f.goalHours * 3600) : nil) }
+        if model.change(nil, { try $0.store.save(f) }) { Reminders.fast(endsAt: f.end == nil ? f.start.addingTimeInterval(f.goalHours * 3600) : nil) }
     }
 }
 
