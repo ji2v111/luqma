@@ -5,6 +5,18 @@ import Speech
 import Vision
 import LuqmaCore
 
+/// Finds a product by its barcode: the user's own foods, then the phone's database, then Open Food Facts.
+@MainActor enum Products {
+    enum Result { case found(Food), missing, offline }
+    static func look(_ raw: String, _ model: AppModel) async -> Result {
+        let code = FoodDatabase.normalizeBarcode(raw)
+        if let mine = model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }.first(where: { $0.food.barcode == code && !code.isEmpty }) { return .found(mine.food) }
+        if let f = model.foods.barcode(raw) { return .found(f) }
+        guard let r = OpenFoodFacts.productRequest(raw) else { return .missing }
+        do { let (d, _) = try await URLSession.shared.data(for: r); return OpenFoodFacts.parseProduct(d).map { .found($0) } ?? .missing } catch { return .offline }
+    }
+}
+
 // MARK: Barcode
 
 struct BarcodeView: View {
@@ -14,43 +26,86 @@ struct BarcodeView: View {
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var found: Portion?
     @State private var missing: String?
+    @State private var offline = false
     @State private var busy = false
     @State private var typed = ""
+    @State private var photo = false
+    @State private var create = false
     var body: some View {
-        VStack(spacing: 16) {
-            if access == .authorized {
-                BarcodeCamera(paused: busy || found != nil || missing != nil) { c in Task { await look(c) } }
-                    .overlay { RoundedRectangle(cornerRadius: 16).stroke(.white, lineWidth: 3).frame(width: 270, height: 150) }
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            } else if access == .notDetermined { Spacer(); ProgressView(); Spacer() }
-            else { Empty(icon: "camera", title: "الكاميرا مقفلة", text: "فعّلها من إعدادات الآيفون، أو اكتب رقم الباركود تحت.") }
-            if busy { ProgressView("نبحث عن المنتج") }
-            HStack {
-                TextField("أو اكتب رقم الباركود", text: $typed).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                Button("بحث") { let c = typed; Task { await look(c) } }.disabled(typed.isEmpty || busy)
+        VStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color(hex: 0x0A1512))
+                if access == .authorized {
+                    BarcodeCamera(paused: busy || found != nil || missing != nil) { c in Task { await look(c) } }.clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                    ScanFrame(busy: busy)
+                } else if access != .notDetermined {
+                    VStack(spacing: 10) { Icon("camera", 34); Text(L("الكاميرا مقفلة")).font(.lq(18, .semi)); Text(L("فعّلها من إعدادات الآيفون، أو اكتب رقم الباركود تحت.")).font(.lq(14)).multilineTextAlignment(.center).opacity(0.8) }.foregroundStyle(.white).padding(30)
+                }
+            }
+            if let code = missing { notFound(code).transition(.move(edge: .bottom).combined(with: .opacity)) } else {
+                HStack(spacing: 10) {
+                    TextField(L("أو اكتب رقم الباركود"), text: $typed).keyboardType(.numberPad).padding(.horizontal, 20).frame(minHeight: 52).background(Color.card, in: Capsule())
+                    Button { let c = typed; Task { await look(c) } } label: { Round("magnifying-glass", 52, fill: .brand, tint: .onBrand) }.buttonStyle(.press).disabled(typed.isEmpty || busy).accessibilityLabel(L("بحث"))
+                }
+                Button { missing = nil; photo = true } label: { HStack(spacing: 8) { Icon("image", 19); Text(L("ما فيه باركود؟ صوّر الملصق")) } }.buttonStyle(.soft)
             }
         }
-        .padding(16)
-        .navigationTitle("مسح الباركود").navigationBarTitleDisplayMode(.inline)
-        .toolbar { CloseButton(dismiss: dismiss) }
+        .padding(18).background(Color.page).animation(Motion.on ? Motion.spring : nil, value: missing)
+        .navigationTitle(L("مسح الباركود")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .task { if access == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .video); access = AVCaptureDevice.authorizationStatus(for: .video) } }
-        .sheet(item: $found) { p in NavigationStack { FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }) } }
-        .sheet(isPresented: Binding(get: { missing != nil }, set: { if !$0 { missing = nil } })) {
-            NavigationStack { CreateFoodView(barcode: missing ?? "") { p in model.log([p], meal: meal); dismiss() } }
+        .sheet(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
+        .navigationDestination(isPresented: $photo) { PhotoView(kind: "product", meal: meal, barcode: missing ?? "") }
+        .navigationDestination(isPresented: $create) { CreateFoodView(barcode: missing ?? "") { p in model.log([p], meal: meal); dismiss() } }
+    }
+    private func notFound(_ code: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(offline ? L("المنتج مو محفوظ في جوالك") : L("ما لقينا هالمنتج")).lq(18, .semi)
+            Text(offline ? L("نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت.") : L("صوّر ملصق القيم الغذائية ويقراه Claude، أو اكتبه بنفسك.")).lq(14, .regular, .mute)
+            Button { photo = true } label: { HStack(spacing: 8) { Icon("camera", 20); Text(L("صوّر الملصق")) } }.buttonStyle(.primary)
+            HStack(spacing: 10) {
+                Button(L("أضفه يدويًا")) { create = true }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 48))
+                Button(L("امسح غيره")) { missing = nil }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 48))
+            }
         }
+        .card()
     }
     private func look(_ raw: String) async {
         guard !busy else { return }
-        busy = true
-        defer { busy = false }
-        let code = FoodDatabase.normalizeBarcode(raw)
-        if let mine = model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }.first(where: { $0.food.barcode == code && !code.isEmpty }) { found = Portion(food: mine.food); return }
-        if let f = model.foods.barcode(raw) { found = Portion(food: f); return }
-        guard let r = OpenFoodFacts.productRequest(raw) else { return }
-        do {
-            let (d, _) = try await URLSession.shared.data(for: r)
-            if let f = OpenFoodFacts.parseProduct(d) { found = Portion(food: f) } else { model.show("المنتج مو موجود، أضفه أنت"); missing = raw }
-        } catch { model.alert = "المنتج مو محفوظ في الجوال، ونحتاج إنترنت للبحث عنه." }
+        busy = true; defer { busy = false }
+        switch await Products.look(raw, model) {
+        case .found(let f): found = Portion(food: f)
+        case .missing: offline = false; missing = raw
+        case .offline: offline = true; missing = raw
+        }
+    }
+}
+
+/// Corner marks with a light sweeping between them.
+struct ScanFrame: View {
+    var busy: Bool
+    @State private var down = false
+    var body: some View {
+        ZStack {
+            Corners().stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            Capsule().fill(LinearGradient(colors: [.clear, Color(hex: 0x5FD3A8), .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 3).shadow(color: Color(hex: 0x5FD3A8), radius: 8)
+                .offset(y: down ? 66 : -66).opacity(busy ? 0 : 1)
+            if busy { ProgressView().controlSize(.large).tint(.white) }
+        }
+        .frame(width: 272, height: 160).allowsHitTesting(false).accessibilityHidden(true)
+        .onAppear { if Motion.on { withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) { down = true } } }
+    }
+    struct Corners: Shape {
+        func path(in r: CGRect) -> Path {
+            Path { p in
+                let l: CGFloat = 26, k: CGFloat = 22
+                for (x, y, sx, sy) in [(r.minX, r.minY, 1.0, 1.0), (r.maxX, r.minY, -1.0, 1.0), (r.minX, r.maxY, 1.0, -1.0), (r.maxX, r.maxY, -1.0, -1.0)] {
+                    p.move(to: CGPoint(x: x, y: y + sy * (l + k)))
+                    p.addLine(to: CGPoint(x: x, y: y + sy * k))
+                    p.addQuadCurve(to: CGPoint(x: x + sx * k, y: y), control: CGPoint(x: x, y: y))
+                    p.addLine(to: CGPoint(x: x + sx * (l + k), y: y))
+                }
+            }
+        }
     }
 }
 
@@ -94,7 +149,7 @@ struct BarcodeCamera: UIViewControllerRepresentable {
     }
 }
 
-// MARK: Review list shared by voice and meal scan
+// MARK: Review list shared by voice and meal photos
 
 struct ReviewList: View {
     @Environment(AppModel.self) private var model
@@ -102,11 +157,12 @@ struct ReviewList: View {
     @State var meal: Int
     var done: () -> Void
     var body: some View {
-        Form {
-            MealPicker(meal: $meal)
-            PortionsSection(title: "راجع الأصناف والكميات", items: $items)
-            Section { MacroLine(n: items.map(\.nutrients).total()) }
-            Button { model.log(items, meal: meal); done() } label: { Text("تسجيل \(items.count) أصناف").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).disabled(items.isEmpty)
+        LQForm {
+            Section { MacroLine(n: items.map(\.nutrients).total()).padding(.vertical, 6); MealPicker(meal: $meal) }
+            PortionsSection(title: L("راجع الأصناف والكميات"), items: $items)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button(L("تسجيل \(items.count) أصناف")) { model.log(items, meal: meal); done() }.buttonStyle(.primary).disabled(items.isEmpty).padding(.horizontal, 18).padding(.bottom, 8)
         }
     }
 }
@@ -118,6 +174,8 @@ final class Dictation {
     var text = ""
     var listening = false
     var error: String?
+    /// 0…1, for the moving bars.
+    var loudness = 0.0
     @ObservationIgnored private var engine: AVAudioEngine?
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
@@ -126,15 +184,16 @@ final class Dictation {
         error = nil
         let speech = await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) } }
         let mic = await AVAudioApplication.requestRecordPermission()
-        guard speech == .authorized, mic else { error = "فعّل الميكروفون والتعرف على الكلام من إعدادات الآيفون، أو اكتب أكلك."; return }
-        guard let r = SFSpeechRecognizer(locale: Locale(identifier: locale)), r.isAvailable else { error = "التعرف على الكلام غير متاح الآن. اكتب أكلك."; return }
+        guard speech == .authorized, mic else { error = L("فعّل الميكروفون والتعرف على الكلام من إعدادات الآيفون، أو اكتب أكلك."); return }
+        guard let r = SFSpeechRecognizer(locale: Locale(identifier: locale)), r.isAvailable else { error = L("التعرف على الكلام غير متاح الآن. اكتب أكلك."); return }
         do {
             let s = AVAudioSession.sharedInstance()
             try s.setCategory(.record, mode: .measurement, options: .duckOthers)
             try s.setActive(true, options: .notifyOthersOnDeactivation)
             let e = AVAudioEngine(), req = SFSpeechAudioBufferRecognitionRequest()
             req.shouldReportPartialResults = true
-            Self.tap(e, req)
+            if r.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+            Self.tap(e, req) { [weak self] v in Task { @MainActor in self?.loudness = v } }
             e.prepare(); try e.start()
             engine = e; request = req; listening = true
             task = r.recognitionTask(with: req) { [weak self] res, err in
@@ -144,15 +203,21 @@ final class Dictation {
                     if end { self?.stop() }
                 }
             }
-        } catch { self.error = "تعذر تشغيل الميكروفون."; stop() }
+        } catch { self.error = L("تعذر تشغيل الميكروفون."); stop() }
     }
     /// The tap runs on the audio thread, so it must not inherit the main actor.
-    nonisolated private static func tap(_ e: AVAudioEngine, _ req: SFSpeechAudioBufferRecognitionRequest) {
-        e.inputNode.installTap(onBus: 0, bufferSize: 1024, format: e.inputNode.outputFormat(forBus: 0)) { b, _ in req.append(b) }
+    nonisolated private static func tap(_ e: AVAudioEngine, _ req: SFSpeechAudioBufferRecognitionRequest, _ level: @escaping @Sendable (Double) -> Void) {
+        e.inputNode.installTap(onBus: 0, bufferSize: 1024, format: e.inputNode.outputFormat(forBus: 0)) { b, _ in
+            req.append(b)
+            guard let d = b.floatChannelData?[0], b.frameLength > 0 else { return }
+            var sum: Float = 0
+            for i in 0..<Int(b.frameLength) { sum += d[i] * d[i] }
+            level(min(1, Double((sum / Float(b.frameLength)).squareRoot()) * 9))
+        }
     }
     func stop() {
         guard listening || engine != nil else { return }
-        listening = false
+        listening = false; loudness = 0
         engine?.stop(); engine?.inputNode.removeTap(onBus: 0); engine = nil
         request?.endAudio(); request = nil; task = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -165,81 +230,150 @@ struct VoiceView: View {
     var meal: Int
     @State private var d = Dictation()
     @State private var items: [Portion]?
-    @AppStorage("voiceLocale") private var locale = "ar-SA"
+    @AppStorage("voiceLocale") private var locale = Prefs.systemLanguage == "ar" ? "ar-SA" : "en-US"
     var body: some View {
         Group {
-            if items != nil { ReviewList(items: Binding(get: { items ?? [] }, set: { items = $0 }), meal: meal) { dismiss() } }
-            else {
-                Form {
-                    Section { TextField("مثال: بيضتين وكوب حليب و100 جرام رز", text: $d.text, axis: .vertical).lineLimit(3...8) }
-                    Section {
-                        Picker("اللغة", selection: $locale) { Text("العربية").tag("ar-SA"); Text("English").tag("en-US") }.disabled(d.listening)
-                        Button { if d.listening { d.stop() } else { Task { await d.start(locale) } } } label: {
-                            Label(d.listening ? "إيقاف" : "تكلم", systemImage: d.listening ? "stop.circle.fill" : "mic.circle.fill").font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 52)
-                        }
-                        if let e = d.error { Text(e).foregroundStyle(Color.over) }
-                    }
-                    Button("عرض الأصناف") { analyze() }.disabled(d.text.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
+            if items != nil { ReviewList(items: Binding(get: { items ?? [] }, set: { items = $0 }), meal: meal) { dismiss() }.transition(.move(edge: .trailing).combined(with: .opacity)) }
+            else { speak }
         }
-        .navigationTitle("تسجيل صوتي").navigationBarTitleDisplayMode(.inline)
-        .toolbar { CloseButton(dismiss: dismiss) }
-        .onDisappear { d.stop() }
+        .navigationTitle(L("تسجيل صوتي")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }.onDisappear { d.stop() }
+    }
+    private var speak: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                Chips(items: [("ar-SA", "العربية"), ("en-US", "English")], pick: $locale).disabled(d.listening)
+                TextField(L("مثال: بيضتين وكوب حليب و100 جرام رز"), text: $d.text, axis: .vertical).font(.lq(20, .medium)).lineLimit(3...8).frame(minHeight: 110, alignment: .top).card(20)
+                if let e = d.error { Notice(text: e) }
+                Button { if d.listening { d.stop() } else { Task { await d.start(locale) } } } label: {
+                    ZStack {
+                        ForEach(0..<3, id: \.self) { i in
+                            Circle().fill(Color.brand.opacity(0.13)).frame(width: 104, height: 104).scaleEffect(d.listening ? 1 + d.loudness * (0.35 + Double(i) * 0.4) + Double(i) * 0.1 : 1)
+                        }
+                        Round(d.listening ? "stop" : "microphone", 104, fill: .brand, tint: .onBrand)
+                    }
+                    .animation(Motion.on ? .easeOut(duration: 0.12) : nil, value: d.loudness)
+                }
+                .buttonStyle(.press).padding(.vertical, 26).sensoryFeedback(.impact(weight: .medium), trigger: d.listening).accessibilityLabel(d.listening ? L("إيقاف") : L("تكلم"))
+                Text(d.listening ? L("نسمعك، قل وش أكلت وكم") : L("اضغط وتكلم، أو اكتب فوق")).lq(15, .regular, .mute)
+            }
+            .padding(18)
+        }
+        .scrollDismissesKeyboard(.interactively).background(Color.page)
+        .safeAreaInset(edge: .bottom) { Button(L("عرض الأصناف")) { analyze() }.buttonStyle(.primary).disabled(d.text.trimmingCharacters(in: .whitespaces).isEmpty).padding(.horizontal, 18).padding(.bottom, 8) }
     }
     private func analyze() {
         d.stop()
         let db = model.foods, mine = model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }.map(\.food)
         let parsed = PhraseParser { !db.search($0, limit: 1).isEmpty }.parse(d.text)
         let hits = parsed.compactMap { $0.resolve(in: db, extra: mine) }
-        if hits.isEmpty { d.error = "ما تعرفنا على أي صنف. جرّب تكتب اسم الأكل والكمية." } else {
-            if hits.count < parsed.count { model.show("فيه \(parsed.count - hits.count) ما تعرفنا عليه") }
-            items = hits
+        if hits.isEmpty { d.error = L("ما تعرفنا على أي صنف. جرّب تكتب اسم الأكل والكمية.") } else {
+            if hits.count < parsed.count { model.show(L("فيه \(parsed.count - hits.count) ما تعرفنا عليه")) }
+            animate { items = hits }
         }
     }
 }
 
-// MARK: Meal scan
+// MARK: Photos
 
-struct MealScanView: View {
+/// A photo of a meal or of a product's label. A barcode in the picture is looked up first.
+/// After that the photo goes to Claude: through the user's connector, or directly with their own API key.
+struct PhotoView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    var meal: Int
+    var kind: String
+    @State var meal: Int
+    var barcode = ""
     @State private var pick: PhotosPickerItem?
     @State private var camera = false
     @State private var image: UIImage?
-    @State private var hint = ""
+    @State private var note = ""
     @State private var items: [Portion]?
+    @State private var found: Portion?
+    @State private var code = ""
     @State private var busy = false
+    @State private var sent = false
     @State private var error: String?
+    private var product: Bool { kind == "product" }
+
     var body: some View {
         Group {
-            if items != nil { ReviewList(items: Binding(get: { items ?? [] }, set: { items = $0 }), meal: meal) { dismiss() } }
-            else {
-                Form {
-                    if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 280).clipShape(RoundedRectangle(cornerRadius: 14)).frame(maxWidth: .infinity) }
-                    Section {
-                        if UIImagePickerController.isSourceTypeAvailable(.camera) { Button("التقط صورة", systemImage: "camera") { camera = true } }
-                        PhotosPicker(selection: $pick, matching: .images) { Label("اختر من الصور", systemImage: "photo") }
-                    }
-                    let key = Keychain.get()
-                    Section {
-                        if key != nil { TextField("ملاحظة تساعد التقدير (اختياري)", text: $hint) }
-                        Button { Task { await scan(key) } } label: { if busy { HStack { ProgressView(); Text("نحلل الصورة") } } else { Text("تحليل الوجبة") } }.disabled(image == nil || busy)
-                        if let error { Text(error).foregroundStyle(Color.over) }
-                    } footer: {
-                        Text(key != nil ? "تُرسل الصورة إلى Claude لتقدير الكميات. النتيجة تقديرية وتقدر تعدلها."
-                                        : "التحليل داخل الجوال: يتعرف على نوع الأكل فقط، والكمية تحددها أنت. لتقدير الكمية أضف مفتاح Claude من الإعدادات.")
-                    }
-                }
-            }
+            if items != nil { ReviewList(items: Binding(get: { items ?? [] }, set: { items = $0 }), meal: meal) { dismiss() }.transition(.move(edge: .trailing).combined(with: .opacity)) }
+            else if sent { sentPage.transition(.opacity) }
+            else { shoot }
         }
-        .navigationTitle("تصوير الوجبة").navigationBarTitleDisplayMode(.inline)
-        .toolbar { CloseButton(dismiss: dismiss) }
-        .fullScreenCover(isPresented: $camera) { CameraPicker { image = $0 }.ignoresSafeArea() }
-        .onChange(of: pick) { _, p in Task { if let d = try? await p?.loadTransferable(type: Data.self), let i = UIImage(data: d) { image = i } } }
+        .navigationTitle(product ? L("تصوير منتج") : L("تصوير الوجبة")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .fullScreenCover(isPresented: $camera) { CameraPicker { take($0) }.ignoresSafeArea() }
+        .onChange(of: pick) { _, p in Task { if let d = try? await p?.loadTransferable(type: Data.self), let i = UIImage(data: d) { take(i) } } }
+        .sheet(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
     }
 
+    private var shoot: some View {
+        let key = Keychain.get(), linked = model.cloud.link != nil
+        return ScrollView {
+            VStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 34, style: .continuous).fill(LinearGradient(colors: product ? [Color(hex: 0xCBE9F8), Color(hex: 0x8CCBEB)] : [Color(hex: 0xFFD98A), Color(hex: 0xFFB45A)], startPoint: .top, endPoint: .bottom))
+                    if let image { Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 300).clipped().transition(.scale(scale: 0.9).combined(with: .opacity)) }
+                    else { VStack(spacing: 10) { Icon(product ? "barcode" : "fork-knife", 54); Text(product ? L("صوّر الباركود أو جدول القيم الغذائية") : L("صوّر الصحن من فوق وخله كامل في الصورة")).font(.lq(15, .medium)).multilineTextAlignment(.center) }.foregroundStyle(product ? Color(hex: 0x0A3A57) : Color(hex: 0x4A2C00)).padding(30) }
+                    if busy { Color.black.opacity(0.35); ProgressView().controlSize(.large).tint(.white) }
+                }
+                .frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                HStack(spacing: 10) {
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { HStack(spacing: 8) { Icon("camera", 20); Text(image == nil ? L("التقط صورة") : L("صورة ثانية")) } }.buttonStyle(Primary(fill: image == nil ? .brand : .brandSoft, text: image == nil ? .onBrand : .brand, height: 52)) }
+                    PhotosPicker(selection: $pick, matching: .images) { HStack(spacing: 8) { Icon("image", 20); Text(L("من الصور")) } }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 52))
+                }
+                MealChips(meal: $meal)
+                if linked || key != nil { TextField(product ? L("كم أكلت؟ مثل: نص علبة (اختياري)") : L("ملاحظة تساعد التقدير (اختياري)"), text: $note, axis: .vertical).padding(.horizontal, 20).frame(minHeight: 54).background(Color.card, in: RoundedRectangle(cornerRadius: 27, style: .continuous)) }
+                if let error { Notice(text: error) }
+                Text(explain(key != nil, linked)).lq(13, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
+                if !linked, product || key == nil { NavigationLink { AdvancedView() } label: { HStack(spacing: 8) { Icon("link", 18); Text(L("اربط Claude من الإعدادات المتقدمة")) } }.buttonStyle(.soft) }
+            }
+            .padding(18)
+        }
+        .scrollDismissesKeyboard(.interactively).background(Color.page)
+        .safeAreaInset(edge: .bottom) {
+            if image != nil {
+                VStack(spacing: 8) {
+                    if linked { Button { send() } label: { HStack(spacing: 8) { Icon("sparkle", 19); Text(L("أرسلها إلى Claude")) } }.buttonStyle(.primary) }
+                    if !product { Button(key != nil ? L("حلّلها الآن بمفتاحي") : L("تعرّف عليها في الجوال")) { Task { await scan(key) } }.buttonStyle(linked ? .soft : .primary) }
+                }
+                .disabled(busy).padding(.horizontal, 18).padding(.vertical, 8).transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+    }
+    private func explain(_ key: Bool, _ linked: Bool) -> String {
+        if linked { return L("تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى.") }
+        if product { return L("إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج ربط Claude.") }
+        return key ? L("تُرسل الصورة إلى Claude لتقدير الكميات. النتيجة تقديرية وتقدر تعدلها.") : L("بدون ربط Claude يتعرف الجوال على نوع الأكل فقط، والكمية تحددها أنت.")
+    }
+    private var sentPage: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Round("sparkle", 96, fill: .brand, tint: .onBrand).rise()
+            Text(model.cloud.online ? L("في الطريق إلى Claude") : L("محفوظة لين يرجع النت")).lq(24, .bold).rise(1)
+            Text(L("افتح Claude وقل له: اقرأ صور لقمة. بعدها ترجع القيم والكميات ليومك لحالها.")).lq(16, .regular, .mute).multilineTextAlignment(.center).rise(2)
+            Spacer()
+            Button { UIPasteboard.general.string = L("اقرأ صور لقمة المنتظرة وسجّلها"); UIApplication.shared.open(Cloud.openClaude); dismiss() } label: { Text(L("انسخ الطلب وافتح Claude")) }.buttonStyle(.primary)
+            Button(L("تمام")) { dismiss() }.buttonStyle(.soft)
+        }
+        .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
+    }
+
+    private func take(_ i: UIImage) {
+        animate { image = i }; error = nil
+        Task {
+            // The camera may already see a barcode we know.
+            guard let c = await Self.barcode(i) else { return }
+            code = c
+            busy = true; defer { busy = false }
+            if case .found(let f) = await Products.look(c, model) { found = Portion(food: f) }
+        }
+    }
+    private func send() {
+        guard let image else { return }
+        if model.cloud.send(image, kind: kind, day: model.day, meal: meal, note: note.trimmingCharacters(in: .whitespaces), barcode: code.isEmpty ? barcode : code) { animate { sent = true } }
+        else { error = L("ما قدرنا نحفظ الصورة.") }
+    }
     private func scan(_ key: String?) async {
         guard let image else { return }
         busy = true; error = nil
@@ -248,14 +382,14 @@ struct MealScanView: View {
         do {
             let foods: [Food]
             if let key, let jpeg = small.jpegData(compressionQuality: 0.8) {
-                let (d, r) = try await URLSession.shared.data(for: Claude.mealScan(key: key, jpeg: jpeg, hint: hint))
+                let (d, r) = try await URLSession.shared.data(for: Claude.mealScan(key: key, jpeg: jpeg, hint: note))
                 foods = try Claude.meal(d, status: (r as? HTTPURLResponse)?.statusCode ?? 0)
             } else {
                 var seen = Set<String>()
                 foods = try await Self.labels(small).compactMap { FoodLabels.food($0, model.foods) }.filter { seen.insert($0.id).inserted }
             }
-            if foods.isEmpty { error = "ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث." } else { items = foods.map { Portion(food: $0) } }
-        } catch let e as Claude.Failure { error = e.message } catch { self.error = "تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية." }
+            if foods.isEmpty { error = L("ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.") } else { animate { items = foods.map { Portion(food: $0) } } }
+        } catch let e as Claude.Failure { error = e.message } catch { self.error = L("تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.") }
     }
 
     nonisolated private static func labels(_ image: UIImage) async throws -> [String] {
@@ -264,6 +398,15 @@ struct MealScanView: View {
             let r = VNClassifyImageRequest()
             try VNImageRequestHandler(cgImage: cg).perform([r])
             return (r.results ?? []).filter { $0.confidence > 0.25 }.map(\.identifier)
+        }.value
+    }
+    nonisolated private static func barcode(_ image: UIImage) async -> String? {
+        guard let cg = image.cgImage else { return nil }
+        return await Task.detached {
+            let r = VNDetectBarcodesRequest()
+            r.symbologies = [.ean13, .ean8, .upce]
+            try? VNImageRequestHandler(cgImage: cg).perform([r])
+            return r.results?.first?.payloadStringValue
         }.value
     }
 }

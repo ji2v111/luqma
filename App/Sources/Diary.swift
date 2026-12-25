@@ -9,123 +9,116 @@ struct DiaryView: View {
     @State private var picked = Set<String>()
     @State private var naming: [DiaryEntry]?
     @State private var mealName = ""
-    @State private var copying: [DiaryEntry]?
-    @State private var copyDate = Date()
+    @State private var copying: Copying?
+    struct Copying: Identifiable { let id = newID(); var entries: [DiaryEntry] }
 
     var body: some View {
         let s = model.summary()
         ScrollViewReader { proxy in
-            List {
+            LQForm {
                 Section { equation(s) }
-                ForEach(Array(model.settings.mealNames.enumerated()), id: \.offset) { i, name in meal(s, i, name) }
-                Section("التمارين") {
+                ForEach(model.settings.mealNames.indices, id: \.self) { meal(s, $0, model.mealName($0)) }
+                Section(L("التمارين")) {
                     ForEach(s.exercises) { e in
                         LabeledContent {
-                            if e.isCardio { Text("+\(model.energy(e.calories))").monospacedDigit() }
-                        } label: { Text(e.name); Text(e.isCardio ? "\(Fmt.int(e.minutes)) دقيقة" : "\(e.sets) × \(e.reps) · \(model.weight(e.weightKg))") }
-                        .swipeActions { Button("حذف", role: .destructive) { model.change { try $0.store.delete(e) } } }
+                            if e.isCardio { Text("+\(model.energy(e.calories))") }
+                        } label: { Text(tr(e.name)); Text(e.isCardio ? L("\(Fmt.int(e.minutes)) دقيقة") : "\(e.sets) × \(e.reps)" + L("، ") + model.weight(e.weightKg)).font(.lq(13)) }
+                        .swipeActions { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(e) } } }
                     }
-                    if s.stepCalories > 0 { LabeledContent("تعديل الخطوات", value: "+\(model.energy(s.stepCalories))") }
-                    Button("إضافة تمرين") { model.sheet = .exercise }
+                    if s.stepCalories > 0 { LabeledContent(L("تعديل الخطوات"), value: "+\(model.energy(s.stepCalories))") }
+                    Button(L("إضافة تمرين")) { model.sheet = .exercise }
                 }
-                Section("ملاحظات") {
-                    NoteField(title: "ملاحظات الأكل", day: model.day, path: \.foodNote).id("f" + model.day)
-                    NoteField(title: "ملاحظات التمرين", day: model.day, path: \.exerciseNote).id("e" + model.day)
+                Section(L("ملاحظات")) {
+                    NoteField(title: L("ملاحظات الأكل"), day: model.day, path: \.foodNote).id("f" + model.day)
+                    NoteField(title: L("ملاحظات التمرين"), day: model.day, path: \.exerciseNote).id("e" + model.day)
                 }
             }
-            .onAppear { if let focus { proxy.scrollTo("meal\(focus)", anchor: .top) } }
+            .onAppear { if let focus, focus > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { animate { proxy.scrollTo("meal\(focus)", anchor: .top) } } } }
         }
-        .navigationTitle("يوميات \(dayTitle(model.day))").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L("يوميات \(dayTitle(model.day))")).navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { Button(selecting ? "تم" : "تحديد") { selecting.toggle(); picked = [] } }
-            if selecting {
-                ToolbarItemGroup(placement: .bottomBar) {
-                    let e = s.entries.filter { picked.contains($0.id) }
-                    Button("نسخ") { copyDate = Date(); copying = e }.disabled(e.isEmpty)
-                    Spacer()
-                    Button("حفظ كوجبة") { mealName = ""; naming = e }.disabled(e.isEmpty)
-                    Spacer()
-                    Button("حذف", role: .destructive) { model.change { j in for x in e { try j.store.delete(x) } }; selecting = false; picked = [] }
-                }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { animate { selecting.toggle(); picked = [] } } label: { Text(selecting ? L("تم") : L("تحديد")).font(.lq(15, .semi)) }
             }
         }
-        .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
-        .sheet(item: $editing) { e in NavigationStack { FoodDetailView(portion: e.portion!, meal: e.meal, entry: e) } }
-        .alert("اسم الوجبة", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
-            TextField("مثال: فطور الدوام", text: $mealName)
-            Button("حفظ") {
+        .safeAreaInset(edge: .bottom) { if selecting { selectionBar(s.entries.filter { picked.contains($0.id) }).transition(.move(edge: .bottom).combined(with: .opacity)) } }
+        .sheet(item: $editing) { e in FoodDetailView(portion: e.portion!, meal: e.meal, entry: e).feedback() }
+        .sheet(item: $copying) { c in
+            DayPicker(title: L("نسخ إلى يوم"), day: Date()) { to in
+                let d = Day.key(to)
+                model.change(L("انتسخ إلى \(dayTitle(d))")) { try $0.copy(c.entries, to: d) }
+                animate { selecting = false; picked = [] }
+            }
+        }
+        .alert(L("اسم الوجبة"), isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
+            TextField(L("مثال: فطور الدوام"), text: $mealName)
+            Button(L("حفظ")) {
                 let items = (naming ?? []).compactMap(\.portion), n = mealName.trimmingCharacters(in: .whitespaces)
-                guard !items.isEmpty, !n.isEmpty else { model.alert = "اختر أصنافًا واكتب اسمًا للوجبة."; return }
-                model.change("انحفظت الوجبة") { try $0.store.save(SavedMeal(name: n, items: items)) }
-                selecting = false; picked = []
+                guard !items.isEmpty, !n.isEmpty else { model.alert = L("اختر أصنافًا واكتب اسمًا للوجبة."); return }
+                model.change(L("انحفظت الوجبة")) { try $0.store.save(SavedMeal(name: n, items: items)) }
+                animate { selecting = false; picked = [] }
             }
-            Button("إلغاء", role: .cancel) {}
+            Button(L("إلغاء"), role: .cancel) {}
         }
-        .sheet(isPresented: Binding(get: { copying != nil }, set: { if !$0 { copying = nil } })) {
-            NavigationStack {
-                DatePicker("إلى يوم", selection: $copyDate, displayedComponents: .date).datePickerStyle(.graphical).padding()
-                    .navigationTitle("نسخ إلى").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("نسخ") {
-                        let e = copying ?? [], d = Day.key(copyDate)
-                        model.change("انتسخ إلى \(dayTitle(d))") { try $0.copy(e, to: d) }
-                        copying = nil; selecting = false; picked = []
-                    } } }
-            }
-            .presentationDetents([.medium, .large])
+    }
+
+    private func selectionBar(_ e: [DiaryEntry]) -> some View {
+        HStack(spacing: 10) {
+            Button(L("نسخ")) { copying = Copying(entries: e) }.buttonStyle(Primary(height: 48))
+            Button(L("حفظ كوجبة")) { mealName = ""; naming = e }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 48))
+            Button { model.change { j in for x in e { try j.store.delete(x) } }; animate { selecting = false; picked = [] } } label: { Round("trash", 48, fill: .over.opacity(0.14), tint: .over) }.buttonStyle(.press).accessibilityLabel(L("حذف"))
         }
+        .disabled(e.isEmpty).padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 34, style: .continuous)).padding(.horizontal, 14)
     }
 
     private func equation(_ s: DaySummary) -> some View {
-        HStack {
-            part(s.goal.base.calories, "الهدف"); Text("−"); part(s.food.calories, "الأكل"); Text("+"); part(s.exerciseCalories, "التمرين"); Text("=")
-            part(model.settings.addExerciseCalories ? s.remaining : s.goal.base.calories - s.food.calories, "الباقي", bold: true)
+        HStack(spacing: 4) {
+            part(s.goal.base.calories, L("الهدف")); Text("−"); part(s.food.calories, L("الأكل")); Text("+"); part(s.exerciseCalories, L("التمرين")); Text("=")
+            part(model.settings.addExerciseCalories ? s.remaining : s.goal.base.calories - s.food.calories, L("الباقي"), bold: true)
         }
-        .foregroundStyle(.secondary).accessibilityElement(children: .combine)
+        .foregroundStyle(Color.mute).padding(.vertical, 4).accessibilityElement(children: .combine)
     }
     private func part(_ v: Double, _ t: String, bold: Bool = false) -> some View {
-        VStack(spacing: 2) {
-            Text(model.energy(v)).font(.subheadline.weight(bold ? .bold : .semibold).monospacedDigit()).foregroundStyle(v < 0 ? Color.over : bold ? .brand : .primary)
-            Text(t).font(.caption)
-        }
-        .frame(maxWidth: .infinity)
+        VStack(spacing: 1) { Text(model.energy(v)).lq(16, .bold, v < 0 ? .over : bold ? .brand : .ink); Text(t).lq(12, .regular, .mute) }.frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.6)
     }
 
     private func meal(_ s: DaySummary, _ i: Int, _ name: String) -> some View {
-        let e = s.meal(i), pct = model.settings.mealPercents
-        let y = Day.add(model.day, -1)
+        let e = s.meal(i), pct = model.settings.mealPercents, y = Day.add(model.day, -1)
         let previous = model.read([DiaryEntry]()) { try $0.store.on(DiaryEntry.self, day: y).filter { $0.meal == i } }
         return Section {
             ForEach(e) { x in
                 Button {
-                    if selecting { if picked.remove(x.id) == nil { picked.insert(x.id) } } else if x.portion != nil { editing = x }
-                } label: { HStack {
-                    if selecting { Image(systemName: picked.contains(x.id) ? "checkmark.circle.fill" : "circle").foregroundStyle(Color.brand) }
-                    FoodRow(name: x.title, detail: x.subtitle + (model.settings.showTimestamps ? " · " + x.loggedAt.ar(.dateTime.hour().minute()) : ""), calories: x.nutrients.calories)
-                } }
-                .foregroundStyle(.primary).accessibilityAddTraits(picked.contains(x.id) ? .isSelected : [])
-                .swipeActions { Button("حذف", role: .destructive) { model.change { try $0.store.delete(x) } } }
+                    if selecting { animate { if picked.remove(x.id) == nil { picked.insert(x.id) } } } else if x.portion != nil { editing = x }
+                } label: {
+                    HStack(spacing: 10) {
+                        if selecting { Round(picked.contains(x.id) ? "check" : "plus", 30, fill: picked.contains(x.id) ? .brand : .line, tint: picked.contains(x.id) ? .onBrand : .clear) }
+                        FoodRow(name: x.title, detail: x.subtitle + (model.settings.showTimestamps ? L("، ") + x.loggedAt.ar(.dateTime.hour().minute()) : ""), nutrients: x.nutrients, plate: .some(x.portion.flatMap { Dishes.kind($0.food) }))
+                    }
+                }
+                .buttonStyle(Press(scale: 0.98)).accessibilityAddTraits(picked.contains(x.id) ? .isSelected : [])
+                .listRowInsets(EdgeInsets(top: 2, leading: 14, bottom: 2, trailing: 16))
+                .swipeActions { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(x) } } }
             }
             HStack {
-                Button("إضافة أكل") { model.sheet = .logFood(meal: i) }.buttonStyle(.borderless)
+                Button { model.sheet = .logFood(meal: i) } label: { HStack(spacing: 8) { Icon("plus", 18); Text(L("إضافة أكل")).font(.lq(15, .semi)) }.foregroundStyle(Color.brand).frame(minHeight: 40) }.buttonStyle(.press)
                 Spacer()
                 Menu {
-                    Button("إضافة سريعة", systemImage: "bolt") { model.sheet = .quickAdd(meal: i) }
-                    if !previous.isEmpty { Button("نسخ من أمس", systemImage: "doc.on.doc") { let d = model.day; model.change("انتسخت وجبة أمس") { try $0.copy(previous, to: d) } } }
+                    Button(L("إضافة سريعة")) { model.sheet = .quickAdd(meal: i) }
+                    if !previous.isEmpty { Button(L("نسخ من أمس")) { let d = model.day; model.change(L("انتسخت وجبة أمس")) { try $0.copy(previous, to: d) } } }
                     if !e.isEmpty {
-                        Button("نسخ إلى يوم", systemImage: "calendar") { copyDate = Date(); copying = e }
-                        Button("حفظ كوجبة", systemImage: "square.and.arrow.down") { mealName = name; naming = e }
+                        Button(L("نسخ إلى يوم")) { copying = Copying(entries: e) }
+                        Button(L("حفظ كوجبة")) { mealName = name; naming = e }
                     }
-                } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 32) }.accessibilityLabel("خيارات \(name)")
+                } label: { Icon("dots-three", 24).foregroundStyle(Color.mute).frame(width: 44, height: 40) }.accessibilityLabel(L("خيارات \(name)"))
             }
         } header: {
             HStack {
-                Text(name)
+                Text(name).lq(17, .semi, .ink)
                 Spacer()
-                let total = s.mealTotal(i).calories
-                if pct.indices.contains(i), pct.reduce(0, +) == 100 { Text("\(model.energy(total)) / \(model.energy(s.goal.target.calories * Double(pct[i]) / 100))") }
-                else { Text(model.energy(total)) }
+                let total = s.mealTotal(i).calories, split = pct.indices.contains(i) && pct.reduce(0, +) == 100
+                Text(model.energy(total) + (split ? " / " + model.energy(s.goal.target.calories * Double(pct[i]) / 100) : "")).lq(15, .regular, .mute)
             }
-            .monospacedDigit().id("meal\(i)")
+            .id("meal\(i)")
         }
     }
 }
@@ -143,7 +136,8 @@ struct NoteField: View {
     }
     private func save() {
         guard model.summary(day).log[keyPath: path] != text else { return }
-        model.change { try $0.updateLog(day) { $0[keyPath: path] = text } }
+        let t = text
+        model.change { try $0.updateLog(day) { $0[keyPath: path] = t } }
     }
 }
 
@@ -151,29 +145,35 @@ struct QuickAddView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State var meal: Int
-    @State private var kcal = 0.0
+    @State private var kcal = 200.0
     @State private var c = 0.0
     @State private var p = 0.0
     @State private var f = 0.0
     var body: some View {
-        Form {
-            MealPicker(meal: $meal)
-            Section { NumberField(title: "السعرات", value: $kcal, unit: "سعرة") }
-            Section("اختياري") { NumberField(title: "الكربوهيدرات", value: $c, unit: "غ"); NumberField(title: "البروتين", value: $p, unit: "غ"); NumberField(title: "الدهون", value: $f, unit: "غ") }
-            let calc = c * 4 + p * 4 + f * 9
-            if calc > 0, abs(calc - kcal) > 20 { Button("استخدم مجموع الماكروز: \(Fmt.int(calc)) سعرة") { kcal = calc.rounded() } }
-        }
-        .navigationTitle("إضافة سريعة").navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            CloseButton(dismiss: dismiss)
-            ToolbarItem(placement: .confirmationAction) {
-                Button("حفظ") {
-                    let n = Nutrients(calories: kcal, carbs: c, fat: f, protein: p), d = model.day, m = meal
-                    if model.change("انضافت السعرات", { try $0.store.save(DiaryEntry(date: d, meal: m, quick: n)) }) { dismiss() }
+        let calc = c * 4 + p * 4 + f * 9
+        ScrollView {
+            VStack(spacing: 20) {
+                MealChips(meal: $meal)
+                RulerField(value: $kcal, range: 0...5000, step: 10, unit: L("سعرة"), label: L("السعرات"), places: 0).padding(.vertical, 12)
+                VStack(spacing: 14) {
+                    NumberField(title: L("الكربوهيدرات"), value: $c, unit: L("غ")); Color.line.frame(height: 1)
+                    NumberField(title: L("البروتين"), value: $p, unit: L("غ")); Color.line.frame(height: 1)
+                    NumberField(title: L("الدهون"), value: $f, unit: L("غ"))
                 }
-                .disabled(kcal <= 0 || kcal > 10000)
+                .card()
+                if calc > 0, abs(calc - kcal) > 20 { Button(L("استخدم مجموع الماكروز: \(Fmt.int(calc)) سعرة")) { animate { kcal = calc.rounded() } }.buttonStyle(.soft) }
             }
+            .padding(18)
         }
+        .scrollDismissesKeyboard(.interactively).background(Color.page)
+        .safeAreaInset(edge: .bottom) {
+            Button(L("أضف إلى \(model.mealName(meal))")) {
+                let n = Nutrients(calories: kcal, carbs: c, fat: f, protein: p), d = model.day, m = meal
+                if model.change(L("انضافت السعرات"), { try $0.store.save(DiaryEntry(date: d, meal: m, quick: n)) }) { dismiss() }
+            }
+            .buttonStyle(.primary).disabled(kcal <= 0).padding(.horizontal, 18).padding(.bottom, 8)
+        }
+        .navigationTitle(L("إضافة سريعة")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
     }
 }
 
@@ -181,6 +181,11 @@ struct MealPicker: View {
     @Environment(AppModel.self) private var model
     @Binding var meal: Int
     var body: some View {
-        Picker("الوجبة", selection: $meal) { ForEach(model.settings.mealNames.indices, id: \.self) { Text(model.mealName($0)).tag($0) } }
+        Picker(L("الوجبة"), selection: $meal) { ForEach(model.settings.mealNames.indices, id: \.self) { Text(model.mealName($0)).tag($0) } }
     }
+}
+struct MealChips: View {
+    @Environment(AppModel.self) private var model
+    @Binding var meal: Int
+    var body: some View { Chips(items: model.settings.mealNames.indices.map { ($0, model.mealName($0)) }, pick: $meal) }
 }

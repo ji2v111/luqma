@@ -15,7 +15,7 @@ extension AppModel {
     private func seedDemo() throws {
         try journal.store.eraseAll(); try journal.reload()
         var p = Profile()
-        p.name = "تجربة"; p.goals = ["أنزل وزني"]; p.activity = .light; p.heightCm = 172; p.startWeightKg = 84; p.goalWeightKg = 74; p.weeklyKg = -0.5
+        p.name = Lang.isEnglish ? "Sara" : "سارة"; p.goals = ["أنزل وزني"]; p.activity = .light; p.heightCm = 172; p.startWeightKg = 84; p.goalWeightKg = 74; p.weeklyKg = -0.5
         let today = Day.key()
         try journal.setUp(p, today: Day.add(today, -28))
         let days: [[(String, Int, Double)]] = [

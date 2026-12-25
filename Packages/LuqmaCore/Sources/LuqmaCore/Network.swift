@@ -119,7 +119,7 @@ public enum Claude {
                                    "properties": ["name": str, "grams": num, "calories": num, "protein": num, "carbs": num, "fat": num],
                                    "required": ["name", "grams", "calories", "protein", "carbs", "fat"]]
         let schema: [String: Any] = ["type": "object", "additionalProperties": false, "properties": ["items": ["type": "array", "items": item]], "required": ["items"]]
-        let ask = "حدد الأطعمة الظاهرة في الصورة. لكل صنف اكتب اسمه بالعربية، ووزنه التقريبي بالغرام كما يظهر، ثم السعرات والبروتين والكربوهيدرات والدهون لهذا الوزن كاملًا. إذا لم يوجد طعام أرجع قائمة فارغة."
+        let ask = "حدد الأطعمة الظاهرة في الصورة. لكل صنف اكتب اسمه بـ\(Lang.isEnglish ? "الإنجليزية" : "العربية")، ووزنه التقريبي بالغرام كما يظهر، ثم السعرات والبروتين والكربوهيدرات والدهون لهذا الوزن كاملًا. إذا لم يوجد طعام أرجع قائمة فارغة."
         return try request(key: key, body: [
             "output_config": ["effort": "medium", "format": ["type": "json_schema", "schema": schema]],
             "messages": [["role": "user", "content": [
@@ -131,7 +131,7 @@ public enum Claude {
 
     public static func coach(key: String, context: String, turns: [(user: Bool, text: String)]) throws -> URLRequest {
         try request(key: key, body: [
-            "system": "أنت مدرب تغذية داخل تطبيق يوميات أكل. أجب بالعربية وباختصار وبخطوات عملية مبنية على بيانات المستخدم أدناه. لا تشخّص أمراضًا ولا تنصح بجرعات أدوية، ووجّه للطبيب عند الحاجة.\n\n" + context,
+            "system": "أنت مدرب تغذية داخل تطبيق يوميات أكل. أجب بلغة سؤال المستخدم وباختصار وبخطوات عملية مبنية على بيانات المستخدم أدناه. لا تشخّص أمراضًا ولا تنصح بجرعات أدوية، ووجّه للطبيب عند الحاجة.\n\n" + context,
             "output_config": ["effort": "medium"],
             "messages": turns.map { ["role": $0.user ? "user" : "assistant", "content": $0.text] },
         ])
@@ -141,16 +141,16 @@ public enum Claude {
         let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         guard status == 200 else {
             let m = (j["error"] as? [String: Any])?["message"] as? String
-            throw Failure(message: status == 401 ? "مفتاح Claude غير صحيح" : status == 429 ? "تجاوزت حد الاستخدام، حاول بعد قليل" : "تعذر الاتصال بـClaude (\(status)) \(m ?? "")")
+            throw Failure(message: status == 401 ? L("مفتاح Claude غير صحيح") : status == 429 ? L("تجاوزت حد الاستخدام، حاول بعد قليل") : L("تعذر الاتصال بـClaude") + " (\(status)) \(m ?? "")")
         }
         switch j["stop_reason"] as? String {
-        case "refusal": throw Failure(message: "اعتذر Claude عن هذا الطلب")
-        case "schema_enforcement_failed", "max_tokens": throw Failure(message: "الرد غير مكتمل، حاول مرة ثانية")
+        case "refusal": throw Failure(message: L("اعتذر Claude عن هذا الطلب"))
+        case "schema_enforcement_failed", "max_tokens": throw Failure(message: L("الرد غير مكتمل، حاول مرة ثانية"))
         default: break
         }
         let blocks = j["content"] as? [[String: Any]] ?? []
         let t = blocks.filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined()
-        guard !t.isEmpty else { throw Failure(message: "وصل رد فارغ") }
+        guard !t.isEmpty else { throw Failure(message: L("وصل رد فارغ")) }
         return t
     }
 

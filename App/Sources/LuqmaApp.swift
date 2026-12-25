@@ -3,101 +3,218 @@ import LuqmaCore
 
 @main
 struct LuqmaApp: App {
-    @State private var model = Result { try AppModel.launch() }
+    @State private var model: Result<AppModel, Error>
+    @AppStorage("lang") private var lang = Prefs.systemLanguage
+    @AppStorage("theme") private var theme = 0
+
+    init() {
+        Prefs.applyLanguage(UserDefaults.standard.string(forKey: "lang") ?? Prefs.systemLanguage)
+        Prefs.applyFonts()
+        if Motion.still { UIView.setAnimationsEnabled(false) }
+        _model = State(initialValue: Result { try AppModel.launch() })
+    }
     var body: some Scene {
         WindowGroup {
             Group {
                 switch model {
                 case .success(let m): RootView().environment(m)
-                case .failure(let e): Empty(icon: "exclamationmark.triangle", title: "تعذر فتح البيانات", text: e.localizedDescription)
+                case .failure(let e): Empty(icon: "info", title: L("تعذر فتح البيانات"), text: e.localizedDescription)
                 }
             }
-            .environment(\.locale, arabic)
+            .id(lang)
+            .environment(\.locale, .app)
             .environment(\.calendar, Day.calendar)
-            .environment(\.layoutDirection, .rightToLeft)
-            .tint(.brand)
+            .environment(\.layoutDirection, lang == "en" ? .leftToRight : .rightToLeft)
+            .font(.lq(16)).foregroundStyle(Color.ink).tint(.brand)
+            .onAppear { Prefs.applyTheme(theme) }
+            .onChange(of: theme) { _, t in Prefs.applyTheme(t) }
         }
     }
 }
 
-enum Tab: Hashable { case today, plan, add, progress, coach }
+/// Language and appearance, which the user can change at any time.
+@MainActor enum Prefs {
+    static let systemLanguage = (Locale.preferredLanguages.first ?? "ar").hasPrefix("ar") ? "ar" : "en"
+    static func applyLanguage(_ l: String) {
+        if Lang.table.isEmpty, let u = Bundle.main.url(forResource: "en", withExtension: "json"), let d = try? Data(contentsOf: u) {
+            Lang.table = (try? JSONDecoder().decode([String: String].self, from: d)) ?? [:]
+        }
+        Lang.isEnglish = l == "en"
+        UIView.appearance().semanticContentAttribute = Lang.isEnglish ? .forceLeftToRight : .forceRightToLeft
+    }
+    static func setLanguage(_ l: String) {
+        applyLanguage(l)
+        UserDefaults.standard.set(l, forKey: "lang")
+        UserDefaults.standard.set([l], forKey: "AppleLanguages")   // for the system's own prompts after the next launch
+    }
+    static func applyTheme(_ t: Int) {
+        for case let s as UIWindowScene in UIApplication.shared.connectedScenes {
+            for w in s.windows { UIView.transition(with: w, duration: 0.35, options: .transitionCrossDissolve) { w.overrideUserInterfaceStyle = [.unspecified, .light, .dark][min(max(t, 0), 2)] } }
+        }
+    }
+    static func applyFonts() {
+        func f(_ n: String, _ s: CGFloat) -> UIFont { UIFont(name: "LuqmaAlexandria-" + n, size: s) ?? .systemFont(ofSize: s) }
+        UINavigationBar.appearance().titleTextAttributes = [.font: f("SemiBold", 17)]
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: f("Bold", 27)]
+        UIBarButtonItem.appearance().setTitleTextAttributes([.font: f("SemiBold", 15)], for: .normal)
+        UISegmentedControl.appearance().setTitleTextAttributes([.font: f("Medium", 14)], for: .normal)
+    }
+}
+
+enum Tab: Hashable { case today, plan, progress, coach }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @State private var tab = Tab.today
     @State private var adding = false
-    @State private var next: Sheet?
 
     var body: some View {
-        Group {
-            if model.isSetUp { tabs } else { OnboardingView() }
+        ZStack {
+            Color.page.ignoresSafeArea()
+            if model.isSetUp { tabs.transition(.opacity) } else { OnboardingView().transition(.opacity) }
         }
+        .animation(Motion.on ? .easeInOut(duration: 0.4) : nil, value: model.isSetUp)
         .feedback()
     }
 
     private var tabs: some View {
         @Bindable var model = model
-        // The + tab opens the logging menu and never becomes the selected tab.
-        let selection = Binding(get: { tab }, set: { new in if new == .add { adding = true } else { tab = new } })
-        return TabView(selection: selection) {
-            TodayView().tabItem { Label("اليوم", systemImage: "sun.max") }.tag(Tab.today)
-            PlanView().tabItem { Label("الخطة", systemImage: "fork.knife") }.tag(Tab.plan)
-            Color.page.tabItem { Label("تسجيل", systemImage: "plus.circle.fill") }.tag(Tab.add)
-            ProgressTab().tabItem { Label("التقدم", systemImage: "chart.line.uptrend.xyaxis") }.tag(Tab.progress)
-            CoachView().tabItem { Label("المدرب", systemImage: "bubble.left.and.text.bubble.right") }.tag(Tab.coach)
+        return GeometryReader { g in
+            let low = g.safeAreaInsets.bottom > 0 ? 10.0 : -12.0
+            ZStack(alignment: .bottom) {
+                TabView(selection: $tab) {
+                    Group {
+                        TodayView().tag(Tab.today)
+                        PlanView().tag(Tab.plan)
+                        ProgressTab().tag(Tab.progress)
+                        CoachView().tag(Tab.coach)
+                    }
+                    .toolbar(.hidden, for: .tabBar)
+                }
+                Group {
+                    FloatingBar(tab: $tab)
+                    if adding { AddMenu { s in close { model.sheet = s } }.transition(.opacity) }
+                    plus
+                }
+                .offset(y: low).opacity(model.covered > 0 ? 0 : 1).offset(y: model.covered > 0 ? 130 : 0)
+                .animation(Motion.on ? Motion.spring : nil, value: model.covered > 0)
+            }
         }
-        .sheet(isPresented: $adding, onDismiss: { if let n = next { next = nil; model.sheet = n } }) {
-            AddMenu { next = $0; adding = false }.presentationDetents([.medium, .large])
-        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .sheet(item: $model.sheet) { SheetView(sheet: $0) }
         .task { await Steps.shared.sync(model) }
         .onChange(of: phase) { old, p in
-            if p == .active {
-                // After midnight, move from "yesterday's today" to the new day.
-                if model.day == Day.add(Day.key(), -1), old == .background { model.day = Day.key() }
-                Task { await Steps.shared.sync(model) }
-            }
+            guard p == .active else { return }
+            // After midnight, move from "yesterday's today" to the new day.
+            if model.day == Day.add(Day.key(), -1), old == .background { model.day = Day.key() }
+            model.cloud.soonSync(0.5)
+            Task { await Steps.shared.sync(model) }
         }
+    }
+
+    /// Turns into the menu's close button.
+    private var plus: some View {
+        Button { animate(Motion.bouncy) { adding.toggle() } } label: {
+            Icon("plus", 25).rotationEffect(.degrees(adding ? 135 : 0)).foregroundStyle(adding ? Color(hex: 0x0C5B45) : .onBrand)
+                .frame(width: 58, height: 58).background(adding ? .white : Color.brand, in: Circle())
+                .shadow(color: Color.brand.opacity(adding ? 0 : 0.4), radius: 10, y: 6)
+        }
+        .buttonStyle(Press(scale: 0.88)).padding(.bottom, 5)
+        .sensoryFeedback(.impact(weight: .medium), trigger: adding)
+        .accessibilityLabel(adding ? L("إغلاق") : L("تسجيل"))
+    }
+    private func close(_ then: @escaping () -> Void) { animate { adding = false }; then() }
+}
+
+struct FloatingBar: View {
+    @Binding var tab: Tab
+    @Namespace private var ns
+    var body: some View {
+        HStack(spacing: 0) {
+            item(.today, "sun-horizon", L("اليوم")); item(.plan, "fork-knife", L("الخطة"))
+            Color.clear.frame(maxWidth: .infinity)
+            item(.progress, "chart-line-up", L("التقدم")); item(.coach, "sparkle", L("المدرب"))
+        }
+        .frame(height: 68)
+        .background { Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(Color.card.opacity(0.84))).shadow(color: .black.opacity(0.16), radius: 17, y: 10) }
+        .padding(.horizontal, 18).dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .sensoryFeedback(.selection, trigger: tab)
+    }
+    private func item(_ t: Tab, _ icon: String, _ name: String) -> some View {
+        let on = t == tab
+        return Button { animate { tab = t } } label: {
+            VStack(spacing: 3) {
+                Icon(icon, 23).scaleEffect(on ? 1.12 : 1)
+                Text(name).font(.lq(11, on ? .semi : .medium)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(on ? Color.brand : .mute).frame(maxWidth: .infinity, minHeight: 60)
+        }
+        .buttonStyle(Press(scale: 0.88)).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
 struct AddMenu: View {
     @Environment(AppModel.self) private var model
     var pick: (Sheet) -> Void
+    @State private var open = Motion.still
     var body: some View {
         let m = model.mealNow
-        let main: [(String, String, Sheet)] = [("تسجيل أكل", "magnifyingglass", .logFood(meal: m)), ("مسح باركود", "barcode.viewfinder", .barcode(meal: m)),
-                                               ("تسجيل صوتي", "mic", .voice(meal: m)), ("تصوير الوجبة", "camera", .mealScan(meal: m))]
-        let more: [(String, String, Sheet)] = [("إضافة سريعة", "bolt", .quickAdd(meal: m)), ("ماء", "drop", .water), ("وزن", "scalemass", .weight),
-                                               ("تمرين", "figure.run", .exercise), ("صيام", "timer", .fasting)]
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("وش تبي تسجل؟").font(.title2.bold())
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                    ForEach(main, id: \.0) { i in
-                        Button { pick(i.2) } label: {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Image(systemName: i.1).font(.title2)
-                                Text(i.0).font(.headline)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                            .background(Color.brand.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        }
+        let main: [(String, String, UInt32, UInt32, Sheet)] = [
+            ("magnifying-glass", L("بحث"), 0xFFFFFF, 0x0C5B45, .logFood(meal: m)), ("camera", L("صوّر وجبتك"), 0xFFC45C, 0x4A2C00, .mealScan(meal: m)),
+            ("barcode", L("باركود"), 0xFFB3A0, 0x5D1A10, .barcode(meal: m)), ("microphone", L("قلها بصوتك"), 0xBDEBD3, 0x0A4131, .voice(meal: m))]
+        let more: [(String, String, Sheet)] = [("lightning", L("سريعة"), .quickAdd(meal: m)), ("drop", L("ماء"), .water), ("scales", L("وزن"), .weight), ("person-simple-run", L("تمرين"), .exercise), ("timer", L("صيام"), .fasting)]
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: 0)
+            Text(L("وش تبي تسجل؟")).lq(30, .bold).minimumScaleFactor(0.7).lineLimit(1).step(open, 0)
+            Text(L("يروح على \(model.mealName(m))، وتقدر تغيّرها")).lq(15, .regular, Color(hex: 0xCFE3DA)).padding(.bottom, 24).step(open, 1)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+                ForEach(main.indices, id: \.self) { i in
+                    let t = main[i]
+                    Button { pick(t.4) } label: {
+                        VStack(alignment: .leading) { Icon(t.0, 30); Spacer(); Text(t.1).lq(17, .semi, Color(hex: t.3)).lineLimit(1).minimumScaleFactor(0.7) }
+                            .foregroundStyle(Color(hex: t.3)).padding(18).frame(maxWidth: .infinity, minHeight: 122, alignment: .leading)
+                            .background(Color(hex: t.2), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
                     }
-                }
-                VStack(spacing: 0) {
-                    ForEach(more, id: \.0) { i in
-                        Button { pick(i.2) } label: {
-                            Label(i.0, systemImage: i.1).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
-                        }
-                        .foregroundStyle(.primary)
-                        if i.0 != more.last?.0 { Divider() }
-                    }
+                    .buttonStyle(.press).accessibilityLabel(t.1).step(open, i + 2)
                 }
             }
-            .padding(20)
+            Button { pick(.productPhoto(meal: m, barcode: "")) } label: {
+                HStack(spacing: 12) {
+                    Icon("image", 24)
+                    Text(L("صوّر ملصق منتج ويقراه Claude")).font(.lq(15, .semi)).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(); Icon(Icon.forward, 16)
+                }
+                .padding(.horizontal, 18).frame(minHeight: 56).background(.white.opacity(0.14), in: Capsule())
+            }
+            .buttonStyle(.press).padding(.top, 12).step(open, 6)
+            HStack(alignment: .top) {
+                ForEach(more.indices, id: \.self) { i in
+                    if i > 0 { Spacer() }
+                    Button { pick(more[i].2) } label: {
+                        VStack(spacing: 8) { Icon(more[i].0, 25).frame(width: 58, height: 58).background(.white.opacity(0.14), in: Circle()); Text(more[i].1).font(.lq(13, .medium)).lineLimit(1).minimumScaleFactor(0.7) }
+                    }
+                    .buttonStyle(Press(scale: 0.88)).accessibilityLabel(more[i].1).step(open, 7 + i)
+                }
+            }
+            .padding(.top, 24)
         }
+        .foregroundStyle(.white).padding(.horizontal, 24).padding(.bottom, 116)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .background {
+            LinearGradient(colors: [Color(hex: 0x073025).opacity(0.88), Color(hex: 0x05221B).opacity(0.97)], startPoint: .top, endPoint: .bottom)
+                .background(.ultraThinMaterial).padding(.vertical, -120).ignoresSafeArea()
+        }
+        .accessibilityAddTraits(.isModal)
+        .onAppear { if !open { open = Motion.on ? false : true; DispatchQueue.main.async { open = true } } }
+    }
+}
+private extension View {
+    /// Tiles spring up one after another.
+    func step(_ open: Bool, _ i: Int) -> some View {
+        scaleEffect(open ? 1 : 0.82).opacity(open ? 1 : 0).offset(y: open ? 0 : 36)
+            .animation(Motion.on ? .spring(response: 0.45, dampingFraction: 0.72).delay(Double(i) * 0.03) : nil, value: open)
     }
 }
 
@@ -109,25 +226,37 @@ struct SheetView: View {
             case .logFood(let m): FoodSearchView(meal: m)
             case .barcode(let m): BarcodeView(meal: m)
             case .voice(let m): VoiceView(meal: m)
-            case .mealScan(let m): MealScanView(meal: m)
+            case .mealScan(let m): PhotoView(kind: "meal", meal: m)
+            case .productPhoto(let m, let code): PhotoView(kind: "product", meal: m, barcode: code)
             case .quickAdd(let m): QuickAddView(meal: m)
             case .water: WaterView()
             case .weight: MeasureEntryView(kind: .weight)
             case .exercise: ExerciseView()
             case .fasting: FastingView()
             case .glp1: GLP1View()
+            case .sync: SyncSheet()
+            case .advanced: AdvancedView().toolbar { CloseButton() }
             }
         }
+        .font(.lq(16)).foregroundStyle(Color.ink)
+        .presentationDetents(sheet == .sync ? [.height(500), .large] : [.large]).presentationCornerRadius(38).presentationBackground(Color.page)
+        .presentationDragIndicator(sheet == .sync ? .visible : .hidden)
         .feedback()
     }
 }
 
 struct CloseButton: ToolbarContent {
-    var dismiss: DismissAction
+    @Environment(\.dismiss) private var dismiss
     var body: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Icon("x", 18) }.accessibilityLabel(L("إغلاق")) }
     }
 }
+/// A pushed page inside a tab: the floating bar slides away.
+struct Covers: ViewModifier {
+    @Environment(AppModel.self) private var model
+    func body(content: Content) -> some View { content.onAppear { model.covered += 1 }.onDisappear { model.covered = max(0, model.covered - 1) } }
+}
+extension View { func covers() -> some View { modifier(Covers()) } }
 
 /// Shows the model's toast and alert on whichever sheet is on top; a view under a sheet cannot present an alert.
 struct Feedback: ViewModifier {
@@ -138,15 +267,16 @@ struct Feedback: ViewModifier {
         content
             .overlay(alignment: .top) {
                 if top, let t = model.toast {
-                    Label(t, systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold)).padding(.horizontal, 16).padding(.vertical, 10)
-                        .background(.regularMaterial, in: Capsule()).padding(.top, 8)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                    HStack(spacing: 10) { Icon("check", 18).foregroundStyle(Color(hex: 0x8FE0BD)); Text(t).font(.lq(14, .semi)).foregroundStyle(.white).lineLimit(2) }
+                        .padding(.horizontal, 18).padding(.vertical, 12).background(Color(hex: 0x0A3A2C), in: Capsule())
+                        .shadow(color: .black.opacity(0.2), radius: 14, y: 6).padding(.top, 8).padding(.horizontal, 24)
+                        .transition(.move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.9)))
+                        .accessibilityAddTraits(.updatesFrequently)
                 }
             }
-            .animation(.spring(duration: 0.3), value: model.toast)
-            .alert("تنبيه", isPresented: Binding(get: { top && model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
-                Button("حسنًا", role: .cancel) {}
+            .animation(Motion.on ? Motion.bouncy : nil, value: model.toast)
+            .alert(L("تنبيه"), isPresented: Binding(get: { top && model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
+                Button(L("حسنًا"), role: .cancel) {}
             } message: { Text(model.alert ?? "") }
             .onAppear { if level == 0 { model.layers += 1; level = model.layers } }
             .onDisappear { if level > 0 { model.layers -= 1; level = 0 } }

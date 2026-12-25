@@ -1,0 +1,5 @@
+CFBundleDisplayName = "Luqma";
+NSCameraUsageDescription = "The camera reads product barcodes and photographs your meal.";
+NSMicrophoneUsageDescription = "The microphone is used when you log food by voice.";
+NSSpeechRecognitionUsageDescription = "Your speech is turned into text to log your food. Apple's servers may process it.";
+NSMotionUsageDescription = "Your steps are read from the phone and added to your diary.";
