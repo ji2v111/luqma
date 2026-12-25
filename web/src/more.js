@@ -1,5 +1,6 @@
 import { html, useState, useEffect, useRef, Icon, Round, Rise, Form, Section, Line, Go, Act, Toggle, Field, NumberField, Select, Segments, Stepper, When, Swipe, Page, Spin, ask, tell, cx, when, clock, dayTitle, forward, hm } from './ui.js';
 import { L, tr, Lang, Fmt, Day, ACTIVITY, NUTRIENTS, Goal, Journal, toRef, fromRef, newID } from './core.js';
+import { SERVER } from './data.js';
 import { app, Nav, Cloud, Prefs, Photos, refresh } from './state.js';
 import { rates, rateName } from './onboarding.js';
 import { NutritionView, DigestView } from './progress.js';
@@ -113,13 +114,18 @@ function SettingsView({ nav }) {
 /** The connector and the API key: everything that leaves the device starts here. */
 export function AdvancedView({ nav }) {
   const c = Cloud, [other, setO] = useState(''), [busy, setB] = useState(null), [key, setK] = useState(''), has = !!Prefs.get('claudeKey');
-  const link = async text => { setB(text ? 2 : 1); if (await c.connect(text)) { app.show(L('انربط السيرفر')); setO(''); } setB(null); };
+  const link = async (text, code) => {
+    setB(text ? 2 : 1); const ok = await c.connect(text, code); setB(null);
+    if (ok) { app.show(L('انربط السيرفر')); setO(''); } else if (c.locked && !code) await unlock(text);
+  };
+  const unlock = async text => { const code = await ask({ title: L('اكتب رمز السيرفر'), body: L('الرمز اللي حطه صاحب السيرفر في Cloudflare باسم OWNER_CODE.'), input: '', type: 'password', ok: L('اربط') }); if (code?.trim()) await link(text, code.trim()); };
   const copy = async () => { try { await navigator.clipboard.writeText(c.connector); app.show(L('انتسخ رابط الكونيكتور')); } catch { ask({ title: L('رابط الكونيكتور'), input: c.connector, cancel: null }); } };
   const leave = async () => { if (await ask({ title: L('نفصل السيرفر ونمسح بياناتك منه؟ يومياتك تبقى في جوالك.'), ok: L('افصل وامسح'), bad: true }) && !await c.disconnect()) tell(L('انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.')); };
   const facts = html`<${Section} t=${L('وش يطلع من الجوال')}>${[['clock', L('آخر 7 أيام فقط من الأكل والتمارين والماء والصيام والوزن')], ['image', L('الصور تنحذف أول ما يقراها Claude أو بعد 24 ساعة')], ['trash', L('السيرفر يمسح كل شي إذا ما استخدمته أسبوع')], ['user', L('صور التقدم وإبر GLP-1 ما تطلع من جوالك أبدًا')]].map(([i, t]) => html`<${Line} icon=${i} a=${t} />`)}<//>`;
   return html`<${Page} t=${L('إعدادات متقدمة')} nav=${nav}><${Form}>
     ${c.link && !c.trying ? html`<${Section} t=${L('الربط مع Claude')} foot=${L('في Claude أضف كونيكتور مخصص والصق الرابط. الرابط سري: أي شخص معه يقدر يقرأ يومياتك. للجهاز الثاني الصق نفس الرابط هنا.')}><div class="line"><${Round} n="check" s=${46} bg="var(--brand)" fg="var(--on)" /><span class="grow"><b>${L('السيرفر مربوط')}</b><small dir="ltr">${new URL(c.link.base).host}</small></span></div>
-        <${Act} icon="copy" on=${copy}>${L('انسخ رابط الكونيكتور')}<//><${Act} icon="sparkle" href="https://claude.ai/settings/connectors">${L('افتح كونيكترات Claude')}<//><${Act} icon="arrows-clockwise" disabled=${c.syncing || !c.online} on=${() => c.sync()}>${c.syncing ? L('نزامن الآن') : L('زامن الآن')}<//>${c.error && html`<p class="line bad">${c.error}</p>`}<${Act} bad on=${leave}>${L('فصل السيرفر')}<//><//>${facts}`
+        <${Act} icon="copy" on=${copy}>${L('انسخ رابط الكونيكتور')}<//><${Act} icon="sparkle" href="https://claude.ai/settings/connectors">${L('افتح كونيكترات Claude')}<//><${Act} icon="arrows-clockwise" disabled=${c.syncing || !c.online} on=${() => c.sync()}>${c.syncing ? L('نزامن الآن') : L('زامن الآن')}<//>${c.error && html`<p class="line bad">${c.error}</p>`}${c.locked && html`<${Act} icon="link" on=${() => unlock(c.connector)}>${L('اكتب رمز السيرفر')}<//>`}<${Act} bad on=${leave}>${L('فصل السيرفر')}<//><//>${facts}`
+      : !SERVER ? html`<${Section} t=${L('الربط مع Claude')} foot=${L('الربط يحتاج سيرفر خاص فيك. انشر نسختك على حسابك في Cloudflare، وافتح لقمة من رابطها. بدون الربط كل شي يشتغل ويبقى في جهازك.')}><${Act} icon="link" href="https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE.md">${L('خطوات تجهيز السيرفر')}<//><//>`
       : html`<${Section} t=${L('الربط مع Claude')} foot=${L('بعد الربط يقدر Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات. بدون الربط كل شي يبقى في جهازك.')}><${Act} icon="link" disabled=${busy || !c.online} on=${() => link('')}>${busy === 1 ? html`<${Spin} />${L('نتأكد من السيرفر')}` : L('أنشئ رابط الكونيكتور')}<//>${!c.online && html`<p class="line mute">${L('الربط يحتاج نت.')}</p>`}${c.error && html`<p class="line bad">${c.error}</p>`}<//>
         <${Section} t=${L('عندك رابط من جهاز ثاني؟')} foot=${L('نفس الرابط على الجهازين يعني نفس اليوميات. جديد جهازك الثاني يوصل من آخر 7 أيام.')}><${Field} ltr v=${other} on=${setO} type="url" autocomplete="off" placeholder=${`${location.origin}/mcp/…`} aria-label=${L('عندك رابط من جهاز ثاني؟')} /><${Act} disabled=${busy || !other.trim() || !c.online} on=${() => link(other)}>${busy === 2 ? html`<${Spin} />` : L('اربط')}<//><//>${facts}`}
     <${Section} t=${L('مفتاح API (اختياري)')} foot=${L('بديل فوري للكونيكتور: يشغّل تقدير الوجبة من الصورة وسؤال المدرب داخل التطبيق. الاستخدام مدفوع على حسابك في Anthropic، ولا يُرسل شي إلا لما تطلب أنت.') + ' ' + L('المفتاح ينحفظ في هالمتصفح فقط، فلا تحفظه على جهاز مشترك.')}>

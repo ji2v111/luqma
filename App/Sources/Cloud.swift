@@ -19,8 +19,10 @@ struct PhotoJob: Codable, Identifiable, Equatable {
 /// The link to the user's own server: https://host plus a random key. The same key opens the Claude connector.
 struct ServerLink: Equatable {
     var base: String, key: String
+    /// The owner's code. A server takes a key it does not know only with it.
+    var code = ""
     var connector: String { "\(base)/mcp/\(key)" }
-    init(base: String, key: String) { self.base = base; self.key = key }
+    init(base: String, key: String, code: String = "") { self.base = base; self.key = key; self.code = code }
     /// Takes a server address, or a full connector link copied from another device.
     init?(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -43,6 +45,7 @@ final class Cloud {
     private(set) var online = true
     private(set) var syncing = false
     private(set) var error: String?
+    private(set) var locked = false
     private(set) var pending = 0
     private(set) var last: Date?
     private(set) var link: ServerLink?
@@ -61,7 +64,7 @@ final class Cloud {
 
     func start(_ m: AppModel) {
         model = m
-        link = Keychain.get("sync").flatMap { s in let p = s.split(separator: "|").map(String.init); return p.count == 2 ? ServerLink(base: p[0], key: p[1]) : nil }
+        link = Keychain.get("sync").flatMap { s in let p = s.split(separator: "|", maxSplits: 2).map(String.init); return p.count >= 2 ? ServerLink(base: p[0], key: p[1], code: p.count > 2 ? p[2] : "") : nil }
         jobs = (try? JSONDecoder().decode([PhotoJob].self, from: Data(contentsOf: Self.list))) ?? []
         refresh()
         monitor.pathUpdateHandler = { [weak self] p in
@@ -90,13 +93,15 @@ final class Cloud {
 
     // MARK: Connecting
 
-    func connect(_ text: String) async -> Bool {
-        guard let l = ServerLink(text) else { error = L("الرابط غير صحيح. لازم يبدأ بـ https."); return false }
+    func connect(_ text: String, code: String = "") async -> Bool {
+        locked = false
+        guard var l = ServerLink(text) else { error = L("الرابط غير صحيح. لازم يبدأ بـ https."); return false }
+        l.code = code
         let old = link
         link = l
         try? model?.journal.store.queueAll()
         await sync()
-        if error == nil { Keychain.set("\(l.base)|\(l.key)", "sync"); return true }
+        if error == nil { Keychain.set("\(l.base)|\(l.key)|\(l.code)", "sync"); return true }
         link = old; refresh()
         return false
     }
@@ -104,7 +109,7 @@ final class Cloud {
     func disconnect() async -> Bool {
         guard let link else { return true }
         let ok = (try? await post("erase", Data("{}".utf8), link)) != nil
-        Keychain.set(nil, "sync"); self.link = nil; error = nil
+        Keychain.set(nil, "sync"); self.link = nil; error = nil; locked = false
         for j in jobs where j.state != .waiting { remove(j) }
         refresh()
         return ok
@@ -145,9 +150,12 @@ final class Cloud {
         r.httpMethod = "POST"; r.httpBody = body
         r.setValue("application/json", forHTTPHeaderField: "content-type")
         r.setValue("Bearer " + l.key, forHTTPHeaderField: "authorization")
+        if !l.code.isEmpty { r.setValue(l.code.addingPercentEncoding(withAllowedCharacters: .alphanumerics), forHTTPHeaderField: "x-owner-code") }
         let (d, resp) = try await URLSession.shared.data(for: r)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        locked = code == 403
         guard code == 200 else {
+            if locked { throw Failure(text: l.code.isEmpty ? L("هذا السيرفر خاص بصاحبه، ويحتاج رمز السيرفر.") : L("الرمز غير صحيح، أو ما انضاف للسيرفر.")) }
             throw Failure(text: code == 429 ? L("طلبات كثيرة، نحاول بعد دقيقة.") : code == 404 ? L("الرابط ما فيه سيرفر لقمة.") : L("السيرفر رد بخطأ") + " (\(code))")
         }
         return d

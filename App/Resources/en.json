@@ -1031,5 +1031,11 @@
 "العمل بدون إنترنت": "Working offline",
 "جاهز بعد أول تحميل": "Ready after the first download",
 "جاهز": "Ready",
-"بدون تفاصيل": "No details"
+"بدون تفاصيل": "No details",
+"هذا السيرفر خاص بصاحبه، ويحتاج رمز السيرفر.": "This server is private. It needs its owner's code.",
+"الرمز غير صحيح، أو ما انضاف للسيرفر.": "The code is wrong, or the server has none yet.",
+"رمز السيرفر": "Server code",
+"اكتب رمز السيرفر": "Enter the server code",
+"الرمز اللي حطه صاحب السيرفر في Cloudflare باسم OWNER_CODE.": "The code the server's owner saved in Cloudflare as OWNER_CODE.",
+"الربط يحتاج سيرفر خاص فيك. انشر نسختك على حسابك في Cloudflare، وافتح لقمة من رابطها. بدون الربط كل شي يشتغل ويبقى في جهازك.": "Linking needs a server of your own. Deploy your copy on your Cloudflare account and open Luqma from its address. Without it everything works and stays on your device."
 }
