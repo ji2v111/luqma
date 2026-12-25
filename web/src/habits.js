@@ -1,0 +1,90 @@
+import { html, useState, useEffect, useRef, Icon, Round, Sky, Num, Waves, Heading, Rows, Btn, Swipe, Empty, Form, Section, Line, Act, Field, NumberField, Select, Segments, Ruler, RulerField, When, Chips, Page, Top, menu, ask, cx, when, clock, dayTitle, forward, localStamp, useShown, still, buzz } from './ui.js';
+import { L, tr, Fmt, Day, fold, newID, Goal, toRef, fromRef, fastHours } from './core.js';
+import { CARDIO, STRENGTH } from './data.js';
+import { app, Nav, Prefs, refresh } from './state.js';
+
+export function WaterView({ nav }) {
+  const [custom, setC] = useState(200), s = app.summary(), goal = Math.max(app.settings.waterGoalMl, 1), level = Math.min(s.log.waterMl / goal, 1) * 0.86 + 0.04, deep = level > 0.55;
+  const add = v => { buzz(14); app.change(null, j => j.updateLog(app.day, { waterMl: Math.max(0, s.log.waterMl + v) })); };
+  return html`<div class=${cx('waterpage', deep && 'deep')}><${Waves} level=${level} cls="big" /><${Top} t=${L('الماء')} nav=${nav} />
+    <div class="scroll"><div class="sea"><strong><${Num} v=${s.log.waterMl} /></strong><span>${L('من %@ مل', Fmt.big(goal))}</span></div>
+      <div class="cups">${[app.settings.cupMl, 330, 500, 1000].map(v => html`<button onClick=${() => add(v)}>+ ${Fmt.big(v)} ${L('مل')}</button>`)}</div>
+      <div class="row"><div class="box grow round"><${NumberField} a=${L('كمية أخرى')} v=${custom} on=${setC} unit=${L('مل')} /></div><button class="plus" disabled=${!(custom > 0)} aria-label=${L('أضف الكمية')} onClick=${() => add(custom)}><${Round} n="plus" s=${56} bg="#fff" fg="#0A5C8C" /></button></div>
+      <button class="reset" style=${{ visibility: s.log.waterMl > 0 ? 'visible' : 'hidden' }} onClick=${() => add(-s.log.waterMl)}>${L('تصفير ماء اليوم')}</button></div></div>`;
+}
+
+const met = n => CARDIO.find(c => c[0] === n)?.[1];
+const ExLine = ({ t, sub, icon = 'person-simple-run', on }) => html`<button class="linkrow" onClick=${on}><${Round} n=${icon} s=${38} bg="color-mix(in srgb,var(--protein) 13%,transparent)" fg="var(--protein)" /><b class="grow">${tr(t)}</b>${sub && html`<span class="mute s">${sub}</span>`}<span class="mute"><${Icon} n=${forward()} s=${14} /></span></button>`;
+export function ExerciseView({ nav }) {
+  const [tab, setTab] = useState(0), [text, setText] = useState(''), ok = s => !text || fold(s).includes(fold(text)) || fold(tr(s)).includes(fold(text)), cardio = tab === 0;
+  const open = e => nav.page(ExerciseForm, { e, done: nav.close });
+  const fresh = name => open({ name, isCardio: cardio, minutes: cardio ? 30 : 0, calories: 0, sets: cardio ? 0 : 3, reps: cardio ? 0 : 10, weightKg: 0 });
+  const lists = () => {
+    const seen = new Set(), recent = app.store.all('exercise').reverse().filter(e => e.isCardio === cardio && !seen.has(e.name) && seen.add(e.name)).slice(0, 6);
+    return html`${!text && recent.length > 0 && html`<${Heading} t=${L('آخر تمارينك')} /><${Rows} items=${recent} row=${e => html`<${ExLine} t=${e.name} sub=${cardio ? L('%@ دقيقة', Fmt.int(e.minutes)) : `${e.sets} × ${e.reps}`} on=${() => open(e)} />`} />`}
+      <${Heading} t=${L('كل التمارين')} /><div class="rows"><${ExLine} t=${L('تمرين مخصص')} icon="plus" on=${() => fresh(text)} /></div>
+      <${Rows} items=${(cardio ? CARDIO.map(c => c[0]) : STRENGTH).filter(ok)} id=${n => n} row=${n => html`<${ExLine} t=${n} on=${() => fresh(n)} />`} />`;
+  };
+  const routines = () => {
+    const list = app.store.all('routine').filter(r => ok(r.name)), today = app.summary().exercises;
+    return html`${!list.length ? html`<${Empty} card icon="list" t=${L('ما عندك جداول')} text=${L('سجّل تمارين يومك ثم احفظها كجدول عشان تعيدها بضغطة.')} />`
+      : html`<${Rows} items=${list} row=${r => html`<${Swipe} on=${() => app.change(null, j => j.store.delete('routine', r.id))}><button class="linkrow col" onClick=${() => { if (app.change(L('انضاف جدول %@', r.name), j => r.exercises.forEach(e => j.store.save('exercise', { ...e, id: newID(), date: app.day })))) nav.close(); }}><b>${r.name}</b><span class="mute s">${r.exercises.map(e => tr(e.name)).join(L('، '))}</span></button><//>`} />`}
+      ${today.length > 0 && html`<${Btn} cls="soft" onClick=${() => app.change(L('انحفظ الجدول'), j => j.store.save('routine', { id: newID(), name: L('جدول %@', dayTitle(app.day)), exercises: today }))}>${L('احفظ تمارين اليوم كجدول')}<//>`}`;
+  };
+  return html`<${Page} t=${L('تسجيل تمرين')} nav=${nav}><div class="stack pad"><label class="search"><${Icon} n="magnifying-glass" s=${20} /><input dir="auto" autocomplete="off" placeholder=${L('ابحث عن تمرين')} value=${text} onInput=${e => setText(e.target.value)} /></label>
+    <${Chips} items=${[[0, L('كارديو')], [1, L('مقاومة')], [2, L('جداولي')]]} pick=${tab} on=${setTab} />${tab < 2 ? lists() : routines()}</div><//>`;
+}
+export function ExerciseForm({ nav, e, done }) {
+  const m = met(e.name), burn = min => Math.round(Goal.exercise(m, app.journal.weight(app.day), min)), pounds = app.settings.usePounds;
+  const [name, setName] = useState(tr(e.name)), [min, setMin] = useState(e.minutes || 30), [cal, setCal] = useState(e.calories || (m ? burn(e.minutes || 30) : 0)), [sets, setS] = useState(Math.max(e.sets, 1)), [reps, setR] = useState(Math.max(e.reps, 1)), [load, setL] = useState(app.weightValue(e.weightKg));
+  const mini = (t, v, on, min, max, step, u = '') => html`<section class="card"><header class="row sp"><b>${t}</b><strong class="brand big">${Fmt.num(v)} ${u}</strong></header><${Ruler} v=${v} on=${on} min=${min} max=${max} step=${step} major=${5} gap=${14} h=${66} label=${t} unit=${u} /></section>`;
+  const save = () => { const c = e.isCardio; if (app.change(L('انحفظ التمرين'), j => j.store.save('exercise', { id: newID(), date: app.day, name: name === tr(e.name) ? e.name : name.trim(), isCardio: c, minutes: c ? min : 0, calories: c ? cal : 0, sets: c ? 0 : sets, reps: c ? 0 : reps, weightKg: c ? 0 : app.kilograms(load) }))) { nav.close(); done?.(); } };
+  return html`<${Page} t=${e.isCardio ? L('كارديو') : L('مقاومة')} nav=${nav} foot=${html`<${Btn} disabled=${!name.trim()} onClick=${save}>${L('احفظ التمرين')}<//>`}><div class="stack pad">
+    <input class="pillinput name" dir="auto" placeholder=${L('اسم التمرين')} aria-label=${L('اسم التمرين')} value=${name} onInput=${x => setName(x.target.value)} />
+    ${e.isCardio ? html`<${RulerField} v=${min} on=${v => { setMin(v); if (m) setCal(burn(v)); }} min=${1} max=${600} step=${1} places=${0} unit=${L('دقيقة')} label=${L('المدة')} /><div class="box"><${NumberField} a=${L('السعرات المحروقة')} v=${cal} on=${setCal} unit=${L('سعرة')} /></div>${m && html`<p class="mute s">${L('السعرات محسوبة من وزنك والمدة، وتقدر تعدلها حسب جهازك.')}</p>`}`
+      : html`${mini(L('المجموعات'), sets, setS, 1, 30, 1)}${mini(L('التكرارات'), reps, setR, 1, 200, 1)}${mini(L('الوزن'), load, setL, 0, 500, pounds ? 5 : 2.5, app.weightUnit)}<p class="mute s">${L('تمارين المقاومة ما تزيد هدف السعرات.')}</p>`}</div><//>`;
+}
+
+// ── Fasting ──
+/** Redraws every `ms` while on screen. */
+function useTick(ms) { const [, set] = useState(0); useEffect(() => { const t = setInterval(() => { if (!document.hidden) set(n => n + 1); }, ms); return () => clearInterval(t); }, [ms]); }
+function FastRing({ f, s, w }) {
+  const on = useShown(), v = Math.min(Math.max(on ? f : 0, 0.001), 1), r = (s - w * 1.5) / 2;
+  return html`<div class="fastring" style=${{ width: s + 'px', height: s + 'px', '--v': v * 360 + 'deg', '--r': -r + 'px', '--w': w + 'px' }} aria-hidden="true"><i></i><b></b><em></em><u></u></div>`;
+}
+export function FastingCard() {
+  useTick(60000);
+  const f = app.journal.activeFast(), h = f ? fastHours(f) : 0;
+  return html`<button class="fastcard" onClick=${() => Nav.open(FastingView, {}, 'full')}><${FastRing} f=${f ? h / Math.max(f.goalHours, 1) : 0} s=${64} w=${8} /><span class="grow"><b>${L('الصيام المتقطع')}</b><span>${f ? L('صايم من %@ ساعة، الهدف %@', Fmt.num(h), Fmt.num(f.goalHours)) : L('ما فيه صيام شغال')}</span></span><${Icon} n=${forward()} s=${16} /></button>`;
+}
+export function FastingView({ nav }) {
+  useTick(1000);
+  const f = app.journal.activeFast(), past = app.store.all('fast').filter(x => x.end != null).sort((a, b) => b.start - a.start), goal = f?.goalHours ?? app.settings.fastingHours, secs = f ? Math.floor(fastHours(f) * 3600) : 0, left = Math.max(0, goal * 3600 - secs), two = n => String(n).padStart(2, '0');
+  const save = x => app.change(null, j => j.store.save('fast', x)), end = f && fromRef(f.start + f.goalHours * 3600);
+  const edit = async () => { const v = await ask({ title: L('بداية الصيام'), input: localStamp(fromRef(f.start)), type: 'datetime-local', ok: L('تم') }), d = v && new Date(v); if (d && d <= new Date()) save({ ...f, start: toRef(d) }); };
+  const box = (t, d) => html`<span class="mute s">${t}</span><strong>${clock(d)}</strong><span class="mute xs">${dayTitle(Day.key(d))}</span>`, reached = x => fastHours(x) >= x.goalHours;
+  const last = past.slice(0, 7).reverse(), top = Math.max(1, ...last.map(x => fastHours(x)));
+  return html`<div class="fasting dark"><${Sky} kind="night" /><${Top} t=${L('الصيام المتقطع')} nav=${nav} /><div class="scroll body"><div class="stack pad">
+    <div class="fastclock"><${FastRing} f=${secs / 3600 / Math.max(goal, 1)} s=${300} w=${22} /><div><span>${f ? L('صايم من') : L('جاهز تبدأ؟')}</span><strong dir="ltr">${f ? `${Math.floor(secs / 3600)}:${two(Math.floor(secs / 60) % 60)}:${two(secs % 60)}` : `${Fmt.int(goal)}:${Fmt.int(24 - goal)}`}</strong><b>${!f ? L('%@ ساعة صيام', Fmt.int(goal)) : left === 0 ? L('وصلت هدفك') : L('باقي %@ س و%@ د', Math.floor(left / 3600), Math.floor(left / 60) % 60)}</b></div></div>
+    ${f ? html`<div class="row two"><button class="card col" onClick=${edit}>${box(L('البداية، اضغط للتعديل'), fromRef(f.start))}</button><div class="card col">${box(L('النهاية'), end)}</div></div><${Btn} onClick=${() => save({ ...f, end: toRef() })}>${L('إنهاء الصيام')}<//>`
+      : html`<${Chips} items=${[12, 14, 16, 18, 20].map(h => [h, `${h}:${24 - h}`])} pick=${goal} on=${v => app.set({ fastingHours: v })} /><${Btn} onClick=${() => app.change(null, j => { j.store.save('fast', { id: newID(), start: toRef(), goalHours: goal }); j.setSettings({ showFasting: true }); })}>${L('ابدأ الصيام الآن')}<//><p class="mute s">${L('الصيام ما يناسب الحوامل والمرضعات ومرضى السكري ومن عنده اضطراب أكل إلا بعد استشارة الطبيب.')}</p>`}
+    ${past.length > 0 && html`<section class="card"><header class="row sp"><b>${L('آخر %@ مرات', last.length)}</b><span class="mute s">${L('%@ وصلت الهدف', last.filter(reached).length)}</span></header><div class="fastbars">${last.map(x => html`<i class=${reached(x) ? 'on' : ''} style=${{ height: Math.max(8, 62 * fastHours(x) / top) + 'px' }}></i>`)}</div></section>
+      <${Rows} items=${past.slice(0, 30)} row=${x => html`<${Swipe} on=${() => app.change(null, j => j.store.delete('fast', x.id))}><div class="row sp pady"><span>${when(fromRef(x.start), { weekday: 'long', day: 'numeric', month: 'long' })}</span><b class=${reached(x) ? 'brand' : 'mute'}>${L('%@ ساعة', Fmt.num(fastHours(x)))}</b></div><//>`} />`}</div></div></div>`;
+}
+
+// ── GLP-1 ── stays on the device, never synced
+const doseTime = d => when(fromRef(d.at), { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+export function GLP1Card() {
+  const d = app.store.all('dose').sort((a, b) => b.at - a.at)[0];
+  return html`<button class="card row wide" onClick=${() => Nav.open(GLP1View)}><${Round} n="syringe" s=${48} /><span class="grow"><b>${L('إبر GLP-1')}</b><span class="mute s">${d ? `${d.medication} ${d.amount}${L('، ')}${when(fromRef(d.at), { weekday: 'long', day: 'numeric', month: 'long' })}` : L('ما سجلت جرعات')}</span></span><span class="mute"><${Icon} n=${forward()} s=${16} /></span></button>`;
+}
+export function GLP1View({ nav }) {
+  const doses = app.store.all('dose').sort((a, b) => b.at - a.at), l = doses[0], sym = app.store.between('symptom', Day.add(Day.key(), -30), Day.key()).reverse(), level = i => ['', L('خفيف'), L('متوسط'), L('شديد')][i];
+  const [med, setMed] = useState(l?.medication ?? ''), [amt, setAmt] = useState(l?.amount ?? ''), [site, setSite] = useState(l?.site ?? 'البطن'), [at, setAt] = useState(localStamp(new Date())), [name, setName] = useState('غثيان'), [sev, setSev] = useState(1), names = a => a.map(x => [x, tr(x)]);
+  return html`<${Page} t=${L('متابعة GLP-1')} nav=${nav}><${Form}>
+    <${Section} foot=${L('للتسجيل فقط. التطبيق ما يتحقق من الدواء ولا الجرعة ولا ينبه على التداخلات. هالصفحة تبقى في جوالك وما تتزامن مع أي سيرفر.')}><${Field} v=${med} on=${setMed} placeholder=${L('اسم الدواء')} aria-label=${L('اسم الدواء')} /><${Field} v=${amt} on=${setAmt} placeholder=${L('الجرعة كما وصفها الطبيب')} aria-label=${L('الجرعة كما وصفها الطبيب')} />
+      <${Select} a=${L('مكان الحقن')} v=${site} on=${setSite} items=${names(['البطن', 'الفخذ', 'أعلى الذراع'])} /><${When} a=${L('الوقت')} type="datetime-local" v=${at} on=${setAt} /><${Act} disabled=${!med.trim()} on=${() => app.change(L('انحفظت الجرعة'), j => j.store.save('dose', { id: newID(), at: toRef(new Date(at)), medication: med.trim(), amount: amt.trim(), site }))}>${L('تسجيل الجرعة')}<//><//>
+    <${Section} t=${L('كيف تحس اليوم؟')}><${Select} a=${L('العرض')} v=${name} on=${setName} items=${names(['غثيان', 'إمساك', 'إسهال', 'حموضة', 'تعب', 'صداع', 'فقدان شهية'])} /><div class="line"><${Segments} label=${L('الشدة')} items=${[1, 2, 3].map(i => [i, level(i)])} pick=${sev} on=${setSev} /></div><${Act} on=${() => app.change(L('انحفظ العرض'), j => j.store.save('symptom', { id: newID(), date: Day.key(), name, severity: sev }))}>${L('تسجيل العرض')}<//><//>
+    ${doses.length > 0 && html`<${Section} t=${L('الجرعات')}>${doses.map(d => html`<${Swipe} key=${d.id} on=${() => app.change(null, j => j.store.delete('dose', d.id))}><${Line} a=${`${d.medication} ${d.amount}`} b=${doseTime(d)} /><//>`)}<//>`}
+    ${sym.length > 0 && html`<${Section} t=${L('أعراض آخر 30 يوم')}>${sym.map(s => html`<${Swipe} key=${s.id} on=${() => app.change(null, j => j.store.delete('symptom', s.id))}><${Line} a=${tr(s.name)} b=${level(s.severity) + L('، ') + dayTitle(s.date)} /><//>`)}<//>`}<//><//>`;
+}

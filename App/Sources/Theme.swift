@@ -77,7 +77,9 @@ extension ButtonStyle where Self == Press { static var press: Press { Press() } 
 
 /// The main action of a screen.
 struct Primary: ButtonStyle {
-    var fill = Color.brand, text = Color.onBrand, height: CGFloat = 56
+    var fill = Color.brand
+    var text = Color.onBrand
+    var height: CGFloat = 56
     func makeBody(configuration c: Configuration) -> some View { Face(c: c, s: self) }
     private struct Face: View {
         let c: Configuration, s: Primary
@@ -96,7 +98,8 @@ extension ButtonStyle where Self == Primary {
 }
 /// A small filled button inside a card.
 struct Pill: ButtonStyle {
-    var fill = Color.brand, text = Color.onBrand
+    var fill = Color.brand
+    var text = Color.onBrand
     func makeBody(configuration c: Configuration) -> some View {
         c.label.font(.lq(14, .semi)).foregroundStyle(text).padding(.horizontal, 18).frame(minHeight: 40).background(fill, in: Capsule())
             .frame(minHeight: 44).contentShape(Rectangle()).scaleEffect(c.isPressed ? 0.95 : 1).animation(.spring(response: 0.25, dampingFraction: 0.7), value: c.isPressed)
@@ -149,7 +152,8 @@ func dayTitle(_ key: String) -> String {
 // MARK: Icons and drawings
 
 struct Icon: View {
-    var name: String, size: CGFloat = 22
+    var name: String
+    var size: CGFloat = 22
     init(_ name: String, _ size: CGFloat = 22) { self.name = name; self.size = size }
     var body: some View { Image("icon-" + name).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true) }
     static var back: String { Lang.isEnglish ? "caret-left" : "caret-right" }
@@ -279,7 +283,10 @@ func wavePath(_ s: CGSize, level: Double, amp: Double, phase: Double, cycles: Do
 }
 /// Water that keeps moving; `level` animates when it changes.
 struct Waves: View, Animatable {
-    var level: Double, amp = 6.0, front: [Color], back: Color
+    var level: Double
+    var amp = 6.0
+    var front: [Color]
+    var back: Color
     var animatableData: Double { get { level } set { level = newValue } }
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 40, paused: !Motion.on)) { t in
@@ -323,7 +330,10 @@ struct Orb: View {
 }
 
 struct Ring: View {
-    var value: Double, goal: Double, color: Color, width: CGFloat = 6
+    var value: Double
+    var goal: Double
+    var color: Color
+    var width: CGFloat = 6
     var warns = true
     @State private var shown = 0.0
     private var f: Double { goal > 0 ? value / goal : 0 }
@@ -338,7 +348,10 @@ struct Ring: View {
     }
 }
 struct Bar: View {
-    var value: Double, goal: Double, color: Color, height: CGFloat = 7
+    var value: Double
+    var goal: Double
+    var color: Color
+    var height: CGFloat = 7
     @State private var shown = 0.0
     private var f: Double { min(max(goal > 0 ? value / goal : 0, 0), 1) }
     var body: some View {
@@ -363,7 +376,10 @@ struct MacroRow: View {
 }
 struct NutrientCell: View {
     @Environment(AppModel.self) private var model
-    var n: Nutrient, food: Nutrients, goal: Nutrients, mode = 0
+    var n: Nutrient
+    var food: Nutrients
+    var goal: Nutrients
+    var mode = 0
     var body: some View {
         let net = n == .carbs && model.settings.netCarbs, v = net ? food.netCarbs : food[n], g = goal[n]
         VStack(alignment: .leading, spacing: 0) {
@@ -429,7 +445,10 @@ struct Heading: View {
     }
 }
 struct Round: View {
-    var icon: String, size: CGFloat = 44, fill = Color.brandSoft, tint = Color.brand
+    var icon: String
+    var size: CGFloat = 44
+    var fill = Color.brandSoft
+    var tint = Color.brand
     init(_ icon: String, _ size: CGFloat = 44, fill: Color = .brandSoft, tint: Color = .brand) { self.icon = icon; self.size = size; self.fill = fill; self.tint = tint }
     var body: some View { Icon(icon, size * 0.46).foregroundStyle(tint).frame(width: size, height: size).background(fill, in: Circle()) }
 }
@@ -475,7 +494,9 @@ struct Empty: View {
     }
 }
 struct Notice: View {
-    var icon = "info", text: String, tint = Color.over
+    var icon = "info"
+    var text: String
+    var tint = Color.over
     var body: some View {
         HStack(alignment: .top, spacing: 10) { Icon(icon, 20); Text(text).font(.lq(14)).frame(maxWidth: .infinity, alignment: .leading) }
             .foregroundStyle(tint).padding(14).background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -509,7 +530,10 @@ struct NumberField: View {
 struct Ruler: View {
     @Binding var value: Double
     var range: ClosedRange<Double>, step: Double, label: String
-    var major = 10, spacing: CGFloat = 11, height: CGFloat = 92, unit = ""
+    var major = 10
+    var spacing: CGFloat = 11
+    var height: CGFloat = 92
+    var unit = ""
     var text: (Double) -> String = { Fmt.num($0, 2) }
     @State private var pos = 0.0
     @State private var start: Double?
@@ -557,7 +581,9 @@ struct Ruler: View {
 struct RulerField: View {
     @Binding var value: Double
     var range: ClosedRange<Double>, step: Double, unit: String, label: String
-    var places = 1, size: CGFloat = 84, major = 10
+    var places = 1
+    var size: CGFloat = 84
+    var major = 10
     @State private var typing = false
     @State private var text = ""
     var body: some View {
