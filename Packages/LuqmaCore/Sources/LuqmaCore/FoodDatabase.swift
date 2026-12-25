@@ -72,5 +72,7 @@ public final class FoodDatabase {
     public func named(_ name: String) -> Food? {
         try? db.query("select \(Self.cols) from food where name=? and src<2 limit 1", [name], food).first
     }
+    /// Names of the foods curated in Arabic.
+    public func curatedNames() throws -> [String] { try db.query("select name from food where src<2 order by id") { $0.text(0) ?? "" } }
     public var count: Int { (try? db.query("select count(*) from food") { $0.int(0) }.first) ?? 0 }
 }

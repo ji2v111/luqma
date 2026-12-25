@@ -58,11 +58,22 @@ final class TextTests: XCTestCase {
         XCTAssertEqual(L("باقي \(5) من \("100%@")"), "5 of 100%@ left")
         XCTAssertEqual(L("ماء"), "Water"); XCTAssertEqual(tr("اسمي"), "اسمي")
     }
-    func testDishArt() {
-        for (n, k) in [("كبسة دجاج", "kabsa"), ("شوربة عدس", "soup"), ("موز", "fruit"), ("بيض مسلوق", "eggs"), ("القهوة العربية", "drink"),
-                       ("صدر دجاج مشوي", "chicken"), ("Grilled chicken salad", "chicken"), ("تمر", "dates"), ("رز بسمتي مطبوخ", "rice"), ("سلطة خضراء", "salad")] {
+    func testDishArt() throws {
+        for (n, k) in [("كبسة دجاج", "kabsa"), ("كبسة لحم", "kabsameat"), ("شوربة عدس", "lentilsoup"), ("موز", "banana"), ("تفاح", "apple"), ("القهوة العربية", "arabiccoffee"),
+                       ("رز بسمتي مطبوخ", "rice"), ("سلطة سيزر دجاج", "caesar"), ("فول مدمس", "foul"), ("مندي لحم", "mandimeat"), ("عصير برتقال", "orangejuice"),
+                       ("Grilled chicken salad", "salad"), ("Chicken noodle soup", "chickensoup"), ("Bananas, raw", "banana"), ("Cherries, sweet, raw", "cherry"),
+                       ("Peanut Butter", "peanutbutter"), ("Milk chocolate with hazelnuts", "chocolate"), ("Rice, white, cooked", "rice")] {
             XCTAssertEqual(DishArt.kind(n), k, n)
         }
-        XCTAssertNil(DishArt.kind("زيت زيتون")); XCTAssertNil(DishArt.kind("Update steamer"))
+        XCTAssertNil(DishArt.kind("Update steamer"))
+        // every Arabic food that ships with the app has its own drawing
+        let db = CoreTests.db
+        let names = try db.curatedNames()
+        XCTAssertGreaterThan(names.count, 900)
+        let missing = names.filter { DishArt.kind($0) == nil }
+        XCTAssertTrue(missing.isEmpty, missing.joined(separator: " | "))
+        if let out = ProcessInfo.processInfo.environment["ART_LIST"] {
+            try names.map { "\($0)\t\(DishArt.kind($0) ?? "-")" }.joined(separator: "\n").write(toFile: out, atomically: true, encoding: .utf8)
+        }
     }
 }
