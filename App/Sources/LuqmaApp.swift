@@ -66,7 +66,9 @@ enum Tab: Hashable { case today, plan, progress, coach }
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
-    @State private var tab = Tab.today
+    @State private var tab = Self.last
+    /// Kept while a new language builds the pages again.
+    private static var last = Tab.today
     @State private var adding = false
 
     var body: some View {
@@ -103,6 +105,8 @@ struct RootView: View {
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .popup(item: $model.sheet) { SheetView(sheet: $0) }
+        .onChange(of: tab) { _, t in Self.last = t }
+        .onAppear { model.covered = 0 }
         .task { await Steps.shared.sync(model) }
         .onChange(of: phase) { old, p in
             guard p == .active else { return }
@@ -242,6 +246,40 @@ struct SheetView: View {
         .presentationDetents(sheet == .sync ? [.height(500), .large] : [.large]).presentationCornerRadius(38).presentationBackground(Color.page)
         .presentationDragIndicator(sheet == .sync ? .visible : .hidden)
         .feedback()
+    }
+}
+
+/// Appearance and language: the same two buttons at the end of the bar on every page.
+struct LookButtons: View {
+    /// Inside a navigation bar, which draws its own background.
+    var bare = false
+    /// The page holds something typed that a new language would drop, because the pages are built again.
+    var draft = false
+    @AppStorage("theme") private var theme = 0
+    @State private var asking = false
+    private var dark: Bool { theme == 2 || (theme == 0 && UIScreen.main.traitCollection.userInterfaceStyle == .dark) }
+    var body: some View {
+        if bare { buttons } else { buttons.padding(.horizontal, 3).glass(Capsule()) }
+    }
+    private var buttons: some View {
+        HStack(spacing: 0) {
+            Button { theme = dark ? 1 : 2 } label: { Icon(dark ? "sun-horizon" : "moon-stars", 20).frame(width: 38, height: 44).contentShape(Rectangle()) }
+                .buttonStyle(.press).accessibilityLabel(dark ? L("الوضع الفاتح") : L("الوضع الداكن"))
+            Button { if draft { asking = true } else { flip() } } label: { Text(Lang.isEnglish ? "ع" : "EN").font(.lq(14, .bold)).frame(width: 38, height: 44).contentShape(Rectangle()) }
+                .buttonStyle(.press).accessibilityLabel(Lang.isEnglish ? "العربية" : "English")
+        }
+        .fixedSize().dynamicTypeSize(...DynamicTypeSize.large).sensoryFeedback(.selection, trigger: theme)
+        .alert(L("تغيير اللغة يقفل هالصفحة، واللي ما حفظته يروح."), isPresented: $asking) {
+            Button(L("غيّر اللغة"), role: .destructive, action: flip)
+            Button(L("إلغاء"), role: .cancel) {}
+        }
+    }
+    private func flip() { Prefs.setLanguage(Lang.isEnglish ? "ar" : "en") }
+}
+extension View {
+    /// A page's title, with the look buttons beside it.
+    func titled(_ t: String, draft: Bool = false) -> some View {
+        navigationTitle(t).toolbar { ToolbarItem(placement: .topBarTrailing) { LookButtons(bare: true, draft: draft) } }
     }
 }
 

@@ -67,7 +67,8 @@ struct FoodSearchView: View {
             Spacer()
             if added > 0 {
                 Button(L("تم، \(added)")) { dismiss() }.buttonStyle(Pill()).contentTransition(.numericText()).transition(.scale.combined(with: .opacity))
-            } else { Color.clear.frame(width: 44, height: 44) }
+            }
+            LookButtons()
         }
         .animation(Motion.on ? Motion.bouncy : nil, value: added)
     }
@@ -263,6 +264,7 @@ struct FoodDetailView: View {
         return HStack {
             Button { dismiss() } label: { Icon("x", 20).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("إغلاق"))
             Spacer()
+            LookButtons(draft: true)
             Button { model.change { try fav ? $0.store.delete(Favorite(food: f)) : $0.store.save(Favorite(food: f)) } } label: {
                 Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color(hex: 0xC01F3F) : .ink).scaleEffect(fav ? 1.12 : 1).frame(width: 44, height: 44).glass(Circle())
             }

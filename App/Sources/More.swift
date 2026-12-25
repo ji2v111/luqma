@@ -39,7 +39,7 @@ struct MoreView: View {
                 }
                 .padding(18)
             }
-            .background(Color.page).navigationTitle(L("المزيد")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+            .background(Color.page).titled(L("المزيد")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
             .popup(item: $sheet) { SheetView(sheet: $0) }
         }
         .font(.lq(16)).foregroundStyle(Color.ink).presentationCornerRadius(38).feedback()
@@ -66,7 +66,7 @@ struct ProfileView: View {
             DatePicker(L("تاريخ الميلاد"), selection: $p.birth, in: ...(Day.calendar.date(byAdding: .year, value: -18, to: Date()) ?? Date()), displayedComponents: .date)
             NumberField(title: L("الطول"), value: $p.heightCm, unit: L("سم"))
         }
-        .navigationTitle(L("الملف الشخصي")).onAppear { p = model.profile }
+        .titled(L("الملف الشخصي")).onAppear { p = model.profile }
         .onDisappear { if p != model.profile, (100...250).contains(p.heightCm), !p.name.isEmpty { let x = p; model.change { try $0.update(profile: x) } } }
     }
 }
@@ -104,7 +104,7 @@ struct GoalsView: View {
                 Toggle(L("أضف سعرات التمرين للهدف"), isOn: bind(\.addExerciseCalories)); Toggle(L("احسب سعرات الخطوات"), isOn: bind(\.countStepCalories))
             } footer: { Text(L("الخطوات تنحسب بعد خصم اللي يغطيه مستوى نشاطك.")) }
         }
-        .navigationTitle(L("الأهداف"))
+        .titled(L("الأهداف"))
         .onAppear { goalW = (model.weightValue(prof.goalWeightKg) * 10).rounded() / 10; kcal = model.settings.customCalories ?? model.journal.suggestedCalories; let s = model.settings.split; (c, p, f) = (s.carbs, s.protein, s.fat) }
         .onDisappear(perform: save)
     }
@@ -140,7 +140,7 @@ struct WeekdayGoalsView: View {
                 if let g = on { NumberField(title: L("السعرات"), value: Binding(get: { g.calories }, set: { v in if (800...10000).contains(v) { model.set { $0.weekdayGoals[d]?.calories = v } } }), unit: L("سعرة")) }
             }
         } }
-        .navigationTitle(L("أهداف الأيام"))
+        .titled(L("أهداف الأيام"))
     }
 }
 
@@ -153,7 +153,7 @@ struct MealGoalsView: View {
             if on { Section { ForEach(names.indices, id: \.self) { i in Stepper(value: Binding(get: { p[i] }, set: { v in model.set { $0.mealPercents[i] = v } }), in: 0...100, step: 5) { LabeledContent(tr(names[i]), value: L("\(p[i])%")) } } }
                 footer: { let t = p.reduce(0, +); Text(t == 100 ? L("يطلع هدف كل وجبة في اليوميات.") : L("المجموع \(t)% ولازم يكون 100% عشان يطلع في اليوميات.")) } }
         }
-        .navigationTitle(L("أهداف الوجبات"))
+        .titled(L("أهداف الوجبات"))
     }
     static func even(_ n: Int) -> [Int] { switch n { case 4: [25, 35, 30, 10]; case 3: [30, 40, 30]; default: (0..<n).map { $0 == 0 ? 100 - (100 / n) * (n - 1) : 100 / n } } }
 }
@@ -167,7 +167,7 @@ struct NutrientGoalsView: View {
                 NumberField(title: n.name, value: Binding(get: { g[n] }, set: { v in if abs(v - g[n]) > 0.01 { model.set { $0.nutrientGoals[n.rawValue] = v } } }), unit: n.unit) } }
             Button(L("ارجع للقيم الأصلية")) { model.set { $0.nutrientGoals = [:] } }.action().disabled(model.settings.nutrientGoals.isEmpty)
         }
-        .navigationTitle(L("أهداف العناصر"))
+        .titled(L("أهداف العناصر"))
     }
 }
 
@@ -183,7 +183,7 @@ struct LibraryView: View {
             Section(L("أغذيتي")) { ForEach(model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }) { f in NavigationLink(f.food.name) { CreateFoodView(editing: f.food) }.swipeActions { del(f) } }
                 NavigationLink { CreateFoodView() } label: { Label(L("صنف جديد"), image: "icon-plus") } }
         }
-        .navigationTitle(L("مكتبتي"))
+        .titled(L("مكتبتي"))
     }
     private func del<T: Record>(_ r: T) -> some View { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(r) } } }
 }
@@ -196,7 +196,7 @@ struct StepsView: View {
             if Steps.shared.denied { Text(L("الوصول للحركة مقفل. فعّله من إعدادات الآيفون ثم لقمة.")).foregroundStyle(Color.over) }
             Section(L("آخر 7 أيام")) { ForEach(Day.last(7).reversed(), id: \.self) { d in LabeledContent(dayTitle(d), value: "\(model.summary(d).log.steps)") } }
         }
-        .navigationTitle(L("الخطوات")).refreshable { await Steps.shared.sync(model) }
+        .titled(L("الخطوات")).refreshable { await Steps.shared.sync(model) }
     }
 }
 
@@ -223,7 +223,7 @@ struct RemindersView: View {
                     VStack(alignment: .leading) { Text(tr(r.title)); Text(String(format: "%02d:%02d", r.hour, r.minute)).lq(14, .regular, .mute) } }
             }.onDelete { i in update { $0.remove(atOffsets: i) } } }
         }
-        .navigationTitle(L("التذكيرات"))
+        .titled(L("التذكيرات"))
     }
     private func update(_ f: (inout [Reminder]) -> Void) { model.set { f(&$0.reminders) }; Reminders.schedule(model.settings.reminders) }
 }
@@ -233,6 +233,8 @@ struct SettingsView: View {
     @State private var names: [String] = []
     @AppStorage("lang") private var lang = Prefs.systemLanguage
     @AppStorage("theme") private var theme = 0
+    /// The names as they were first shown; the language may change before they are saved.
+    @State private var shown: [String] = []
     var body: some View {
         LQForm {
             Section(L("المظهر واللغة")) {
@@ -251,14 +253,14 @@ struct SettingsView: View {
                 NavigationLink { AdvancedView() } label: { HStack(spacing: 12) { Round("link", 38); VStack(alignment: .leading, spacing: 1) { Text(L("إعدادات متقدمة")).font(.lq(16, .semi)); Text(L("ربط Claude والسيرفر ومفتاح API")).lq(13, .regular, .mute) } } }
             }
         }
-        .navigationTitle(L("الإعدادات"))
-        .onAppear { names = model.settings.mealNames.map(tr) }
+        .titled(L("الإعدادات"))
+        .onAppear { names = model.settings.mealNames.map(tr); shown = names }
         .onDisappear(perform: save)
     }
     private func save() {
         // Names left as shown keep their stored form, so the default ones still follow the language.
         let old = model.settings.mealNames
-        let n = names.enumerated().map { i, t in old.indices.contains(i) && t == tr(old[i]) ? old[i] : t.trimmingCharacters(in: .whitespaces).isEmpty ? L("وجبة \(i + 1)") : t }
+        let n = names.enumerated().map { i, t in old.indices.contains(i) && shown.indices.contains(i) && t == shown[i] ? old[i] : t.trimmingCharacters(in: .whitespaces).isEmpty ? L("وجبة \(i + 1)") : t }
         if !n.isEmpty, n != old { model.set { $0.mealNames = n; if $0.mealPercents.count != n.count { $0.mealPercents = [] } } }
     }
     private func toggle(_ t: String, _ k: WritableKeyPath<AppSettings, Bool>) -> some View { Toggle(t, isOn: Binding(get: { model.settings[keyPath: k] }, set: { v in model.set { $0[keyPath: k] = v } })) }
@@ -306,7 +308,7 @@ struct AdvancedView: View {
                 else { SecureField(L("مفتاح Claude API"), text: $key); Button(L("حفظ المفتاح")) { if Keychain.set(key.trimmingCharacters(in: .whitespacesAndNewlines)) { key = ""; hasKey = true } else { model.alert = L("ما قدرنا نحفظ المفتاح.") } }.action().disabled(key.isEmpty) }
             } header: { Text(L("مفتاح API (اختياري)")) } footer: { Text(L("بديل فوري للكونيكتور: يشغّل تقدير الوجبة من الصورة وسؤال المدرب داخل التطبيق. الاستخدام مدفوع على حسابك في Anthropic، ولا يُرسل شي إلا لما تطلب أنت.")).font(.lq(13)) }
         }
-        .navigationTitle(L("إعدادات متقدمة")).navigationBarTitleDisplayMode(.inline)
+        .titled(L("إعدادات متقدمة")).navigationBarTitleDisplayMode(.inline)
         .alert(L("اكتب رمز السيرفر"), isPresented: $asking) {
             SecureField(L("رمز السيرفر"), text: $code)
             Button(L("اربط")) { let t = code.trimmingCharacters(in: .whitespacesAndNewlines); code = ""; if !t.isEmpty { connect(c.link?.connector ?? address, t) } }
@@ -346,7 +348,7 @@ struct DataView: View {
                 footer: { Text(L("النسخة فيها كل بياناتك ما عدا صور التقدم ومفتاح Claude. احفظها في iCloud Drive قبل ما تحذف التطبيق.")) }
             Button(L("حذف كل البيانات"), role: .destructive) { erase = true }.action(.over)
         }
-        .navigationTitle(L("بياناتك"))
+        .titled(L("بياناتك"))
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
             guard let u = try? r.get() else { return }
             let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
@@ -374,6 +376,6 @@ struct AboutView: View {
             }
             Section { Text(L("لقمة تطبيق شخصي مستقل، وما له علاقة بشركة MyFitnessPal. الأرقام للمتابعة العامة وليست نصيحة طبية.")) }
         }
-        .navigationTitle(L("عن التطبيق"))
+        .titled(L("عن التطبيق"))
     }
 }

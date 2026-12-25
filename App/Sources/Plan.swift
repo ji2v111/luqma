@@ -219,6 +219,7 @@ struct TabTitle: View {
             VStack(alignment: .leading, spacing: 0) { Text(title).lq(30, .bold).accessibilityAddTraits(.isHeader); Text(sub).lq(14).opacity(0.75) }
             Spacer(minLength: 8)
             CloudButton()
+            LookButtons()
         }
     }
 }
@@ -280,6 +281,7 @@ struct RecipeDetail: View {
             HStack {
                 Button { dismiss() } label: { Icon(Icon.back, 20).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("رجوع"))
                 Spacer()
+                LookButtons()
                 Button { model.change { try fav ? $0.store.delete(Favorite(food: food)) : $0.store.save(Favorite(food: food)) } } label: { Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color(hex: 0xC01F3F) : .ink).frame(width: 44, height: 44).glass(Circle()) }
                     .buttonStyle(.press).sensoryFeedback(.impact(weight: .light), trigger: fav).accessibilityLabel(fav ? L("إزالة من المفضلة") : L("إضافة للمفضلة"))
             }

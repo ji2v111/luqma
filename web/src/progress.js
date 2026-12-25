@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Icon, Round, Num, Bar, Card, Heading, Rows, Rise, Btn, Swipe, Form, Section, Line, Go, Segments, Select, RulerField, When, Chips, Page, cx, when, dayTitle, back, forward, colorOf, useShown, uid } from './ui.js';
+import { html, Look, useState, useEffect, useRef, Icon, Round, Num, Bar, Card, Heading, Rows, Rise, Btn, Swipe, Form, Section, Line, Go, Segments, Select, RulerField, When, Chips, Page, cx, when, dayTitle, back, forward, colorOf, useShown, uid } from './ui.js';
 import { L, tr, Lang, Fmt, Day, MEASURES, NUTRIENTS, LIMITS, scale, total, newID } from './core.js';
 import { app, Nav, Photos, shrink } from './state.js';
 import { TabTitle, unitOf, short } from './today.js';
@@ -66,7 +66,7 @@ function WeekBars({ days, goal }) {
     <div class="bars names" aria-hidden="true">${days.map(d => html`<span class=${d.day === today ? 'today' : ''}>${when(d.day, { weekday: 'narrow' })}</span>`)}</div></div>`;
 }
 function Shot({ m }) { const u = usePhoto(m.photo); return u && html`<button class="shotcard" onClick=${() => Nav.open(PhotoPage, { m }, 'full')}><img src=${u} alt=${dayTitle(m.date)} /><span><b>${app.weight(m.value)}</b>${dayTitle(m.date)}</span></button>`; }
-function PhotoPage({ nav, m }) { const u = usePhoto(m.photo); return html`<div class="photopage"><button class="ic" aria-label=${L('إغلاق')} onClick=${nav.close}><${Icon} n="x" s=${20} /></button>${u && html`<img src=${u} alt="" />`}<b>${app.weight(m.value)}${L('، ')}${dayTitle(m.date)}</b></div>`; }
+function PhotoPage({ nav, m }) { const u = usePhoto(m.photo); return html`<div class="photopage"><button class="ic" aria-label=${L('إغلاق')} onClick=${nav.close}><${Icon} n="x" s=${20} /></button><${Look} />${u && html`<img src=${u} alt="" />`}<b>${app.weight(m.value)}${L('، ')}${dayTitle(m.date)}</b></div>`; }
 
 export function MeasureList({ nav, kind }) {
   const list = app.journal.measures(kind).reverse();

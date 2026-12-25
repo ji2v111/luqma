@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Icon, Plate, Round, Bar, Ring, Heading, Rows, Btn, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, NumberField, Select, Ruler, When, Chips, Page, Spin, Rise, Num, menu, ask, tell, cx, buzz, fit, hm, colorOf, forward, still, useShown } from './ui.js';
+import { html, Look, useState, useEffect, useRef, Icon, Plate, Round, Bar, Ring, Heading, Rows, Btn, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, NumberField, Select, Ruler, When, Chips, Page, Spin, Rise, Num, menu, ask, tell, cx, buzz, fit, hm, colorOf, forward, still, useShown } from './ui.js';
 import { L, tr, Lang, Fmt, Day, NUTRIENTS, SOURCE, fold, newID, title, servingLabel, gramIndex, portion, amount, total, macros4, makeFood, recipePerServing, recipeFood, fromRef, toRef } from './core.js';
 import { foodKind, offSearch, normalizeBarcode, parseLine, resolveItem, parseRecipePage } from './logic.js';
 import { app, Nav, Cloud, refresh } from './state.js';
@@ -71,7 +71,7 @@ export function SearchView({ nav, meal: m = app.mealNow, pick }) {
   };
   return html`<header class="top"><button class="ic" onClick=${nav.close} aria-label=${L('إغلاق')}><${Icon} n="x" s=${20} /></button>
       ${pick ? html`<h2>${L('اختر مكونًا')}</h2>` : html`<button class="mealpick" onClick=${e => mealsMenu(e, setMeal)}>${app.mealName(meal)}<${Icon} n="caret-down" s=${16} /></button>`}
-      ${added > 0 ? html`<button class="pill pop" onClick=${nav.close}>${L('تم، %@', added)}</button>` : html`<span class="ic"></span>`}</header>
+      ${added > 0 ? html`<button class="pill pop" onClick=${nav.close}>${L('تم، %@', added)}</button>` : null}<${Look} /></header>
     <div class="searchhead"><label class="search"><${Icon} n="magnifying-glass" s=${20} /><input ref=${field} type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck=${false} dir="auto" placeholder=${L('ابحث عن أكل')} value=${text} onInput=${e => setText(e.target.value)} onKeyDown=${e => e.key === 'Enter' && netSearch()} />
       ${text ? html`<button aria-label=${L('مسح')} onClick=${() => { setText(''); field.current.focus(); }}><${Icon} n="x" s=${17} /></button>` : !pick && html`<button aria-label=${L('تسجيل صوتي')} onClick=${() => nav.page(VoiceView, { meal })}><${Icon} n="microphone" s=${22} /></button>`}</label>
       <${Chips} items=${[['all', L('الكل')], !pick && ['meals', L('وجباتي')], ['recipes', L('وصفاتي')], ['foods', L('أغذيتي')]].filter(Boolean)} pick=${scope} on=${setScope} /></div>
@@ -96,7 +96,7 @@ export function FoodDetail({ nav, start, meal: m = app.mealNow, entry, pick, log
   const cals = Math.max((n.carbs ?? 0) * 4 + (n.protein ?? 0) * 4 + (n.fat ?? 0) * 9, 0.001);
   return html`<div class=${cx('dish', !kind && 'plain')}><div class="glow"></div>
     <div class=${cx('plateau', on && 'landed')}><div ref=${head}>${kind ? html`<${Plate} kind=${kind} s=${272} />` : html`<${Icon} n="fork-knife" s=${74} />`}</div></div>
-    <div class="dishbar"><button class="ic glass" aria-label=${L('إغلاق')} onClick=${nav.close}><${Icon} n="x" s=${20} /></button><span class="grow"></span>
+    <div class="dishbar"><button class="ic glass" aria-label=${L('إغلاق')} onClick=${nav.close}><${Icon} n="x" s=${20} /></button><span class="grow"></span><${Look} />
       ${mine && !entry && html`<button class="ic glass" aria-label=${L('تعديل')} onClick=${() => nav.page(CreateFood, { editing: f, saved: q => setP(x => ({ ...x, food: q.food, servingIndex: Math.min(x.servingIndex, q.food.servings.length - 1) })) })}><${Icon} n="note-pencil" s=${20} /></button>`}
       <button class=${cx('ic glass', fav && 'fav')} aria-pressed=${fav} aria-label=${fav ? L('إزالة من المفضلة') : L('إضافة للمفضلة')} onClick=${() => { buzz(14); app.favourite(f); }}><${Icon} n=${fav ? 'heart-fill' : 'heart'} s=${21} /></button></div>
     <div class="scroll" onScroll=${scroll}><div class="dishbody stack">

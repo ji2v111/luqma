@@ -49,17 +49,21 @@ struct TodayView: View {
     }
     private var header: some View {
         let n = model.read(0) { try $0.streak() }
-        return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(Day.date(model.day).ar(.dateTime.weekday(.wide).day().month(.wide))).lq(13, .medium).opacity(0.8)
-                Text(greeting).lq(25, .bold).accessibilityAddTraits(.isHeader)
-            }
-            .lineLimit(1).minimumScaleFactor(0.6)
-            Spacer(minLength: 4)
+        return VStack(spacing: 10) {
+          HStack(spacing: 8) {
+            Button { showMore = true } label: { Icon("user", 22).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("المزيد"))
+            CloudButton()
             HStack(spacing: 5) { Icon("flame", 19).foregroundStyle(Color(light: 0xE2541F, dark: 0xFF8A4C)); Text("\(n)").lq(15, .bold).contentTransition(.numericText()) }
                 .padding(.horizontal, 12).frame(height: 44).glass(Capsule()).accessibilityElement(children: .ignore).accessibilityLabel(L("سلسلة التسجيل \(n) يوم"))
-            CloudButton()
-            Button { showMore = true } label: { Icon("user", 22).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("المزيد"))
+            Spacer(minLength: 4)
+            LookButtons()
+          }
+          HStack(alignment: .firstTextBaseline) {
+            Text(greeting).lq(25, .bold).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            Text(Day.date(model.day).ar(.dateTime.weekday(.wide).day().month(.wide))).lq(13, .medium).opacity(0.8)
+          }
+          .lineLimit(1).minimumScaleFactor(0.6)
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
@@ -342,6 +346,8 @@ struct SyncSheet: View {
                         Text(title(c, linked)).lq(21, .semi)
                         Text(detail(c, linked)).lq(15, .regular, .mute)
                     }
+                    Spacer(minLength: 0)
+                    LookButtons()
                 }
                 VStack(spacing: 0) {
                     line(L("الإنترنت"), c.online ? L("متصل") : L("غير متصل")); Color.line.frame(height: 1)

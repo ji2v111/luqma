@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Icon, Plate, Sky, Orb, Btn, RulerField, cx, when, back, buzz } from './ui.js';
+import { html, Look, useState, useEffect, useRef, Icon, Plate, Sky, Orb, Btn, RulerField, cx, when, back, buzz } from './ui.js';
 import { L, tr, Lang, Fmt, Day, ACTIVITY, Goal, defaultProfile, toRef } from './core.js';
 import { app } from './state.js';
 import { short, unitOf } from './today.js';
@@ -43,7 +43,7 @@ export function Onboarding() {
   const ok = step === 0 ? p.name.trim() : step === 1 ? p.goals.length : true;
   return html`<div class="onboard"><${Sky} kind=${step === LAST ? 'coach' : 'morning'} />
     <div class="steps"><button class="ic" style=${{ visibility: step ? 'visible' : 'hidden' }} aria-label=${L('رجوع')} onClick=${() => move(-1)}><${Icon} n=${back()} s=${20} /></button><span role="img" aria-label=${L('خطوة %@ من %@', step + 1, LAST + 1)}>${Array.from({ length: LAST + 1 }, (_, i) => html`<i class=${i <= step ? 'on' : ''}></i>`)}</span>
-      <button class="ic lang" style=${{ visibility: step ? 'hidden' : 'visible' }} lang=${Lang.en ? 'ar' : 'en'} aria-label=${Lang.en ? 'العربية' : 'English'} onClick=${() => app.setLang(Lang.en ? 'ar' : 'en')}>${Lang.en ? 'ع' : 'EN'}</button></div>
+      <${Look} /></div>
     <div class="scroll" ref=${box}><div key=${step} class=${cx('step', ahead ? 'fwd' : 'bwd')}>${page()}</div></div>
     <div class="actions flat"><${Btn} disabled=${!ok} onClick=${next}>${step === LAST ? L('ابدأ التسجيل') : L('التالي')}<//></div></div>`;
 }
