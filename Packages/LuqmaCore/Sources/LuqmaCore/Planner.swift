@@ -9,6 +9,7 @@ public struct CatalogRecipe: Identifiable, Sendable {
     public var recipe: Recipe
     public var tags: [RecipeTag]
     public var minutes: Int
+    public init(recipe: Recipe, tags: [RecipeTag], minutes: Int) { self.recipe = recipe; self.tags = tags; self.minutes = minutes }
     public var id: String { recipe.id }
 }
 

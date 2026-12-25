@@ -1,4 +1,4 @@
-@font-face{font-family:A;src:url(../App/Resources/Fonts/Alexandria.ttf);font-weight:100 900}
+@font-face{font-family:A;src:url(Alexandria.ttf);font-weight:100 900}
 *{box-sizing:border-box;margin:0}html{direction:rtl;overflow:hidden;width:393px}
 body{width:393px;height:852px;overflow:hidden;position:relative;font-family:A;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum"}
 :root{--bg:#F1F4F0;--card:#fff;--ink:#14231D;--mute:#5E6E67;--line:#e3e9e4;--brand:#0C5B45;--brandS:#dcece4;--on:#fff;--carb:#E59A0C;--prot:#D93A58;--fat:#5E9E34;--water:#2391CF}
