@@ -1,5 +1,6 @@
 // The food database: basic foods and dishes in the page, 126,000 packaged products in a worker.
-import { Table, unpack, row } from './fooddata.js';
+import { Table, unpack, row, words } from './fooddata.js';
+import { STAPLES, bulk } from './staples.js';
 import { normalizeBarcode } from './logic.js';
 
 export class Foods {
@@ -19,7 +20,13 @@ export class Foods {
   }
   warm() { return this.#ask('warm').then(n => (this.products = n)).catch(() => {}); }
   /** The basic foods at once; `search` adds the products. */
-  quick(text, limit = 40) { return this.base.search(text, limit); }
+  quick(text, limit = 40) {
+    const w = words(text);
+    let r = this.base.search(text, limit);
+    if (!r.length) r = this.base.search(w.map(bulk).join(' '), limit);
+    const f = w.length === 1 && this.named(STAPLES.get(w[0]) ?? STAPLES.get(w[0].replace(/^ال/, '')));
+    return f ? [{ score: 1e9, food: f }, ...r.filter(h => h.food.id !== f.id)].slice(0, limit) : r;
+  }
   async search(text, limit = 40) {
     const more = await this.#ask('search', text, limit).catch(() => []);
     return [...this.quick(text, limit), ...more].sort((a, b) => b.score - a.score).slice(0, limit).map(h => h.food);

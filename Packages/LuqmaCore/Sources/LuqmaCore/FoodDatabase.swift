@@ -47,13 +47,22 @@ public final class FoodDatabase {
     public func search(_ text: String, limit: Int = 40) -> [Food] {
         let words = TextNorm.fold(text).split(separator: " ").map { Self.stem(String($0)) }
         guard !words.isEmpty else { return [] }
+        var found = search(words, exact: text.lowercased(), limit: limit)
+        if found.isEmpty {
+            let bulk = words.map(Staples.bulk)
+            if bulk != words { found = search(bulk, exact: bulk.joined(separator: " "), limit: limit) }
+        }
+        if words.count == 1, let n = Staples.name(words[0]), let f = named(n) { found = Array(([f] + found.filter { $0.id != f.id }).prefix(limit)) }
+        return found
+    }
+    private func search(_ words: [String], exact: String, limit: Int) -> [Food] {
         let match = words.map { "\"\($0)\"*" }.joined(separator: " ")
         // Whole-name and whole-word hits first, then common foods, then short names.
         let sql = """
         select \(Self.cols) from food join (select rowid r, rank k from food_fts where food_fts match ? limit 4000) on r=id
         order by pop + (case when lower(name)=? then 700 else 0 end) - length(name)*4 - k*20 desc limit ?
         """
-        return (try? db.query(sql, [match, text.lowercased(), limit], food)) ?? []
+        return (try? db.query(sql, [match, exact, limit], food)) ?? []
     }
 
     /// EAN-13 codes that start with zero are the same product as their UPC-A form.

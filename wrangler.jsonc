@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "luqma",
   "main": "server/src/index.js",
+  // Gives the app its address, luqma.<your name>.workers.dev.
+  "workers_dev": true,
   "compatibility_date": "2026-12-01",
   // The web app. Files are served without running the Worker.
   "assets": { "directory": "web/dist", "run_worker_first": ["/api/*", "/mcp/*"] },
