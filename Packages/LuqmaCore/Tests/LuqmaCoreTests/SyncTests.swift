@@ -2,49 +2,63 @@ import XCTest
 @testable import LuqmaCore
 
 final class SyncTests: XCTestCase {
+    private let today = Day.key(), yesterday = Day.add(Day.key(), -1), earlier = Day.add(Day.key(), -5)
     private func store() throws -> Store { try Store(path: ":memory:") }
     private func day(_ d: String, _ w: Double) -> DayLog { var x = DayLog(day: d); x.waterMl = w; return x }
 
     func testOfflineKeepsQueueThenSends() async throws {
         let s = try store()
-        try s.save(day("2026-12-25", 250)); try s.save(day("2026-12-25", 500)); try s.save(day("2026-12-24", 100))
+        try s.save(day(today, 250)); try s.save(day(today, 500)); try s.save(day(yesterday, 100))
         XCTAssertEqual(try s.pendingCount(), 2)
         do { try await s.sync { _ in throw URLError(.notConnectedToInternet) }; XCTFail() } catch {}
         XCTAssertEqual(try s.pendingCount(), 2); XCTAssertNil(s.lastSync)
         var got: [SyncItem] = []
         try await s.sync(batch: 1) { got += $0.changes; return SyncResponse(changes: [], cursor: 0) }
-        XCTAssertEqual(got.map(\.id).sorted(), ["2026-12-24", "2026-12-25"])
+        XCTAssertEqual(got.map(\.id).sorted(), [yesterday, today])
         XCTAssertTrue(got.contains { $0.json?.contains("500") == true })
         XCTAssertEqual(try s.pendingCount(), 0); XCTAssertNotNil(s.lastSync)
     }
+    func testOnlyTheLastWeekAndOnlySomeKindsLeave() async throws {
+        let s = try store()
+        try s.save(day(today, 1)); try s.save(day(Day.add(today, -8), 1))
+        try s.save(Dose(at: Date(), medication: "x", amount: "", site: "")); try s.save(Recipe(name: "x", servings: 1, ingredients: []))
+        XCTAssertEqual(try s.pendingCount(), 1)
+        var got: [String] = []
+        try await s.sync { got += $0.changes.map(\.id); return SyncResponse(changes: [], cursor: 0) }
+        XCTAssertEqual(got, [today])
+        // The server forgot this phone: the week goes up again, once.
+        var n = 0
+        try await s.sync { r in n += 1; return SyncResponse(changes: [], cursor: 0, reset: true) }
+        XCTAssertEqual(n, 2); XCTAssertEqual(try s.pendingCount(), 0)
+    }
     func testDeleteIsSent() async throws {
-        let s = try store(); let d = day("2026-12-25", 1); try s.save(d); try s.delete(d)
+        let s = try store(); let d = day(today, 1); try s.save(d); try s.delete(d)
         var got: [SyncItem] = []
         try await s.sync { got += $0.changes; return SyncResponse(changes: [], cursor: 0) }
-        XCTAssertEqual(got, [SyncItem(kind: "day", id: "2026-12-25")])
+        XCTAssertEqual(got, [SyncItem(kind: "day", id: today)])
     }
     func testEditDuringRequestStaysQueued() async throws {
-        let s = try store(); try s.save(day("2026-12-25", 1))
+        let s = try store(); try s.save(day(today, 1))
         var n = 0
-        try await s.sync { _ in n += 1; try s.save(self.day("2026-12-25", 2)); return SyncResponse(changes: [], cursor: 0) }
+        try await s.sync { _ in n += 1; try s.save(self.day(today, 2)); return SyncResponse(changes: [], cursor: 0) }
         XCTAssertEqual(n, 1); XCTAssertEqual(try s.pendingCount(), 1)
     }
     func testPullIsSavedNotEchoedAndPhoneWins() async throws {
-        let s = try store(); try s.save(day("2026-12-25", 1))
+        let s = try store(); try s.save(day(today, 1))
         let enc = { String(decoding: try JSONEncoder().encode($0 as DayLog), as: UTF8.self) }
-        let mine = try enc(day("2026-12-25", 9)), new = try enc(day("2026-12-20", 7))
+        let mine = try enc(day(today, 9)), new = try enc(day(earlier, 7))
         var cursors: [Int] = []
         try await s.sync { r in
             cursors.append(r.cursor)
             if r.cursor == 0 {
-                try s.save(self.day("2026-12-25", 3))
-                return SyncResponse(changes: [.init(kind: "day", id: "2026-12-25", day: "2026-12-25", json: mine), .init(kind: "day", id: "2026-12-20", day: "2026-12-20", json: new)], cursor: 5, more: true)
+                try s.save(self.day(today, 3))
+                return SyncResponse(changes: [.init(kind: "day", id: today, day: today, json: mine), .init(kind: "day", id: earlier, day: earlier, json: new)], cursor: 5, more: true)
             }
             return SyncResponse(changes: [], cursor: 5)
         }
         XCTAssertEqual(cursors, [0, 5])
-        XCTAssertEqual(try s.get(DayLog.self, "2026-12-20")?.waterMl, 7)
-        XCTAssertEqual(try s.get(DayLog.self, "2026-12-25")?.waterMl, 3)
+        XCTAssertEqual(try s.get(DayLog.self, earlier)?.waterMl, 7)
+        XCTAssertEqual(try s.get(DayLog.self, today)?.waterMl, 3)
         XCTAssertEqual(try s.pendingCount(), 0)
         try s.queueAll(); XCTAssertEqual(try s.pendingCount(), 2); XCTAssertNil(s.lastSync)
     }
