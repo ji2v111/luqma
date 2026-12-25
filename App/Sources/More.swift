@@ -40,7 +40,7 @@ struct MoreView: View {
                 .padding(18)
             }
             .background(Color.page).navigationTitle(L("المزيد")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
-            .sheet(item: $sheet) { SheetView(sheet: $0) }
+            .popup(item: $sheet) { SheetView(sheet: $0) }
         }
         .font(.lq(16)).foregroundStyle(Color.ink).presentationCornerRadius(38).feedback()
     }
@@ -165,7 +165,7 @@ struct NutrientGoalsView: View {
         LQForm {
             Section { ForEach(Nutrient.allCases.filter { ![.calories, .carbs, .protein, .fat].contains($0) }) { n in
                 NumberField(title: n.name, value: Binding(get: { g[n] }, set: { v in if abs(v - g[n]) > 0.01 { model.set { $0.nutrientGoals[n.rawValue] = v } } }), unit: n.unit) } }
-            Button(L("ارجع للقيم الأصلية")) { model.set { $0.nutrientGoals = [:] } }.disabled(model.settings.nutrientGoals.isEmpty)
+            Button(L("ارجع للقيم الأصلية")) { model.set { $0.nutrientGoals = [:] } }.action().disabled(model.settings.nutrientGoals.isEmpty)
         }
         .navigationTitle(L("أهداف العناصر"))
     }
@@ -215,7 +215,7 @@ struct RemindersView: View {
                     guard await Reminders.ask() else { denied = true; return }
                     let c = Calendar.current.dateComponents([.hour, .minute], from: time)
                     update { $0.append(Reminder(title: title, hour: c.hour ?? 9, minute: c.minute ?? 0, weekday: weekday == 0 ? nil : weekday)) }
-                } }.disabled(title.isEmpty)
+                } }.action().disabled(title.isEmpty)
                 if denied { Text(L("الإشعارات مقفلة. فعّلها من إعدادات الآيفون.")).foregroundStyle(Color.over) }
             }
             Section { ForEach(model.settings.reminders) { r in
@@ -241,8 +241,8 @@ struct SettingsView: View {
             }
             Section {
                 ForEach(names.indices, id: \.self) { i in TextField(L("وجبة \(i + 1)"), text: Binding(get: { names.indices.contains(i) ? names[i] : "" }, set: { if names.indices.contains(i) { names[i] = $0 } })) }
-                if names.count < 6 { Button(L("إضافة وجبة"), image: ImageResource(name: "icon-plus", bundle: .main)) { names.append(L("وجبة \(names.count + 1)")) } }
-                if names.count > 4 { Button(L("حذف آخر وجبة"), role: .destructive) { names.removeLast() } }
+                if names.count < 6 { Button(L("إضافة وجبة"), image: ImageResource(name: "icon-plus", bundle: .main)) { names.append(L("وجبة \(names.count + 1)")) }.action() }
+                if names.count > 4 { Button(L("حذف آخر وجبة"), role: .destructive) { names.removeLast() }.action(.over) }
             } header: { Text(L("أسماء الوجبات")) } footer: { Text(L("من 4 إلى 6 وجبات.")) }
             Section(L("اليوميات")) { toggle(L("إظهار وقت التسجيل"), \.showTimestamps); toggle(L("صافي الكارب بدل الكارب"), \.netCarbs); toggle(L("إظهار الصيام في اليوم"), \.showFasting); toggle(L("إظهار GLP-1 في اليوم"), \.showGLP1) }
             Section(L("الماء")) { number(L("الهدف اليومي"), \.waterGoalMl, 250...10000); number(L("حجم الكوب"), \.cupMl, 50...2000) }
@@ -283,23 +283,23 @@ struct AdvancedView: View {
                     HStack(spacing: 14) { Round("check", 46, fill: .brand, tint: .onBrand); VStack(alignment: .leading, spacing: 1) { Text(L("السيرفر مربوط")).font(.lq(17, .semi)); Text(URL(string: l.base)?.host ?? l.base).lq(13, .regular, .mute) } }.padding(.vertical, 4)
                     Button { UIPasteboard.general.string = l.connector; model.show(L("انتسخ رابط الكونيكتور")) } label: { HStack { Icon("copy", 19); Text(L("انسخ رابط الكونيكتور")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
                     Link(destination: URL(string: "https://claude.ai/settings/connectors")!) { HStack { Icon("sparkle", 19); Text(L("افتح كونيكترات Claude")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
-                    Button(L("زامن الآن")) { Task { await c.sync() } }.disabled(c.syncing || !c.online)
-                    Button(L("فصل السيرفر"), role: .destructive) { leaving = true }
+                    Button(L("زامن الآن")) { Task { await c.sync() } }.action().disabled(c.syncing || !c.online)
+                    Button(L("فصل السيرفر"), role: .destructive) { leaving = true }.action(.over)
                 } header: { Text(L("الربط مع Claude")) } footer: { Text(L("في Claude أضف كونيكتور مخصص والصق الرابط. الرابط سري: أي شخص معه يقدر يقرأ يومياتك. للجهاز الثاني الصق نفس الرابط هنا.")).font(.lq(13)) }
                 Section(L("وش يطلع من الجوال")) {
                     fact("clock", L("آخر 7 أيام فقط من الأكل والتمارين والماء والصيام والوزن")); fact("image", L("الصور تنحذف أول ما يقراها Claude أو بعد 24 ساعة")); fact("trash", L("السيرفر يمسح كل شي إذا ما استخدمته أسبوع")); fact("user", L("صور التقدم وإبر GLP-1 ما تطلع من جوالك أبدًا"))
                 }
             } else {
                 Section {
-                    TextField("https://luqma.example.workers.dev", text: $address).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight)
+                    TextField("", text: $address, prompt: Text(verbatim: "luqma.example.workers.dev").foregroundStyle(Color.mute)).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight)
                     Button { busy = true; Task { if await c.connect(address) { model.show(L("انربط السيرفر")); address = "" }; busy = false } } label: { HStack { if busy { ProgressView() }; Text(busy ? L("نتأكد من السيرفر") : L("اربط")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }.disabled(busy || address.isEmpty)
                     if let e = c.error { Text(e).lq(14, .regular, .over) }
                 } header: { Text(L("الربط مع Claude")) } footer: { Text(L("الصق عنوان سيرفرك على Cloudflare، أو رابط كونيكتور من جهاز ثاني. بعد الربط يقدر Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات. خطوات تجهيز السيرفر في صفحة المشروع على GitHub.")).font(.lq(13)) }
-                Section { Link(L("خطوات تجهيز السيرفر"), destination: URL(string: "https://github.com/ji2v111/luqma#readme")!) }
+                Section { Link(L("خطوات تجهيز السيرفر"), destination: URL(string: "https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE.md")!).action() }
             }
             Section {
-                if hasKey { LabeledContent(L("مفتاح Claude"), value: L("محفوظ")); Button(L("حذف المفتاح"), role: .destructive) { Keychain.set(nil); hasKey = false } }
-                else { SecureField(L("مفتاح Claude API"), text: $key); Button(L("حفظ المفتاح")) { if Keychain.set(key.trimmingCharacters(in: .whitespacesAndNewlines)) { key = ""; hasKey = true } else { model.alert = L("ما قدرنا نحفظ المفتاح.") } }.disabled(key.isEmpty) }
+                if hasKey { LabeledContent(L("مفتاح Claude"), value: L("محفوظ")); Button(L("حذف المفتاح"), role: .destructive) { Keychain.set(nil); hasKey = false }.action(.over) }
+                else { SecureField(L("مفتاح Claude API"), text: $key); Button(L("حفظ المفتاح")) { if Keychain.set(key.trimmingCharacters(in: .whitespacesAndNewlines)) { key = ""; hasKey = true } else { model.alert = L("ما قدرنا نحفظ المفتاح.") } }.action().disabled(key.isEmpty) }
             } header: { Text(L("مفتاح API (اختياري)")) } footer: { Text(L("بديل فوري للكونيكتور: يشغّل تقدير الوجبة من الصورة وسؤال المدرب داخل التطبيق. الاستخدام مدفوع على حسابك في Anthropic، ولا يُرسل شي إلا لما تطلب أنت.")).font(.lq(13)) }
         }
         .navigationTitle(L("إعدادات متقدمة")).navigationBarTitleDisplayMode(.inline)
@@ -322,13 +322,13 @@ struct DataView: View {
     var body: some View {
         LQForm {
             Section(L("تصدير CSV")) { DatePicker(L("من"), selection: $from, displayedComponents: .date); DatePicker(L("إلى"), selection: $to, displayedComponents: .date)
-                Button(L("تجهيز الملفات")) { files = write((try? model.journal.csv(from: Day.key(from), to: Day.key(to))) ?? []) }
-                if !files.isEmpty { ShareLink(L("مشاركة الملفات"), items: files) } }
-            Section { Button(L("تجهيز نسخة احتياطية")) { backup = (try? model.journal.store.backup()).flatMap { d in put("luqma-\(Day.key()).json", d) } }
-                if let backup { ShareLink(L("حفظ النسخة"), item: backup) }
-                Button(L("استعادة من نسخة")) { importing = true } } header: { Text(L("نسخة احتياطية")) }
+                Button(L("تجهيز الملفات")) { files = write((try? model.journal.csv(from: Day.key(from), to: Day.key(to))) ?? []) }.action()
+                if !files.isEmpty { ShareLink(L("مشاركة الملفات"), items: files).action() } }
+            Section { Button(L("تجهيز نسخة احتياطية")) { backup = (try? model.journal.store.backup()).flatMap { d in put("luqma-\(Day.key()).json", d) } }.action()
+                if let backup { ShareLink(L("حفظ النسخة"), item: backup).action() }
+                Button(L("استعادة من نسخة")) { importing = true }.action() } header: { Text(L("نسخة احتياطية")) }
                 footer: { Text(L("النسخة فيها كل بياناتك ما عدا صور التقدم ومفتاح Claude. احفظها في iCloud Drive قبل ما تحذف التطبيق.")) }
-            Button(L("حذف كل البيانات"), role: .destructive) { erase = true }
+            Button(L("حذف كل البيانات"), role: .destructive) { erase = true }.action(.over)
         }
         .navigationTitle(L("بياناتك"))
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
@@ -352,8 +352,8 @@ struct AboutView: View {
         LQForm {
             Section(L("مصادر الأغذية")) {
                 Text(L("\(model.foods.count) صنف محفوظ في الجوال."))
-                Link(L("USDA FoodData Central (ملكية عامة)"), destination: URL(string: "https://fdc.nal.usda.gov")!)
-                Link(L("Open Food Facts (رخصة ODbL)"), destination: URL(string: "https://openfoodfacts.org")!)
+                Link(L("USDA FoodData Central (ملكية عامة)"), destination: URL(string: "https://fdc.nal.usda.gov")!).action()
+                Link(L("Open Food Facts (رخصة ODbL)"), destination: URL(string: "https://openfoodfacts.org")!).action()
                 Text(L("الأطباق المعلّمة «تقديري» محسوبة من وصفات منزلية شائعة، والرقم الفعلي يختلف حسب الطبخ."))
             }
             Section { Text(L("لقمة تطبيق شخصي مستقل. الأرقام للمتابعة العامة وليست نصيحة طبية.")) }

@@ -125,7 +125,7 @@ export const Nav = {
     app.adding = false;
     busy = busy.then(() => {
       const top = app.layers.at(-1), l = { id: newID(), view, props, kind, inSheet: kind === 'page' && !!top && top.kind !== 'full' && (top.kind === 'sheet' || top.inSheet), from: document.activeElement };
-      l.nav = { kind, close: () => Nav.close(l), page: (v, p) => Nav.open(v, p, 'page'), sheet: (v, p) => Nav.open(v, p, 'sheet') };
+      l.nav = { kind, close: () => Nav.close(l), page: (v, p) => Nav.open(v, p, 'page'), sheet: (v, p) => Nav.open(v, p, 'sheet'), home: () => app.layers.length && Nav.close(app.layers[0]) };
       app.layers = [...app.layers, l];
       history.pushState({ depth: app.layers.length }, '');
       refresh();
@@ -186,9 +186,9 @@ export const Cloud = {
       key = m[1];
     } else key = urlSafe(crypto.getRandomValues(new Uint8Array(32)));
     const old = Cloud.link;
-    Cloud.link = { base: location.origin, key };
+    Cloud.link = { base: location.origin, key }; Cloud.trying = true;   // not shown as connected until the server answers
     app.store.queueAll();
-    await Cloud.sync();
+    await Cloud.sync(); Cloud.trying = false;
     if (!Cloud.error && Cloud.last) { Prefs.set('sync', Cloud.link); refresh(); return true; }
     Cloud.error ??= L('ما فيه إنترنت');
     Cloud.link = old; Cloud.refresh(); refresh();

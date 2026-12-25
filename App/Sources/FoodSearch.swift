@@ -52,7 +52,7 @@ struct FoodSearchView: View {
             case .quick: QuickAddView(meal: meal)
             }
         }
-        .sheet(item: $detail) { p in
+        .popup(item: $detail) { p in
             FoodDetailView(portion: p, meal: meal, onPick: onPick.map { f in { f($0); dismiss() } }, onLogged: { added += 1 }).feedback()
         }
     }

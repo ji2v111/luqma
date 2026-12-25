@@ -240,7 +240,7 @@ struct FastingView: View {
             }
         }
         .foregroundStyle(Color.ink).environment(\.colorScheme, .dark).toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $editing) {
+        .popup(isPresented: $editing) {
             if let f = active { StartPicker(start: f.start) { d in var x = f; x.start = d; save(x) } }
         }
     }

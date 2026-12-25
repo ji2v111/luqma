@@ -21,11 +21,11 @@ struct DiaryView: View {
                 Section(L("التمارين")) {
                     ForEach(s.exercises) { e in
                         LabeledContent {
-                            if e.isCardio { Text("+\(model.energy(e.calories))") }
+                            if e.isCardio { Text("\u{200E}+\(model.energy(e.calories))") }
                         } label: { Text(tr(e.name)); Text(e.isCardio ? L("\(Fmt.int(e.minutes)) دقيقة") : "\(e.sets) × \(e.reps)" + L("، ") + model.weight(e.weightKg)).font(.lq(13)) }
                         .swipeActions { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(e) } } }
                     }
-                    if s.stepCalories > 0 { LabeledContent(L("تعديل الخطوات"), value: "+\(model.energy(s.stepCalories))") }
+                    if s.stepCalories > 0 { LabeledContent(L("تعديل الخطوات"), value: "\u{200E}+\(model.energy(s.stepCalories))") }
                     Button(L("إضافة تمرين")) { model.sheet = .exercise }
                 }
                 Section(L("ملاحظات")) {
@@ -42,8 +42,8 @@ struct DiaryView: View {
             }
         }
         .safeAreaInset(edge: .bottom) { if selecting { selectionBar(s.entries.filter { picked.contains($0.id) }).transition(.move(edge: .bottom).combined(with: .opacity)) } }
-        .sheet(item: $editing) { e in FoodDetailView(portion: e.portion!, meal: e.meal, entry: e).feedback() }
-        .sheet(item: $copying) { c in
+        .popup(item: $editing) { e in FoodDetailView(portion: e.portion!, meal: e.meal, entry: e).feedback() }
+        .popup(item: $copying) { c in
             DayPicker(title: L("نسخ إلى يوم"), day: Date()) { to in
                 let d = Day.key(to)
                 model.change(L("انتسخ إلى \(dayTitle(d))")) { try $0.copy(c.entries, to: d) }

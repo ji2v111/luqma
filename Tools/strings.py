@@ -5,6 +5,38 @@ import json, re, sys, glob, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 AR = re.compile('[\u0600-\u06ff]')
 
+def web(src):
+    """Yields (key, inside L() or tr(), line) for each Arabic string in a script: 'text', "text" and `text`."""
+    out, i, n = [], 0, len(src)
+    def code(i, end):
+        while i < n and src[i] != end:
+            c = src[i]
+            if src.startswith('//', i) and src[i - 1] not in ':\\/': i = src.find('\n', i) if '\n' in src[i:] else n
+            elif src.startswith('/*', i): i = src.find('*/', i) + 2
+            elif c in '\'"`': i = text(i)
+            elif c == '/' and re.search(r'[(,=:!&|?;{}\[]\s*$|=>\s*$|return\s*$', src[max(0, i - 12):i]): i = regex(i)
+            elif c == '{': i = code(i + 1, '}')
+            else: i += 1
+        return i + 1
+    def regex(i):
+        i += 1; group = False
+        while group or src[i] != '/':
+            group = src[i] == '[' or group and src[i] != ']'
+            i += 2 if src[i] == '\\' else 1
+        return i + 1
+    def text(i):
+        q, start, key = src[i], i, ''; i += 1
+        while src[i] != q:
+            if src[i] == '\\': key += {'n': '\n'}.get(src[i + 1], src[i + 1]); i += 2
+            elif q == '`' and src.startswith('${', i): key += '\0'; i = code(i + 2, '}')
+            else: key += src[i]; i += 1
+        wrapped = re.search(r'\b(L|tr)\($', src[max(0, start - 4):start]) is not None
+        for part in [key] if wrapped else re.split('[\0<>]', key):
+            if AR.search(part): out.append((part, wrapped, src.count('\n', 0, start) + 1))
+        return i + 1
+    code(0, '')
+    return out
+
 def literals(src):
     """Yields (key, wrapped_in_L, line) for each string literal, turning interpolations into %@ and also reading inside them."""
     out, i, n = [], 0, len(src)
@@ -41,6 +73,11 @@ for f in sorted(glob.glob(str(root / 'App/Sources/*.swift')) + glob.glob(str(roo
         if AR.search(key):
             used.setdefault(key, f'{name}:{line}')
             if not ok: bare.append((name, line, key))
+for f in sorted(glob.glob(str(root / 'web/src/*.js'))):
+    name = pathlib.Path(f).name
+    for key, ok, line in web(open(f, encoding='utf8').read()):
+        if ok: used.setdefault(key, f'{name}:{line}')
+        else: bare.append((name, line, key))
 # Text kept in the data: exercises are read as bare literals above; recipes come from the catalogue block.
 src = open(root / 'Packages/LuqmaCore/Sources/LuqmaCore/Planner.swift', encoding='utf8').read()
 for row in src.split('static let source = """')[1].split('"""')[0].strip().split('\n'):

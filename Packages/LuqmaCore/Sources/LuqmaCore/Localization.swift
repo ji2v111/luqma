@@ -15,7 +15,10 @@ public struct Phrase: ExpressibleByStringInterpolation {
         var key = "", args: [String] = []
         public init(literalCapacity: Int, interpolationCount: Int) {}
         public mutating func appendLiteral(_ s: String) { key += s }
-        public mutating func appendInterpolation<T>(_ v: T) { key += "%@"; args.append("\(v)") }
+        public mutating func appendInterpolation<T>(_ v: T) { key += "%@"; let s = "\(v)"
+            // Without the mark, a minus sign moves to the wrong side of its number inside Arabic text.
+            args.append(s.hasPrefix("-") && s.dropFirst().first?.isNumber == true ? "\u{200E}" + s : s)
+        }
     }
 }
 
