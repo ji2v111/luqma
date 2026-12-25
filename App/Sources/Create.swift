@@ -33,7 +33,7 @@ struct CreateFoodView: View {
             Section(L("القيم لكل حصة")) { ForEach([Nutrient.calories, .fat, .carbs, .protein]) { field($0) } }
             Section(L("اختياري")) { ForEach(Nutrient.allCases.filter { ![.calories, .fat, .carbs, .protein].contains($0) }) { field($0) } }
         }
-        .navigationTitle(editing == nil ? L("صنف جديد") : L("تعديل الصنف")).navigationBarTitleDisplayMode(.inline)
+        .titled(editing == nil ? L("صنف جديد") : L("تعديل الصنف"), draft: true).navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("حفظ"), action: save).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || values[.calories] == nil) } }
     }
     private func field(_ n: Nutrient) -> some View {
@@ -75,7 +75,7 @@ struct SavedMealEditor: View {
             PortionsSection(title: L("الأصناف"), items: $meal.items)
             Section(L("المجموع")) { MacroLine(n: meal.nutrients) }
         }
-        .navigationTitle(L("وجبة محفوظة")).navigationBarTitleDisplayMode(.inline)
+        .titled(L("وجبة محفوظة"), draft: true).navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("حفظ")) { let m = meal; if model.change(L("انحفظت الوجبة"), { try $0.store.save(m) }) { dismiss() } }
             .disabled(meal.name.trimmingCharacters(in: .whitespaces).isEmpty || meal.items.isEmpty) } }
     }
@@ -98,7 +98,7 @@ struct RecipeEditor: View {
             if let u = recipe.url.flatMap(URL.init(string:)) { Link(L("فتح المصدر"), destination: u) }
         }
         .onAppear { steps = recipe.steps.joined(separator: "\n") }
-        .navigationTitle(L("وصفة")).navigationBarTitleDisplayMode(.inline)
+        .titled(L("وصفة"), draft: true).navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("حفظ")) {
             var r = recipe; r.steps = steps.split(whereSeparator: \.isNewline).map(String.init)
             if model.change(L("انحفظت الوصفة"), { try $0.store.save(r) }) { dismiss() }
@@ -120,7 +120,7 @@ struct RecipeImportView: View {
                 if let error { Text(error).foregroundStyle(Color.over) }
                 Button { Task { await load() } } label: { if busy { ProgressView() } else { Text(L("استيراد")) } }.disabled(busy || link.isEmpty)
             }
-            .navigationTitle(L("استيراد وصفة")).navigationBarTitleDisplayMode(.inline)
+            .titled(L("استيراد وصفة")).navigationBarTitleDisplayMode(.inline)
         }
     }
     private func load() async {

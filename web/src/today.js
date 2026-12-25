@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, useShown, Icon, Plate, Round, Sky, Orb, Num, Bar, Waves, Card, Heading, Rows, Rise, Btn, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, Ring, Page, Chips, NumberField, RulerField, When, menu, ask, tell, cx, when, dayTitle, clock, hm, localStamp, buzz, forward, fit, still, portionDetail } from './ui.js';
+import { html, Look, useState, useEffect, useRef, useShown, Icon, Plate, Round, Sky, Orb, Num, Bar, Waves, Card, Heading, Rows, Rise, Btn, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, Ring, Page, Chips, NumberField, RulerField, When, menu, ask, tell, cx, when, dayTitle, clock, hm, localStamp, buzz, forward, fit, still, portionDetail } from './ui.js';
 import { L, tr, Lang, Fmt, Day, NUTRIENTS, LIMITS, netCarbs, entryNutrients, entryTitle, amountText, fromRef, macros4, newID } from './core.js';
 import { foodKind } from './logic.js';
 import { app, Nav, Cloud, Prefs, refresh } from './state.js';
@@ -14,16 +14,16 @@ export const unitOf = k => tr(NUTRIENTS[k][1]);
 export const CloudButton = () => html`<button class=${cx('ic glass cloud', !Cloud.online && 'off', Cloud.syncing && 'busy')} onClick=${() => Nav.open(SyncSheet, {}, 'small')}
   aria-label=${(Cloud.online ? L('متصل بالإنترنت') : L('ما فيه إنترنت')) + (Cloud.pending ? L('، ') + L('%@ بانتظار المزامنة', Cloud.pending) : '')}><${Icon} n=${Cloud.online ? 'cloud-check' : 'cloud-slash'} s=${23} />${Cloud.pending > 0 && html`<span class="badge">${Math.min(Cloud.pending, 99)}</span>`}</button>`;
 
-export function TabTitle({ t, sub }) { return html`<header class="tabtitle"><div><h1>${t}</h1><p>${sub}</p></div><${CloudButton} /></header>`; }
+export function TabTitle({ t, sub }) { return html`<header class="tabtitle"><div><h1>${t}</h1><p>${sub}</p></div><div class="row"><${CloudButton} /><${Look} /></div></header>`; }
 
 export function Today() {
   const s = app.summary(), over = s.remaining < 0, j = app.journal, h = new Date().getHours();
   const greet = app.day !== Day.key() ? dayTitle(app.day) : h >= 4 && h < 12 ? L('صباح الخير') : h >= 12 && h < 17 ? L('نهارك سعيد') : L('مساء الخير');
   const mins = s.exercises.reduce((t, e) => t + e.minutes, 0), ex = s.exercises.at(-1), w = j.weight(app.day);
   const fig = (t, v) => html`<div><b dir="ltr">${v}</b><span>${t}</span></div>`;
-  return html`<header class="hello"><div class="grow"><p>${when(app.day, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${greet}</h1></div>
-      <span class="streak glass" role="img" aria-label=${L('سلسلة التسجيل %@ يوم', j.streak())}><${Icon} n="flame" s=${19} /><b><${Num} v=${j.streak()} /></b></span>
-      <${CloudButton} /><button class="ic glass" aria-label=${L('المزيد')} onClick=${() => Nav.open(MoreView)}><${Icon} n="user" s=${22} /></button></header>
+  return html`<div class="homebar"><button class="ic glass" aria-label=${L('المزيد')} onClick=${() => Nav.open(MoreView)}><${Icon} n="user" s=${22} /></button><${CloudButton} />
+      <span class="streak glass" role="img" aria-label=${L('سلسلة التسجيل %@ يوم', j.streak())}><${Icon} n="flame" s=${19} /><b><${Num} v=${j.streak()} /></b></span><span class="grow"></span><${Look} /></div>
+    <header class="hello"><h1 class="grow">${greet}</h1><p>${when(app.day, { weekday: 'long', day: 'numeric', month: 'long' })}</p></header>
     <${WeekStrip} />
     <button class="hero" onClick=${() => Nav.open(NutritionView, {}, 'page')}><${Orb} eaten=${s.food.calories} goal=${s.goal.target.calories} value=${Math.abs(s.remaining)} format=${app.energy} caption=${over ? L('%@ زيادة', app.energyUnit) : L('%@ باقية', app.energyUnit)} />
       <div class="figures">${fig(L('الهدف'), app.energy(s.goal.base.calories))}${fig(L('الأكل'), app.energy(s.food.calories))}${fig(L('التمرين'), (app.settings.addExerciseCalories ? '\u200e+' : '') + app.energy(s.exerciseCalories))}</div></button>
@@ -105,7 +105,7 @@ export function StepsView({ nav }) {
 export function SyncSheet({ nav }) {
   const c = Cloud, linked = !!c.link, n = c.pending;
   const line = (a, b) => html`<div class="line"><span class="grow mute">${a}</span><b>${b}</b></div>`;
-  return html`<div class="sync"><div class="row"><${Round} n=${c.online ? 'cloud-check' : 'cloud-slash'} s=${64} bg=${c.online ? 'var(--soft)' : 'color-mix(in srgb,var(--carbs) 20%,transparent)'} fg=${c.online ? 'var(--brand)' : 'var(--carbs)'} />
+  return html`<div class="sync"><${Look} /><div class="row"><${Round} n=${c.online ? 'cloud-check' : 'cloud-slash'} s=${64} bg=${c.online ? 'var(--soft)' : 'color-mix(in srgb,var(--carbs) 20%,transparent)'} fg=${c.online ? 'var(--brand)' : 'var(--carbs)'} />
       <div><h2>${!c.online ? L('ما فيه إنترنت') : !linked ? L('كل شي محفوظ') : n === 0 ? L('كل شي متزامن') : L('باقي %@ ما تزامنت', n)}</h2><p class="mute">${!c.online ? L('كمّل تسجيلك، ينحفظ في جوالك') : linked ? L('المزامنة مع سيرفرك') : L('التطبيق ما يحتاج حساب ولا سيرفر')}</p></div></div>
     <div class="box">${line(L('الإنترنت'), c.online ? L('متصل') : L('غير متصل'))}${linked ? [line(L('بانتظار المزامنة'), n === 0 ? L('لا شيء') : L('%@ تسجيلات', n)), line(L('آخر مزامنة'), c.last ? when(new Date(c.last), { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : L('ولا مرة'))] : line(L('بياناتك'), L('في جوالك فقط'))}
       ${line(L('العمل بدون إنترنت'), app.saved == null ? L('جاهز بعد أول تحميل') : app.saved >= 1 ? L('جاهز') : `${Math.round(app.saved * 100)}%`)}</div>

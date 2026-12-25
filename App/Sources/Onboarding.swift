@@ -26,7 +26,7 @@ struct OnboardingView: View {
                     Button { move(-1) } label: { Icon(Icon.back, 20).frame(width: 44, height: 44) }.buttonStyle(.press).opacity(step > 0 ? 1 : 0).disabled(step == 0).accessibilityLabel(L("رجوع"))
                     HStack(spacing: 6) { ForEach(0...last, id: \.self) { i in Capsule().fill(i <= step ? Color.brand : .brand.opacity(0.18)).frame(height: 5) } }
                         .accessibilityElement().accessibilityLabel(L("خطوة \(step + 1) من \(last + 1)"))
-                    Button { Prefs.setLanguage(Lang.isEnglish ? "ar" : "en") } label: { Text(Lang.isEnglish ? "ع" : "EN").lq(15, .semi).frame(width: 44, height: 44) }.buttonStyle(.press).opacity(step == 0 ? 1 : 0).disabled(step != 0).accessibilityLabel(Lang.isEnglish ? "العربية" : "English")
+                    LookButtons(draft: step > 0)
                 }
                 .padding(.horizontal, 12)
                 ScrollView { VStack(alignment: .leading, spacing: 14) { page }.frame(maxWidth: .infinity, alignment: .leading).padding(24) }

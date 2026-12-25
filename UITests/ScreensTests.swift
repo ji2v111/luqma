@@ -93,9 +93,12 @@ final class ScreensTests: XCTestCase {
         app.buttons["المزيد"].firstMatch.tap()
         for (i, t) in ["الأهداف", "التغذية", "مكتبتي", "التقرير الأسبوعي", "التذكيرات", "الإعدادات", "التصدير والنسخ الاحتياطي", "عن التطبيق ومصادر البيانات"].enumerated() {
             tap(t); sleep(1); shot("8\(i + 1)-more")
+            XCTAssertTrue(app.buttons["الوضع الداكن"].firstMatch.exists && app.buttons["English"].firstMatch.exists, "look buttons on \(t)")
             if t == "الإعدادات" { let b = has("إعدادات متقدمة"); for _ in 0..<4 where !b.isHittable { app.swipeUp() }; b.tap(); sleep(1); wait(has("الربط مع Claude"), "advanced"); shot("89-advanced"); app.navigationBars.buttons.firstMatch.tap(); sleep(1) }
             app.navigationBars.buttons.firstMatch.tap(); sleep(1)
         }
+        app.buttons["الوضع الداكن"].firstMatch.tap(); wait(app.buttons["الوضع الفاتح"].firstMatch, "dark"); shot("97-dark-more")
+        app.buttons["English"].firstMatch.tap(); wait(has("Your meals"), "English"); shot("98-english")
     }
 
     func testEnglishDark() {

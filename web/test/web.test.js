@@ -157,10 +157,34 @@ test('a backup restores everything', async () => {
 
 for (const [name, viewport] of [['small phone', { width: 320, height: 568 }], ['computer', { width: 1366, height: 768 }]]) test('nothing is cut off sideways: ' + name, async () => {
   for (const lang of ['ar', 'en']) {
-    const p = await open('?still&nosw&demo&lang=' + lang, { viewport });
+    const p = await open('?still&nosw&demo', { viewport }); await p.evaluate(l => luqma.setLang(l), lang);
     for (let i = 0; i < 4; i++) { await p.locator('.tabbar button').nth(i).click(); await settled(p); const wide = await p.evaluate(() => [...document.querySelectorAll('.tab.on .wrap *')].filter(e => !e.closest('.chips,.shelf,.weeks,.track,.swipe,.sky,.waves,.herocard,.coachorb,svg') && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className || e.tagName).slice(0, 5)); assert.deepEqual(wide, [], `${lang} tab ${i}`); }
     await p.end();
   }
+});
+
+test('appearance and language are on every page, fit a small phone and keep what was typed', async () => {
+  const pages = { more: 'MoreView ProfileView GoalsView LibraryView RemindersView SettingsView AdvancedView DataView AboutView', food: 'SearchView CreateFood MealEditor RecipeEditor RecipeImport', today: 'SyncSheet StepsView Diary QuickAdd', habits: 'WaterView ExerciseView FastingView GLP1View', progress: 'MeasureEntry NutritionView DigestView', capture: 'BarcodeView VoiceView PhotoView' };
+  const p = await open('?still&nosw&demo', { viewport: { width: 320, height: 568 } });
+  const missing = await p.evaluate(async pages => {
+    const { Nav } = await import('/src/state.js'), bad = [], seen = [], wait = ms => new Promise(r => setTimeout(r, ms));
+    for (const [file, names] of Object.entries(pages)) { const m = await import(`/src/${file}.js`); for (const n of names.split(' ')) { if (!m[n]) continue; seen.push(n);
+      for (const lang of ['ar', 'en']) { luqma.setLang(lang); Nav.open(m[n], n === 'MeasureEntry' ? { kind: 'weight' } : n === 'PhotoView' ? { kind: 'product', meal: 0 } : n === 'DigestView' ? { days: ['2026-01-01'] } : { meal: 0 }); await wait(60);
+        const l = [...document.querySelectorAll('.layer')].at(-1), look = l.querySelector('.look'), bar = look?.parentElement;
+        const out = !look ? 'none' : [...bar.children].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length ? 'outside' : (() => { const h = bar.querySelector('h2'); return h && h.scrollWidth > h.clientWidth + 1 ? 'title cut' : null; })();
+        if (out) bad.push(`${n} ${lang}: ${out}`); luqma.layers.at(-1).nav.close(); await wait(30); } } }
+    luqma.setLang('ar'); return { bad, seen };
+  }, pages);
+  await p.waitForFunction(() => !luqma.layers.length); await settled(p);
+  assert.deepEqual(missing.bad, []); assert.ok(missing.seen.length > 12, missing.seen.join());
+  await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), { SearchView } = await import('/src/food.js'); Nav.open(SearchView, { meal: 0 }); });
+  await top(p, '.search input').fill('موز');
+  await top(p, '.look button').first().click(); assert.ok(await p.evaluate(() => document.documentElement.classList.contains('dark')));
+  await top(p, '.look button').last().click(); assert.equal(await p.evaluate(() => document.documentElement.dir), 'ltr');
+  assert.equal(await top(p, '.search input').inputValue(), 'موز');
+  await p.goBack(); await p.waitForFunction(() => !luqma.layers.length); await settled(p);
+  for (let i = 0; i < 4; i++) { await p.locator('.tabbar button').nth(i).click(); await settled(p); assert.equal(await p.locator('.tab.on .look').count(), 1, 'tab ' + i); }
+  await p.end();
 });
 
 test('everyday words find the plain food', async () => {

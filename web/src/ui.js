@@ -236,6 +236,12 @@ export function Menu({ m }) {
   useEffect(() => { box.current.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return html`<div class="menu-shade" onClick=${end} onKeyDown=${e => { if (e.key === 'Escape') { e.stopPropagation(); end(); } }}><div class="menu" role="menu" ref=${box} style=${m.style}>${m.items.map(([t, run, bad]) => html`<button role="menuitem" class=${bad ? 'bad' : ''} onClick=${ev => { ev.stopPropagation(); end(); run(); }}>${t}</button>`)}</div></div>`;
 }
-/** A page's bar: a close or back button, a title, and maybe one action. */
-export const Top = ({ t, nav, action, disabled, end }) => html`<header class="top"><button class="ic" onClick=${nav.close} aria-label=${nav.kind === 'page' ? L('رجوع') : L('إغلاق')}><${Icon} n=${nav.kind === 'page' ? back() : 'x'} s=${20} /></button><h2>${t}</h2>${end ?? (action ? html`<button class="save" disabled=${disabled} onClick=${action[1]}>${action[0]}</button>` : html`<span class="ic"></span>`)}</header>`;
+/** Appearance and language: the same two buttons at the end of the bar on every page. Nothing typed is lost. */
+export const Look = () => {
+  const dark = document.documentElement.classList.contains('dark');
+  return html`<div class="look glass"><button aria-label=${dark ? L('الوضع الفاتح') : L('الوضع الداكن')} onClick=${() => { buzz(); app.setTheme(dark ? 1 : 2); }}><${Icon} key=${dark} n=${dark ? 'sun-horizon' : 'moon-stars'} s=${20} /></button>
+    <button lang=${Lang.en ? 'ar' : 'en'} aria-label=${Lang.en ? 'العربية' : 'English'} onClick=${() => { buzz(); document.activeElement?.blur?.(); app.setLang(Lang.en ? 'ar' : 'en'); }}><span>${Lang.en ? 'ع' : 'EN'}</span></button></div>`;
+};
+/** A page's bar: a close or back button, a title, maybe one action, and the look buttons. */
+export const Top = ({ t, nav, action, disabled, end }) => html`<header class="top"><button class="ic" onClick=${nav.close} aria-label=${nav.kind === 'page' ? L('رجوع') : L('إغلاق')}><${Icon} n=${nav.kind === 'page' ? back() : 'x'} s=${20} /></button><h2>${t}</h2>${end ?? (action ? html`<button class="save" disabled=${disabled} onClick=${action[1]}>${action[0]}</button>` : null)}<${Look} /></header>`;
 export const Page = ({ t, nav, action, disabled, end, foot, children, cls }) => html`<${Top} t=${t} nav=${nav} action=${action} disabled=${disabled} end=${end} /><div class=${cx('scroll body', cls, foot && 'hasfoot')}>${children}</div>${foot && html`<div class="actions">${foot}</div>`}`;

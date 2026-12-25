@@ -1,4 +1,4 @@
-import { html, useState, Icon, Plate, Round, Num, Ring, Heading, Rows, Rise, Btn, Card, Empty, Toggle, Ruler, Chips, menu, ask, cx, buzz, back, dayTitle } from './ui.js';
+import { html, Look, useState, Icon, Plate, Round, Num, Ring, Heading, Rows, Rise, Btn, Card, Empty, Toggle, Ruler, Chips, menu, ask, cx, buzz, back, dayTitle } from './ui.js';
 import { L, tr, Fmt, Day, fold, scale, portion, recipePerServing, recipeFood, title } from './core.js';
 import { Planner, TAGS, HIGH_PROTEIN, QUICK, BREAKFAST, SNACK, MAIN, VEGETARIAN } from './logic.js';
 import { app, Nav, Prefs, refresh } from './state.js';
@@ -66,7 +66,7 @@ function Groceries({ plan }) {
 export function RecipeDetail({ nav, item }) {
   const [meal, setMeal] = useState(app.mealNow), [n, setN] = useState(1), [cooked, setC] = useState(new Set()), r = item.recipe, food = item.food, fav = app.isFavourite(food.id);
   const badge = (i, t) => html`<span class="badge2"><${Icon} n=${i} s=${14} />${t}</span>`;
-  return html`<div class="dish recipe"><div class="dishbar"><button class="ic glass" aria-label=${L('رجوع')} onClick=${nav.close}><${Icon} n=${back()} s=${20} /></button><span class="grow"></span><button class=${cx('ic glass', fav && 'fav')} aria-pressed=${fav} aria-label=${fav ? L('إزالة من المفضلة') : L('إضافة للمفضلة')} onClick=${() => { buzz(14); app.favourite(food); }}><${Icon} n=${fav ? 'heart-fill' : 'heart'} s=${21} /></button></div>
+  return html`<div class="dish recipe"><div class="dishbar"><button class="ic glass" aria-label=${L('رجوع')} onClick=${nav.close}><${Icon} n=${back()} s=${20} /></button><span class="grow"></span><${Look} /><button class=${cx('ic glass', fav && 'fav')} aria-pressed=${fav} aria-label=${fav ? L('إزالة من المفضلة') : L('إضافة للمفضلة')} onClick=${() => { buzz(14); app.favourite(food); }}><${Icon} n=${fav ? 'heart-fill' : 'heart'} s=${21} /></button></div>
     <div class="scroll"><div class="teal"><${Rise}><${Plate} food=${food} s=${262} /><//></div><div class="dishbody stack"><h2>${tr(r.name)}</h2>
       ${item.minutes > 0 && html`<div class="badges">${badge('clock', L('%@ دقيقة', item.minutes))}${item.tags.slice(0, 3).map(t => badge(t === VEGETARIAN ? 'leaf' : 'check', tr(t)))}</div>`}
       <section class="card"><${MacroLine} n=${scale(item.per, n)} /><p class="mute s">${L('لـ %@ حصة', Fmt.num(n, 2))}</p></section>

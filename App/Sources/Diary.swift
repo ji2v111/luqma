@@ -35,7 +35,7 @@ struct DiaryView: View {
             }
             .onAppear { if let focus, focus > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { animate { proxy.scrollTo("meal\(focus)", anchor: .top) } } } }
         }
-        .navigationTitle(L("يوميات \(dayTitle(model.day))")).navigationBarTitleDisplayMode(.inline)
+        .titled(L("يوميات \(dayTitle(model.day))")).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { animate { selecting.toggle(); picked = [] } } label: { Text(selecting ? L("تم") : L("تحديد")).font(.lq(15, .semi)) }
@@ -173,7 +173,7 @@ struct QuickAddView: View {
             }
             .buttonStyle(.primary).disabled(kcal <= 0).padding(.horizontal, 18).padding(.bottom, 8)
         }
-        .navigationTitle(L("إضافة سريعة")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .titled(L("إضافة سريعة"), draft: true).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
     }
 }
 

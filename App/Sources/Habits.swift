@@ -33,7 +33,7 @@ struct WaterView: View {
         }
         .ignoresSafeArea(edges: .bottom).sensoryFeedback(.impact(weight: .light), trigger: s.log.waterMl)
         .onAppear { animate(Motion.slow) { level = target } }.onChange(of: target) { _, t in animate(Motion.slow) { level = t } }
-        .navigationTitle(L("الماء")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .titled(L("الماء")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
     }
     private func add(_ v: Double) { let d = model.day; animate { model.change { try $0.updateLog(d) { $0.waterMl = max(0, $0.waterMl + v) } } } }
 }
@@ -61,7 +61,7 @@ struct ExerciseView: View {
             .padding(18)
         }
         .background(Color.page).scrollDismissesKeyboard(.immediately)
-        .navigationTitle(L("تسجيل تمرين")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .titled(L("تسجيل تمرين")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
     }
     private func line(_ t: String, _ sub: String?, _ icon: String? = nil) -> some View {
         HStack(spacing: 12) {
@@ -121,7 +121,7 @@ struct ExerciseForm: View {
             .padding(18)
         }
         .background(Color.page).scrollDismissesKeyboard(.interactively)
-        .navigationTitle(e.isCardio ? L("كارديو") : L("مقاومة")).navigationBarTitleDisplayMode(.inline)
+        .titled(e.isCardio ? L("كارديو") : L("مقاومة"), draft: true).navigationBarTitleDisplayMode(.inline)
         .onAppear { name = tr(e.name); if !e.isCardio { sets = Double(max(e.sets, 1)); reps = Double(max(e.reps, 1)) }; load = model.weightValue(e.weightKg); if e.calories == 0 { estimate() } }
         .onChange(of: e.minutes) { _, _ in estimate() }
         .safeAreaInset(edge: .bottom) {
@@ -207,7 +207,7 @@ struct FastingView: View {
                     HStack {
                         Button { dismiss() } label: { Icon("x", 20).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("إغلاق"))
                         Spacer(); Text(L("الصيام المتقطع")).font(.lq(18, .semi)); Spacer()
-                        Color.clear.frame(width: 44, height: 44)
+                        LookButtons()
                     }
                     TimelineView(.periodic(from: .now, by: 1)) { t in
                         let secs = active.map { Int(max(0, t.date.timeIntervalSince($0.start))) } ?? 0, goal = active?.goalHours ?? model.settings.fastingHours, left = max(0, Int(goal * 3600) - secs)
@@ -331,6 +331,6 @@ struct GLP1View: View {
                 .swipeActions { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(s) } } } } } }
         }
         .onAppear { if let l = doses.first { med = l.medication; amount = l.amount; site = l.site } }
-        .navigationTitle(L("متابعة GLP-1")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .titled(L("متابعة GLP-1")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
     }
 }

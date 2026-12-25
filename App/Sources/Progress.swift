@@ -180,6 +180,7 @@ struct PhotoPage: View {
             Color.black.ignoresSafeArea()
             if let i = m.photo.flatMap(model.photo) { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity) }
             Button { dismiss() } label: { Icon("x", 20).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.18), in: Circle()) }.padding(18).accessibilityLabel(L("إغلاق"))
+            LookButtons().environment(\.colorScheme, .dark).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .topTrailing).padding(18)
             VStack { Spacer(); Text(model.weight(m.value) + L("، ") + dayTitle(m.date)).font(.lq(16, .semi)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.bottom, 20) }
         }
     }
@@ -195,7 +196,7 @@ struct MeasureList: View {
                     .swipeActions { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(m) } } }
             }
         }
-        .navigationTitle(kind.name).navigationBarTitleDisplayMode(.inline)
+        .titled(kind.name).navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -227,7 +228,7 @@ struct MeasureEntryView: View {
             }
             .padding(18)
         }
-        .background(Color.page).navigationTitle(L("تسجيل قياس")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .background(Color.page).titled(L("تسجيل قياس"), draft: true).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .onAppear { date = min(Day.date(model.day), Date()); load() }
         .onChange(of: kind) { _, _ in load() }
         .onChange(of: pick) { _, p in Task { if let d = try? await p?.loadTransferable(type: Data.self) { image = UIImage(data: d) } } }
@@ -258,7 +259,7 @@ struct DigestView: View {
             }
             ForEach([Nutrient.calories, .protein, .sugar, .sodium, .fiber]) { TopFoods(n: $0, days: days, limit: 5) }
         }
-        .navigationTitle(L("التقرير الأسبوعي")).navigationBarTitleDisplayMode(.inline)
+        .titled(L("التقرير الأسبوعي")).navigationBarTitleDisplayMode(.inline)
     }
 }
 struct TopFoods: View {
@@ -312,7 +313,7 @@ struct NutritionView: View {
             case 1:
                 Section {
                     ForEach(Nutrient.allCases.filter { $0 != .calories }) { n in
-                        NavigationLink { LQForm { TopFoods(n: n, days: days) }.navigationTitle(n.name) } label: {
+                        NavigationLink { LQForm { TopFoods(n: n, days: days) }.titled(n.name) } label: {
                             VStack(spacing: 7) {
                                 let bad = n.isLimit && goal[n] > 0 && food[n] > goal[n]
                                 HStack { Text(n.name).font(.lq(15, .medium)); Spacer(); Text("\(Fmt.int(food[n]))" + (goal[n] > 0 ? " / \(Fmt.int(goal[n]))" : "") + " \(n.unit)").lq(14, .regular, bad ? .over : .mute) }
@@ -333,6 +334,6 @@ struct NutritionView: View {
                 TopFoods(n: .protein, days: days)
             }
         }
-        .navigationTitle(L("التغذية")).navigationBarTitleDisplayMode(.inline)
+        .titled(L("التغذية")).navigationBarTitleDisplayMode(.inline)
     }
 }

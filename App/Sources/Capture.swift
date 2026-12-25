@@ -51,7 +51,7 @@ struct BarcodeView: View {
             }
         }
         .padding(18).background(Color.page).animation(Motion.on ? Motion.spring : nil, value: missing)
-        .navigationTitle(L("مسح الباركود")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .titled(L("مسح الباركود")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .task { if access == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .video); access = AVCaptureDevice.authorizationStatus(for: .video) } }
         .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
         .navigationDestination(isPresented: $photo) { PhotoView(kind: "product", meal: meal, barcode: missing ?? "") }
@@ -236,7 +236,7 @@ struct VoiceView: View {
             if items != nil { ReviewList(items: Binding(get: { items ?? [] }, set: { items = $0 }), meal: meal) { dismiss() }.transition(.move(edge: .trailing).combined(with: .opacity)) }
             else { speak }
         }
-        .navigationTitle(L("تسجيل صوتي")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }.onDisappear { d.stop() }
+        .titled(L("تسجيل صوتي"), draft: true).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }.onDisappear { d.stop() }
     }
     private var speak: some View {
         ScrollView {
@@ -301,7 +301,7 @@ struct PhotoView: View {
             else if sent { sentPage.transition(.opacity) }
             else { shoot }
         }
-        .navigationTitle(product ? L("تصوير منتج") : L("تصوير الوجبة")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .titled(product ? L("تصوير منتج") : L("تصوير الوجبة"), draft: true).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .fullScreenCover(isPresented: $camera) { CameraPicker { take($0) }.ignoresSafeArea() }
         .onChange(of: pick) { _, p in Task { if let d = try? await p?.loadTransferable(type: Data.self), let i = UIImage(data: d) { take(i) } } }
         .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }

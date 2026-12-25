@@ -1037,5 +1037,9 @@
 "رمز السيرفر": "Server code",
 "اكتب رمز السيرفر": "Enter the server code",
 "الرمز اللي حطه صاحب السيرفر في Cloudflare باسم OWNER_CODE.": "The code the server's owner saved in Cloudflare as OWNER_CODE.",
-"الربط يحتاج سيرفر خاص فيك. انشر نسختك على حسابك في Cloudflare، وافتح لقمة من رابطها. بدون الربط كل شي يشتغل ويبقى في جهازك.": "Linking needs a server of your own. Deploy your copy on your Cloudflare account and open Luqma from its address. Without it everything works and stays on your device."
+"الربط يحتاج سيرفر خاص فيك. انشر نسختك على حسابك في Cloudflare، وافتح لقمة من رابطها. بدون الربط كل شي يشتغل ويبقى في جهازك.": "Linking needs a server of your own. Deploy your copy on your Cloudflare account and open Luqma from its address. Without it everything works and stays on your device.",
+"الوضع الداكن": "Dark mode",
+"الوضع الفاتح": "Light mode",
+"تغيير اللغة يقفل هالصفحة، واللي ما حفظته يروح.": "Changing the language closes this page. Anything not saved is lost.",
+"غيّر اللغة": "Change language"
 }
