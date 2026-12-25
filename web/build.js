@@ -1,0 +1,53 @@
+// Makes web/dist, the folder Cloudflare serves. No packages needed: run `node web/build.js` with Node 22.13 or later.
+import { mkdirSync, readFileSync, writeFileSync, rmSync, cpSync, readdirSync, statSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const web = fileURLToPath(new URL('.', import.meta.url)), root = join(web, '..'), dist = join(web, 'dist');
+const read = p => readFileSync(join(root, p), 'utf8'), core = 'Packages/LuqmaCore/Sources/LuqmaCore/';
+rmSync(dist, { recursive: true, force: true });
+for (const d of ['src', 'vendor', 'data', 'dishes']) mkdirSync(join(dist, d), { recursive: true });
+cpSync(join(web, 'public'), dist, { recursive: true });
+cpSync(join(web, 'src'), join(dist, 'src'), { recursive: true });
+cpSync(join(web, 'vendor'), join(dist, 'vendor'), { recursive: true });
+
+// Food table: basics (USDA and home dishes) apart from packaged products.
+const db = new DatabaseSync(join(root, 'App/Resources/foods.sqlite'), { readOnly: true });
+const cell = v => (v == null ? '' : typeof v === 'number' ? String(+v.toFixed(2)) : String(v).replace(/[\t\n]/g, ' '));
+const nutrients = 'calories,protein,fat,carbs,fiber,sugar,saturatedFat,transFat,cholesterol,sodium,potassium,calcium,iron,vitaminC,vitaminA';
+const pack = (file, where) => {
+  const rows = db.prepare(`select ref,name,name_en,brand,src,pop,serving,grams,${nutrients} from food where ${where} order by id`).all();
+  writeFileSync(join(dist, 'data', file), gzipSync(rows.map(r => { const v = Object.values(r); if (r.src === 3) v[0] = r.ref.replace(/^off:/, ''); return v.map(cell).join('\t').replace(/\t+$/, m => m); }).join('\n'), { level: 9 }));
+  return rows;
+};
+const basics = pack('basics.bin', 'src<3');
+pack('products.bin', 'src=3');
+
+// Text, drawings and recipes come from the iPhone app's own files, so the two never drift apart.
+const table = read(core + 'DishArt.swift').split('static let table = """')[1].split('"""')[0].trim().split('\n').map(l => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).split('|').map(s => s.trim())]; });
+const catalog = read(core + 'Planner.swift').split('static let source = """')[1].split('"""')[0].trim().split('\n').map(l => l.trim());
+const exercises = read(core + 'Exercises.swift');
+const cardio = [...exercises.matchAll(/\("([^"]+)", ([\d.]+)\)/g)].map(m => [m[1], +m[2]]);
+const strength = [...exercises.split('public static let strength')[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);
+const assets = join(root, 'App/Assets.xcassets'), icons = {};
+for (const d of readdirSync(assets).filter(d => d.startsWith('icon-'))) {
+  const f = readdirSync(join(assets, d)).find(f => f.endsWith('.svg'));
+  icons[d.slice(5, -9)] = readFileSync(join(assets, d, f), 'utf8').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, '');
+}
+writeFileSync(join(dist, 'src/data.js'), `export const EN=${JSON.stringify(JSON.parse(read('App/Resources/en.json')))};\nexport const DISHES=${JSON.stringify(table)};\nexport const CATALOG=${JSON.stringify(catalog)};\nexport const CARDIO=${JSON.stringify(cardio)};\nexport const STRENGTH=${JSON.stringify(strength)};\nexport const ICONS=${JSON.stringify(icons)};\n`);
+for (const f of readdirSync(join(root, 'App/Resources/Dishes'))) cpSync(join(root, 'App/Resources/Dishes', f), join(dist, 'dishes', f.replace(/^dish-/, '')));
+
+// The service worker keeps every file, so the app opens and works without internet from the second visit on.
+const files = [];
+(function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else files.push(p); } })(dist);
+const hash = p => createHash('sha256').update(readFileSync(p)).digest('hex').slice(0, 12);
+const list = files.filter(p => !/(^|\/)(sw\.js|_headers|.*\.txt)$/.test(relative(dist, p))).map(p => ['/' + relative(dist, p).replaceAll('\\', '/').replace(/^index\.html$/, ''), hash(p)]).sort();
+const version = createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 10);
+const sw = join(dist, 'sw.js');
+writeFileSync(sw, readFileSync(sw, 'utf8').replace('/*FILES*/[]', JSON.stringify(Object.fromEntries(list))).replace('/*VERSION*/', version));
+const size = files.reduce((n, p) => n + statSync(p).size, 0);
+if (catalog.length < 20 || cardio.length < 40 || strength.length < 30 || table.length < 200 || basics.length < 7000) throw new Error('The Swift sources changed shape: check the patterns in web/build.js');
+console.log(`${files.length} files, ${(size / 1e6).toFixed(1)} MB, version ${version}`);
