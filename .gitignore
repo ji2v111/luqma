@@ -1,0 +1,15 @@
+.DS_Store
+.build/
+build/
+*.xcodeproj
+App/Info.plist
+Payload/
+*.ipa
+*.xcresult
+__pycache__/
+design/shots/
+design/board-*.png
+design/food/
+node_modules/
+.wrangler/
+.dev.vars

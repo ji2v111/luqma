@@ -1,0 +1,76 @@
+import Foundation
+
+public enum TextNorm {
+    /// Must stay in step with `norm` in Tools/build_food_db.py.
+    public static func fold(_ s: String) -> String {
+        var out = ""
+        for u in s.lowercased().decomposedStringWithCompatibilityMapping.unicodeScalars {
+            if u.properties.canonicalCombiningClass != .notReordered { continue }
+            switch u {
+            case "أ", "إ", "آ", "ٱ": out += "ا"
+            case "ة": out += "ه"
+            case "ى": out += "ي"
+            case "ؤ": out += "و"
+            case "ئ": out += "ي"
+            case "ـ": continue
+            default:
+                if let n = u.properties.numericValue, u.properties.generalCategory == .decimalNumber { out += String(Int(n)) }
+                else if CharacterSet.alphanumerics.contains(u) { out.unicodeScalars.append(u) }
+                else { out += " " }
+            }
+        }
+        return out.split(separator: " ").joined(separator: " ")
+    }
+}
+
+/// The read-only food database shipped with the app.
+public final class FoodDatabase {
+    private let db: SQLite
+    private static let cols = "id,ref,name,name_en,brand,barcode,src,serving,grams,calories,protein,fat,carbs,fiber,sugar,saturatedFat,transFat,cholesterol,sodium,potassium,calcium,iron,vitaminC,vitaminA"
+    private static let keys: [Nutrient] = [.calories, .protein, .fat, .carbs, .fiber, .sugar, .saturatedFat, .transFat, .cholesterol, .sodium, .potassium, .calcium, .iron, .vitaminC, .vitaminA]
+
+    public init(path: String) throws { db = try SQLite(path: path, readOnly: true) }
+
+    private func food(_ r: SQLite.Row) -> Food {
+        var n: [Nutrient: Double] = [:]
+        for (i, k) in Self.keys.enumerated() { if let v = r.double(Int32(9 + i)) { n[k] = v } }
+        let src: FoodSource = [0: .usda, 1: .dish, 2: .usda][r.int(6)] ?? .off
+        return .per100g(id: r.text(1) ?? "", name: r.text(2) ?? "", nameEn: r.text(3), brand: r.text(4), barcode: r.text(5),
+                        nutrients: Nutrients(n), serving: r.text(7), grams: r.double(8), source: src)
+    }
+
+    /// Drops the Arabic article so "الرز" also finds "رز".
+    private static func stem(_ w: String) -> String {
+        w.count > 4 && w.hasPrefix("ال") ? String(w.dropFirst(2)) : w
+    }
+
+    public func search(_ text: String, limit: Int = 40) -> [Food] {
+        let words = TextNorm.fold(text).split(separator: " ").map { Self.stem(String($0)) }
+        guard !words.isEmpty else { return [] }
+        let match = words.map { "\"\($0)\"*" }.joined(separator: " ")
+        // Whole-name and whole-word hits first, then common foods, then short names.
+        let sql = """
+        select \(Self.cols) from food join (select rowid r, rank k from food_fts where food_fts match ? limit 4000) on r=id
+        order by pop + (case when lower(name)=? then 700 else 0 end) - length(name)*4 - k*20 desc limit ?
+        """
+        return (try? db.query(sql, [match, text.lowercased(), limit], food)) ?? []
+    }
+
+    /// EAN-13 codes that start with zero are the same product as their UPC-A form.
+    public static func normalizeBarcode(_ code: String) -> String {
+        let digits = code.compactMap { $0.wholeNumberValue }.map(String.init).joined()
+        return String(digits.drop { $0 == "0" })
+    }
+    public func barcode(_ code: String) -> Food? {
+        let c = Self.normalizeBarcode(code)
+        return c.isEmpty ? nil : try? db.query("select \(Self.cols) from food where barcode=? limit 1", [c], food).first
+    }
+    public func byRef(_ ref: String) -> Food? {
+        try? db.query("select \(Self.cols) from food where ref=? limit 1", [ref], food).first
+    }
+    /// Exact name, for the built-in recipes.
+    public func named(_ name: String) -> Food? {
+        try? db.query("select \(Self.cols) from food where name=? and src<2 limit 1", [name], food).first
+    }
+    public var count: Int { (try? db.query("select count(*) from food") { $0.int(0) }.first) ?? 0 }
+}
