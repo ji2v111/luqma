@@ -158,7 +158,7 @@ export const Nav = {
 // ── Cloud ── knows whether there is internet and syncs by itself; logging never waits for it
 const urlSafe = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 export const Cloud = {
-  online: navigator.onLine, syncing: false, error: null, pending: 0, link: null, jobs: [],
+  online: navigator.onLine, syncing: false, error: null, locked: false, pending: 0, link: null, jobs: [],
   start() {
     Cloud.link = Prefs.get('sync', null);
     Cloud.jobs = Prefs.get('jobs', []);
@@ -175,8 +175,10 @@ export const Cloud = {
   soon(s) { clearTimeout(Cloud.timer); Cloud.timer = setTimeout(() => Cloud.sync(), s * 1000); },
   keepJobs() { Prefs.set('jobs', Cloud.jobs); Cloud.refresh(); refresh(); },
 
-  /** An empty text starts a new link on this site's own server; a connector link joins one made on another device. */
-  async connect(text = '') {
+  /** An empty text starts a new link on this site's own server; a connector link joins one made on another device.
+   *  A server takes a new link only with its owner's code; `locked` says it asked for it. */
+  async connect(text = '', code = Cloud.link?.code) {
+    Cloud.locked = false;
     let key;
     if (text.trim()) {
       let u; try { u = new URL(text.trim()); } catch { /* reported below */ }
@@ -186,7 +188,7 @@ export const Cloud = {
       key = m[1];
     } else key = urlSafe(crypto.getRandomValues(new Uint8Array(32)));
     const old = Cloud.link;
-    Cloud.link = { base: location.origin, key }; Cloud.trying = true;   // not shown as connected until the server answers
+    Cloud.link = { base: location.origin, key, ...(code && { code }) }; Cloud.trying = true;   // not shown as connected until the server answers
     app.store.queueAll();
     await Cloud.sync(); Cloud.trying = false;
     if (!Cloud.error && Cloud.last) { Prefs.set('sync', Cloud.link); refresh(); return true; }
@@ -198,15 +200,16 @@ export const Cloud = {
   async disconnect() {
     let ok = true;
     try { await Cloud.post('erase', {}); } catch { ok = false; }
-    Cloud.link = null; Cloud.error = null; Prefs.set('sync', null);
+    Cloud.link = null; Cloud.error = null; Cloud.locked = false; Prefs.set('sync', null);
     for (const j of Cloud.jobs.filter(j => j.state !== 'waiting')) Cloud.remove(j);
     Cloud.refresh(); refresh();
     return ok;
   },
   async post(path, body) {
-    const r = await fetch(`${Cloud.link.base}/api/${path}`, { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Cloud.link.key }, body: JSON.stringify(body) });
+    const r = await fetch(`${Cloud.link.base}/api/${path}`, { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Cloud.link.key, ...(Cloud.link.code && { 'x-owner-code': encodeURIComponent(Cloud.link.code) }) }, body: JSON.stringify(body) });
     if (r.ok && r.headers.get('content-type')?.includes('json')) return r.json();
-    const e = new Error((r.status === 429 ? L('طلبات كثيرة، نحاول بعد دقيقة.') : r.ok || r.status === 404 || r.status === 405 ? L('الرابط ما فيه سيرفر لقمة.') : L('السيرفر رد بخطأ')) + ` (${r.status})`);
+    Cloud.locked = r.status === 403;
+    const e = Cloud.locked ? new Error(Cloud.link.code ? L('الرمز غير صحيح، أو ما انضاف للسيرفر.') : L('هذا السيرفر خاص بصاحبه، ويحتاج رمز السيرفر.')) : new Error((r.status === 429 ? L('طلبات كثيرة، نحاول بعد دقيقة.') : r.ok || r.status === 404 || r.status === 405 ? L('الرابط ما فيه سيرفر لقمة.') : L('السيرفر رد بخطأ')) + ` (${r.status})`);
     e.shown = true;
     throw e;
   },

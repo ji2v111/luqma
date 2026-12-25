@@ -3,6 +3,8 @@
 //   /mcp/<key>                Claude reads and writes the same data as a custom connector
 //   everything else           the web app itself, served as static files
 //
+// The server belongs to one person: a new key is accepted only with the secret OWNER_CODE, and without that secret
+// no new key is accepted at all. The web app itself is open to everyone; it needs no server.
 // There are no accounts. Each device makes a random key; rows are stored under its SHA-256, so the database
 // never holds a usable key. The database is a relay, not an archive: see KEEP below.
 import { handleMcp } from './mcp.js';
@@ -69,6 +71,13 @@ export async function ownerOf(key) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
+async function allowed(env, given) {
+  if (!env.OWNER_CODE) return false;
+  const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  const [a, b] = await Promise.all([hash(env.OWNER_CODE.trim()), hash(given.trim())]);
+  return a.reduce((x, v, i) => x | (v ^ b[i]), 0) === 0; // takes the same time wherever they differ
+}
+function header(request, name) { try { return decodeURIComponent(request.headers.get(name) ?? ''); } catch { return ''; } }
 async function limit(binding, key) { if (binding && !(await binding.limit({ key })).success) throw new Refused(429, 'too many requests'); }
 
 async function api(request, env, handler) {
@@ -82,7 +91,10 @@ async function api(request, env, handler) {
   if (!body || typeof body !== 'object') throw new Refused(400, 'not an object');
   await db(env);
   const known = await env.DB.prepare('select 1 from owner where id=?').bind(owner).first();
-  if (!known) await limit(env.NEW_LIMIT, request.headers.get('cf-connecting-ip') ?? 'none');
+  if (!known) {
+    await limit(env.NEW_LIMIT, request.headers.get('cf-connecting-ip') ?? 'none');
+    if (handler !== erase && !await allowed(env, header(request, 'x-owner-code'))) throw new Refused(403, 'owner code needed');
+  }
   const str = (v, n) => (typeof v === 'string' && v.length <= n ? v : null);
   if (handler !== erase) {
     await env.DB.prepare(`insert into owner(id,seen,tz,lang,weight) values(?,?,?,?,?) on conflict(id) do update set seen=excluded.seen,

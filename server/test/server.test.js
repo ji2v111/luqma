@@ -7,7 +7,7 @@ import { Store, Journal, Day, defaultProfile, per100g, portion, entryNutrients }
 let mf, url;
 before(async () => {
   const out = await build({ entryPoints: [new URL('../src/index.js', import.meta.url).pathname], bundle: true, format: 'esm', write: false });
-  mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: out.outputFiles[0].text, d1Databases: ['DB'], compatibilityDate: '2026-12-01',
+  mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: out.outputFiles[0].text, d1Databases: ['DB'], bindings: { OWNER_CODE: 'رمز سري 100%' }, compatibilityDate: '2026-12-01',
     outboundService: () => MfResponse.json({ product: { product_name: 'Test Labneh', nutriments: { proteins_100g: 8, 'energy-kcal_100g': 150, other: 1 } } }) }));
   url = await mf.ready;
 });
@@ -15,7 +15,7 @@ after(() => mf.dispose());
 
 let n = 0;
 const newKey = () => ('k' + ++n).padEnd(43, 'x');
-const post = (path, key, body) => fetch(new URL(path, url), { method: 'POST', headers: { authorization: 'Bearer ' + key }, body: JSON.stringify(body) });
+const post = (path, key, body, code = 'رمز سري 100%') => fetch(new URL(path, url), { method: 'POST', headers: { authorization: 'Bearer ' + key, 'x-owner-code': encodeURIComponent(code) }, body: JSON.stringify(body) });
 const api = async (path, key, body) => { const r = await post(path, key, body); assert.equal(r.status, 200, await r.clone().text()); return r.json(); };
 const rpc = async (key, method, params, id = 1) => (await fetch(new URL('/mcp/' + key, url), { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) })).json();
 const call = async (key, name, args = {}) => { const { result } = await rpc(key, 'tools/call', { name, arguments: args }); return result.isError ? { error: result.content[0].text } : { ...JSON.parse(result.content[0].text), _content: result.content }; };
@@ -120,6 +120,20 @@ test('one device never sees another', async () => {
   assert.match((await call(b, 'delete_entry', { id: e.id })).error, /No entry/);
   assert.match((await call(b, 'get_capture', { id: 'capture-a' })).error, /No such/);
   assert.equal((await post('/api/capture', b, { id: 'capture-a', day: Day.key(), meal: 0, image: 'AAAA' })).status, 409);
+});
+
+test('a stranger cannot use the server, a known device needs no code', async () => {
+  const key = newKey(), body = { device: 'web-1', cursor: 0, changes: [] };
+  for (const code of ['', 'wrong', 'رمز سري']) for (const path of ['/api/sync', '/api/capture']) assert.equal((await post(path, key, body, code)).status, 403);
+  assert.ok((await call(key, 'log_food', { meal: 'dinner', items: [food] })).error, 'Claude neither');
+  assert.equal((await post('/api/sync', key, body)).status, 200);
+  assert.equal((await post('/api/sync', key, body, '')).status, 200);
+});
+
+test('without a code set, nobody new gets in', async () => {
+  const out = await build({ entryPoints: [new URL('../src/index.js', import.meta.url).pathname], bundle: true, format: 'esm', write: false });
+  const open = new Miniflare(convertV4MiniflareOptions({ modules: true, script: out.outputFiles[0].text, d1Databases: ['DB'], compatibilityDate: '2026-12-01' }));
+  try { for (const code of ['', 'undefined']) assert.equal((await fetch(new URL('/api/sync', await open.ready), { method: 'POST', headers: { authorization: 'Bearer ' + newKey(), 'x-owner-code': code }, body: '{}' })).status, 403); } finally { await open.dispose(); }
 });
 
 test('bad requests', async () => {

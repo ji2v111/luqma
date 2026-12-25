@@ -16,7 +16,7 @@ const handler = async (q, r) => {
   const path = decodeURIComponent(q.url.split('?')[0]);
   if (/^\/(api|mcp)\//.test(path)) {
     const body = []; for await (const c of q) body.push(c);
-    const a = await fetch(new URL(q.url, await mf.ready), { method: q.method, headers: { 'content-type': 'application/json', ...(q.headers.authorization && { authorization: q.headers.authorization }) }, ...(body.length && { body: Buffer.concat(body) }) });
+    const a = await fetch(new URL(q.url, await mf.ready), { method: q.method, headers: { 'content-type': 'application/json', ...(q.headers.authorization && { authorization: q.headers.authorization }), ...(q.headers['x-owner-code'] && { 'x-owner-code': q.headers['x-owner-code'] }) }, ...(body.length && { body: Buffer.concat(body) }) });
     r.writeHead(a.status, { 'content-type': a.headers.get('content-type') ?? 'text/plain' }); return r.end(Buffer.from(await a.arrayBuffer()));
   }
   const f = dist + (path === '/' ? '/index.html' : path);
@@ -26,7 +26,7 @@ const handler = async (q, r) => {
 };
 before(async () => {
   const out = await build({ entryPoints: [new URL('../../server/src/index.js', import.meta.url).pathname], bundle: true, format: 'esm', write: false });
-  mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: out.outputFiles[0].text, d1Databases: ['DB'], compatibilityDate: '2026-12-01' }));
+  mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: out.outputFiles[0].text, d1Databases: ['DB'], bindings: { OWNER_CODE: 'رمز سري' }, compatibilityDate: '2026-12-01' }));
   await mf.ready;
   server = http.createServer((q, r) => handler(q, r).catch(e => { console.error(e); r.destroy(); })); await new Promise(r => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;
   browser = await chromium.launch();
@@ -91,8 +91,12 @@ test('works with the network and the site gone, for every food and picture', asy
 test('connector: app to Claude, Claude to app, a product photo, a second device, and leaving', async () => {
   const p = await open('?still&nosw&demo');
   await connect(p);
-  await top(p, 'button', {}).getByText('أنشئ رابط الكونيكتور').click();
+  const create = top(p, 'button').getByText('أنشئ رابط الكونيكتور'), code = p.locator('.dialog input');
+  await create.click(); await code.fill('غلط'); await code.press('Enter');
+  await top(p, '.line.bad').getByText('الرمز غير صحيح').waitFor();
+  await create.click(); await code.fill('رمز سري'); await code.press('Enter');
   await top(p, 'b').getByText('السيرفر مربوط').waitFor();
+  assert.ok(p.errors.splice(0).every(e => e.includes('403')));   // the browser logs each refused request
   const link = await p.evaluate(async () => (await import('/src/state.js')).Cloud.connector);
   const day = await mcp(link, 'get_day');
   assert.equal(day.goal.calories, Math.round(await p.evaluate(() => luqma.summary().goal.target.calories)));
@@ -116,6 +120,15 @@ test('connector: app to Claude, Claude to app, a product photo, a second device,
   await top(p, 'button').getByText('أنشئ رابط الكونيكتور').waitFor();
   assert.equal((await mcp(link, 'get_day').catch(e => ({ gone: e.message }))).meals?.some(m => m.entries.length) ?? false, false);
   await p.end();
+});
+
+test('the public copy has no server and says how to get one', async () => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar-SA', serviceWorkers: 'block' }), p = await c.newPage();
+  await p.route('**/src/data.js', async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('SERVER=true', 'SERVER=false') }); });
+  await p.goto(base + '?still&demo'); await p.waitForFunction(() => window.luqma); await connect(p);
+  await top(p, 'a').getByText('خطوات تجهيز السيرفر').waitFor();
+  assert.equal(await top(p, 'button').getByText('أنشئ رابط الكونيكتور').count(), 0);
+  await c.close();
 });
 
 test('reads a barcode from a photo and finds the product on the device', async () => {
