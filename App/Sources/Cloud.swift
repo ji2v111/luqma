@@ -5,7 +5,7 @@ import LuqmaCore
 /// A photo of a product or a meal on its way to Claude and back. The picture stays on the phone only until the server has it.
 struct PhotoJob: Codable, Identifiable, Equatable {
     enum State: String, Codable { case waiting, sent, failed }
-    var id = newID(), kind: String, day: String, meal: Int, note: String, barcode: String, state = State.waiting, message: String?, at = Date()
+    var id = newID(), kind: String, day: String, meal: Int, note: String, barcode: String, state = State.waiting, message: String? = nil, at = Date()
 }
 
 /// The link to the user's own server: https://host plus a random key. The same key opens the Claude connector.

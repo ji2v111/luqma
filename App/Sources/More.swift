@@ -241,7 +241,7 @@ struct SettingsView: View {
             }
             Section {
                 ForEach(names.indices, id: \.self) { i in TextField(L("وجبة \(i + 1)"), text: Binding(get: { names.indices.contains(i) ? names[i] : "" }, set: { if names.indices.contains(i) { names[i] = $0 } })) }
-                if names.count < 6 { Button(L("إضافة وجبة"), image: "icon-plus") { names.append(L("وجبة \(names.count + 1)")) } }
+                if names.count < 6 { Button(L("إضافة وجبة"), image: ImageResource(name: "icon-plus", bundle: .main)) { names.append(L("وجبة \(names.count + 1)")) } }
                 if names.count > 4 { Button(L("حذف آخر وجبة"), role: .destructive) { names.removeLast() } }
             } header: { Text(L("أسماء الوجبات")) } footer: { Text(L("من 4 إلى 6 وجبات.")) }
             Section(L("اليوميات")) { toggle(L("إظهار وقت التسجيل"), \.showTimestamps); toggle(L("صافي الكارب بدل الكارب"), \.netCarbs); toggle(L("إظهار الصيام في اليوم"), \.showFasting); toggle(L("إظهار GLP-1 في اليوم"), \.showGLP1) }
