@@ -8,7 +8,9 @@ struct FoodSearchView: View {
     /// When set, picking a food returns it (for meals and recipes) instead of logging it.
     var onPick: ((Portion) -> Void)?
 
-    enum Scope: String, CaseIterable { case all = "الكل", meals = "وجباتي", recipes = "وصفاتي", foods = "أغذيتي" }
+    enum Scope: CaseIterable { case all, meals, recipes, foods
+        var name: String { switch self { case .all: L("الكل"); case .meals: L("وجباتي"); case .recipes: L("وصفاتي"); case .foods: L("أغذيتي") } } }
+    enum Tool: Hashable { case barcode, voice, scan, product, quick }
     @State private var scope = Scope.all
     @State private var text = ""
     @State private var results: [Food] = []
@@ -18,136 +20,161 @@ struct FoodSearchView: View {
     @State private var frequent = false
     @State private var detail: Portion?
     @State private var added = 0
-    @State private var tool: Tool?
     @State private var editFood: Food?
+    @FocusState private var typing: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("المصدر", selection: $scope) { ForEach(Scope.allCases.filter { onPick == nil || $0 != .meals }, id: \.self) { Text($0.rawValue).tag($0) } }
-                .pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 8)
-            List {
-                switch scope {
-                case .all: all
-                case .meals: meals
-                case .recipes: recipes
-                case .foods: foods
+        VStack(spacing: 14) {
+            bar
+            field
+            Chips(items: Scope.allCases.filter { onPick == nil || $0 != .meals }.map { ($0, $0.name) }, pick: $scope)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    switch scope { case .all: all; case .meals: meals; case .recipes: recipes; case .foods: foods }
                 }
+                .padding(.bottom, 30)
             }
-            .listStyle(.plain)
+            .scrollDismissesKeyboard(.immediately).scrollIndicators(.hidden)
         }
-        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "ابحث عن أكل")
-        .autocorrectionDisabled()
-        .onSubmit(of: .search) { Task { await searchOnline() } }
+        .padding(.horizontal, 18).padding(.top, 12).background(Color.page).toolbar(.hidden, for: .navigationBar)
         .task(id: text) {
             online = []; netError = nil
             try? await Task.sleep(for: .milliseconds(120))
-            if !Task.isCancelled { results = model.foods.search(text) }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle(onPick == nil ? "" : "اختر مكونًا")
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button(added > 0 ? "تم (\(added))" : "إغلاق") { dismiss() } }
-            if onPick == nil {
-                ToolbarItem(placement: .principal) {
-                    Menu { MealPicker(meal: $meal) } label: { HStack(spacing: 4) { Text(model.mealName(meal)).font(.headline); Image(systemName: "chevron.down").font(.caption) } }
-                }
-            }
+            if !Task.isCancelled { let r = model.foods.search(text); animate(.easeOut(duration: 0.18)) { results = r } }
         }
         .navigationDestination(item: $editFood) { CreateFoodView(editing: $0) }
-        .navigationDestination(item: $tool) { t in
+        .navigationDestination(for: Tool.self) { t in
             switch t {
             case .barcode: BarcodeView(meal: meal)
             case .voice: VoiceView(meal: meal)
-            case .scan: MealScanView(meal: meal)
+            case .scan: PhotoView(kind: "meal", meal: meal)
+            case .product: PhotoView(kind: "product", meal: meal)
             case .quick: QuickAddView(meal: meal)
             }
         }
         .sheet(item: $detail) { p in
-            NavigationStack { FoodDetailView(portion: p, meal: meal, onPick: onPick.map { f in { f($0); dismiss() } }, onLogged: { added += 1 }) }
+            FoodDetailView(portion: p, meal: meal, onPick: onPick.map { f in { f($0); dismiss() } }, onLogged: { added += 1 }).feedback()
         }
     }
 
-    private func matches(_ s: String) -> Bool { text.isEmpty || TextNorm.fold(s).contains(TextNorm.fold(text)) }
+    private var bar: some View {
+        HStack {
+            Button { dismiss() } label: { Round("x", fill: .card, tint: .ink) }.buttonStyle(.press).accessibilityLabel(L("إغلاق"))
+            Spacer()
+            if onPick == nil {
+                Menu { MealPicker(meal: $meal) } label: { HStack(spacing: 6) { Text(model.mealName(meal)).lq(18, .semi, .ink); Icon("caret-down", 16).foregroundStyle(Color.ink) }.frame(minHeight: 44) }
+            } else { Text(L("اختر مكونًا")).lq(18, .semi, .ink) }
+            Spacer()
+            if added > 0 {
+                Button(L("تم، \(added)")) { dismiss() }.buttonStyle(Pill()).contentTransition(.numericText()).transition(.scale.combined(with: .opacity))
+            } else { Color.clear.frame(width: 44, height: 44) }
+        }
+        .animation(Motion.on ? Motion.bouncy : nil, value: added)
+    }
+    private var field: some View {
+        HStack(spacing: 12) {
+            Icon("magnifying-glass", 20).foregroundStyle(typing ? Color.brand : .mute)
+            TextField(L("ابحث عن أكل"), text: $text).font(.lq(17)).focused($typing).autocorrectionDisabled().submitLabel(.search).onSubmit { Task { await searchOnline() } }
+            if !text.isEmpty { Button { text = "" } label: { Icon("x", 17).foregroundStyle(Color.mute).frame(width: 36, height: 44) }.accessibilityLabel(L("مسح")) }
+            else if onPick == nil { NavigationLink(value: Tool.voice) { Icon("microphone", 22).foregroundStyle(Color.mute).frame(width: 36, height: 44) }.accessibilityLabel(L("تسجيل صوتي")) }
+        }
+        .padding(.horizontal, 18).frame(minHeight: 56).background(Color.card, in: Capsule())
+        .overlay { Capsule().stroke(Color.brand, lineWidth: 2).opacity(typing ? 1 : 0) }
+        .animation(Motion.on ? .easeOut(duration: 0.2) : nil, value: typing).contentShape(Capsule()).onTapGesture { typing = true }
+    }
+
+    private func matches(_ s: String...) -> Bool { text.isEmpty || s.contains { TextNorm.fold($0).contains(TextNorm.fold(text)) } }
     private func quick(_ p: Portion) {
         if let onPick { onPick(p); dismiss() } else { model.log([p], meal: meal); added += 1 }
     }
     private func row(_ p: Portion) -> some View {
-        Button { detail = p } label: { FoodRow(p) { quick(p) } }.foregroundStyle(.primary)
+        Button { typing = false; detail = p } label: { FoodRow(p) { quick(p) } }.buttonStyle(Press(scale: 0.98))
     }
+    private func link(_ t: String, _ icon: String) -> some View {
+        HStack(spacing: 12) { Round(icon, 40); Text(t).lq(15, .semi, .ink).multilineTextAlignment(.leading); Spacer(); Icon(Icon.forward, 15).foregroundStyle(Color.mute) }.padding(.vertical, 8).contentShape(Rectangle())
+    }
+    private func block(@ViewBuilder _ c: () -> some View) -> some View { VStack(spacing: 0) { c() }.padding(.horizontal, 16).padding(.vertical, 5).background(Color.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous)) }
+    private func delete(_ f: @escaping () -> Void) -> some View { Button(L("حذف"), role: .destructive, action: f) }
 
     @ViewBuilder private var all: some View {
         if text.isEmpty {
             if onPick == nil {
-                HStack(spacing: 8) {
-                    tool(.barcode)
-                    tool(.voice)
-                    tool(.scan)
-                    tool(.quick)
+                HStack(spacing: 10) {
+                    tool(.barcode, "barcode", L("باركود"), 0xFFB3A0, 0x5D1A10); tool(.scan, "camera", L("وجبة"), 0xFFC45C, 0x4A2C00)
+                    tool(.product, "image", L("ملصق منتج"), 0xCBE9F8, 0x0A3A57); tool(.quick, "lightning", L("سريعة"), 0xBDEBD3, 0x0A4131)
                 }
-                .listRowSeparator(.hidden)
+                .rise()
             }
             let fav = model.read([Favorite]()) { try $0.store.all(Favorite.self) }
-            if !fav.isEmpty { Section("المفضلة") { ForEach(fav) { row(Portion(food: $0.food)) } } }
+            if !fav.isEmpty { Heading(L("المفضلة")); Rows(fav) { row(Portion(food: $0.food)) } }
             let h = model.read([Portion]()) { try $0.history(byFrequency: frequent) }
-            Section {
-                if h.isEmpty { Text("الأصناف اللي تسجلها تطلع هنا عشان تضيفها بضغطة.").foregroundStyle(.secondary) }
-                ForEach(h, id: \.food.id) { row($0) }
-            } header: {
-                HStack { Text("السجل"); Spacer(); Picker("ترتيب", selection: $frequent) { Text("الأحدث").tag(false); Text("الأكثر").tag(true) }.pickerStyle(.menu) }
-            }
+            Heading(frequent ? L("الأكثر تسجيلًا") : L("آخر ما سجلت"), link: h.isEmpty ? nil : (frequent ? L("الأحدث") : L("الأكثر"), { animate { frequent.toggle() } }))
+            if h.isEmpty { Text(L("الأصناف اللي تسجلها تطلع هنا عشان تضيفها بضغطة.")).lq(15, .regular, .mute).card() }
+            else { Rows(h, id: \.food.id) { row($0) }.rise(1) }
         } else {
             let mine = model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }.filter { matches($0.food.name) }.map(\.food)
             let used = Dictionary(model.read([Portion]()) { try $0.history() }.map { ($0.food.id, $0) }, uniquingKeysWith: { a, _ in a })
-            ForEach(mine + results) { f in row(used[f.id] ?? Portion(food: f)) }
-            Section {
-                ForEach(online) { row(Portion(food: $0)) }
-                if searching { HStack { ProgressView(); Text("نبحث في Open Food Facts") } }
-                else if let netError { Text(netError).foregroundStyle(.secondary) }
-                Button("ابحث في الإنترنت عن \"\(text)\"", systemImage: "globe") { Task { await searchOnline() } }.disabled(searching)
-                NavigationLink { CreateFoodView(name: text) { p in detail = p } } label: { Label("أضف صنفًا جديدًا", systemImage: "plus") }
+            let list = mine + results
+            if !list.isEmpty { Rows(list) { f in row(used[f.id] ?? Portion(food: f)) } }
+            if !online.isEmpty { Heading("Open Food Facts"); Rows(online) { row(Portion(food: $0)) } }
+            block {
+                if searching { HStack(spacing: 12) { ProgressView(); Text(L("نبحث في Open Food Facts")).lq(15, .regular, .mute); Spacer() }.padding(.vertical, 16) }
+                else {
+                    if let netError { Text(netError).lq(14, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12) }
+                    Button { Task { await searchOnline() } } label: { link(L("ابحث في الإنترنت عن \"\(text)\""), "globe") }.buttonStyle(.press)
+                }
+                Color.line.frame(height: 1)
+                NavigationLink { CreateFoodView(name: text) { p in detail = p } } label: { link(L("أضف صنفًا جديدًا"), "plus") }.buttonStyle(.press)
             }
         }
     }
-    private func tool(_ t: Tool) -> some View {
-        Button { tool = t } label: {
-            VStack(spacing: 6) { Image(systemName: t.icon).font(.title3); Text(t.rawValue).font(.caption.weight(.medium)) }
-                .frame(maxWidth: .infinity, minHeight: 64).background(Color.brand.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    private func tool(_ t: Tool, _ icon: String, _ name: String, _ bg: UInt32, _ fg: UInt32) -> some View {
+        NavigationLink(value: t) {
+            VStack(spacing: 6) { Icon(icon, 25); Text(name).font(.lq(12, .semi)).lineLimit(1).minimumScaleFactor(0.7) }
+                .foregroundStyle(Color(hex: fg)).padding(.horizontal, 4).frame(maxWidth: .infinity, minHeight: 80).background(Color(hex: bg), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.press)
     }
 
     @ViewBuilder private var meals: some View {
         let list = model.read([SavedMeal]()) { try $0.store.all(SavedMeal.self) }.filter { matches($0.name) }
-        NavigationLink { SavedMealEditor(meal: SavedMeal(name: "", items: [])) } label: { Label("إنشاء وجبة", systemImage: "plus") }
-        ForEach(list) { m in
-            NavigationLink { SavedMealEditor(meal: m) } label: {
-                FoodRow(name: m.name, detail: m.items.map(\.food.name).joined(separator: "، "), calories: m.nutrients.calories) { model.log(m.items, meal: meal); added += 1 }
+        block { NavigationLink { SavedMealEditor(meal: SavedMeal(name: "", items: [])) } label: { link(L("إنشاء وجبة"), "plus") }.buttonStyle(.press) }
+        if !list.isEmpty {
+            Rows(list) { m in
+                NavigationLink { SavedMealEditor(meal: m) } label: {
+                    FoodRow(name: m.name, detail: m.items.map(\.food.title).joined(separator: L("، ")), nutrients: m.nutrients, plate: .some(m.items.first.flatMap { Dishes.kind($0.food) })) { model.log(m.items, meal: meal); added += 1 }
+                }
+                .buttonStyle(Press(scale: 0.98)).contextMenu { delete { model.change { try $0.store.delete(m) } } }
             }
-            .swipeActions { Button("حذف", role: .destructive) { model.change { try $0.store.delete(m) } } }
         }
     }
     @ViewBuilder private var recipes: some View {
         let list = model.read([Recipe]()) { try $0.store.all(Recipe.self) }.filter { matches($0.name) }
-        NavigationLink { RecipeEditor(recipe: Recipe(name: "", servings: 1, ingredients: [])) } label: { Label("إنشاء وصفة", systemImage: "plus") }
-        NavigationLink { RecipeImportView() } label: { Label("استيراد وصفة من رابط", systemImage: "link") }
-        ForEach(list) { r in
-            NavigationLink { RecipeEditor(recipe: r) } label: { FoodRow(Portion(food: r.asFood)) { quick(Portion(food: r.asFood)) } }
-                .swipeActions { Button("حذف", role: .destructive) { model.change { try $0.store.delete(r) } } }
+        block {
+            NavigationLink { RecipeEditor(recipe: Recipe(name: "", servings: 1, ingredients: [])) } label: { link(L("إنشاء وصفة"), "plus") }.buttonStyle(.press)
+            Color.line.frame(height: 1)
+            NavigationLink { RecipeImportView() } label: { link(L("استيراد وصفة من رابط"), "link") }.buttonStyle(.press)
+        }
+        if !list.isEmpty {
+            Rows(list) { r in
+                NavigationLink { RecipeEditor(recipe: r) } label: { FoodRow(Portion(food: r.asFood)) { quick(Portion(food: r.asFood)) } }
+                    .buttonStyle(Press(scale: 0.98)).contextMenu { delete { model.change { try $0.store.delete(r) } } }
+            }
         }
     }
     @ViewBuilder private var foods: some View {
         let list = model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }.filter { matches($0.food.name) }
-        NavigationLink { CreateFoodView(name: "") { p in detail = p } } label: { Label("إنشاء صنف", systemImage: "plus") }
-        ForEach(list) { f in
-            row(Portion(food: f.food)).swipeActions {
-                Button("حذف", role: .destructive) { model.change { try $0.store.delete(f) } }
-                Button("تعديل") { editFood = f.food }.tint(.brand)
+        block { NavigationLink { CreateFoodView(name: "") { p in detail = p } } label: { link(L("إنشاء صنف"), "plus") }.buttonStyle(.press) }
+        if !list.isEmpty {
+            Rows(list) { f in
+                row(Portion(food: f.food)).contextMenu { Button(L("تعديل")) { editFood = f.food }; delete { model.change { try $0.store.delete(f) } } }
             }
         }
     }
 
     private func searchOnline() async {
         guard !text.isEmpty, let r = OpenFoodFacts.searchRequest(text) else { return }
+        guard model.cloud.online else { netError = L("البحث في الإنترنت يحتاج نت. باقي الأصناف محفوظة في جوالك."); return }
         let asked = text
         searching = true; netError = nil
         defer { searching = false }
@@ -157,14 +184,9 @@ struct FoodSearchView: View {
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             let have = Set(results.map(\.id))
             online = OpenFoodFacts.parseSearch(d).filter { !have.contains($0.id) }
-            if online.isEmpty { netError = "ما لقينا نتائج إضافية." }
-        } catch is CancellationError {} catch { if asked == text { netError = "تعذر البحث. تأكد من الإنترنت وحاول مرة ثانية." } }
+            if online.isEmpty { netError = L("ما لقينا نتائج إضافية.") }
+        } catch is CancellationError {} catch { if asked == text { netError = L("تعذر البحث. تأكد من الإنترنت وحاول مرة ثانية.") } }
     }
-}
-
-enum Tool: String, Hashable {
-    case barcode = "باركود", voice = "صوت", scan = "تصوير", quick = "سريعة"
-    var icon: String { switch self { case .barcode: "barcode.viewfinder"; case .voice: "mic"; case .scan: "camera"; case .quick: "bolt" } }
 }
 
 struct FoodDetailView: View {
@@ -176,54 +198,129 @@ struct FoodDetailView: View {
     var onPick: ((Portion) -> Void)?
     var onLogged: (() -> Void)?
     @State private var time = Date()
+    @State private var scroll: CGFloat = 0
+    @State private var landed = Motion.still
+    @State private var typing = false
+    @State private var typed = ""
 
     var body: some View {
-        let n = portion.nutrients, f = portion.food
-        Form {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(f.name).font(.title2.bold())
-                    if let e = f.nameEn { Text(e).font(.subheadline).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight) }
-                    Text([f.brand, "المصدر: \(f.source.label)"].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
-                }
+        let n = portion.nutrients, f = portion.food, kind = Dishes.kind(f), tall: CGFloat = kind == nil ? 190 : 330
+        ZStack(alignment: .top) {
+            Color.page.ignoresSafeArea()
+            RadialGradient(colors: [Color(hex: 0xFFC45C), Color(hex: 0xF08A3C), Color(hex: 0xD9632E)], center: UnitPoint(x: 0.5, y: 0.52), startRadius: 0, endRadius: 330)
+                .frame(height: tall + 90 + max(0, scroll)).ignoresSafeArea()
+            Group {
+                if kind != nil { Plate(kind, 272) } else { Icon("fork-knife", 74).foregroundStyle(.white.opacity(0.9)).frame(height: 130) }
             }
-            Section {
-                Picker("حجم الحصة", selection: $portion.servingIndex) { ForEach(f.servings.indices, id: \.self) { Text(f.servings[$0].label).tag($0) } }
-                NumberField(title: "عدد الحصص", value: $portion.quantity)
-                if onPick == nil { MealPicker(meal: $meal); DatePicker("الوقت", selection: $time, displayedComponents: .hourAndMinute) }
-            }
-            Section {
-                HStack(spacing: 20) {
-                    MacroDonut(n: n).frame(width: 96, height: 96)
-                    ForEach([Nutrient.carbs, .protein, .fat]) { k in
-                        VStack(spacing: 4) {
-                            Text("\(Fmt.num(n[k])) غ").font(.body.weight(.semibold).monospacedDigit()).foregroundStyle(k.color)
-                            Text(k == .carbs ? "كارب" : k.name).font(.footnote).foregroundStyle(.secondary)
+            .padding(.top, kind == nil ? 44 : 40).scaleEffect(landed ? 1 + max(0, scroll) / 700 : 0.6).rotationEffect(.degrees(landed ? Double(min(0, scroll)) / 9 : -50))
+            .offset(y: min(0, scroll) * 0.35).opacity(landed ? 1 : 0)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(f.title).lq(25, .bold).fixedSize(horizontal: false, vertical: true)
+                            Text([f.brand, f.source.label].compactMap { $0 }.joined(separator: L("، "))).lq(13, .regular, .mute)
                         }
-                        .frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text(model.energy(n.calories)).lq(38, .bold).tracking(-1).contentTransition(.numericText(value: n.calories)).lineLimit(1)
+                            Text(model.energyUnit).lq(13, .regular, .mute)
+                        }
                     }
+                    macros(n)
+                    amount(f)
+                    if onPick == nil {
+                        MealChips(meal: $meal)
+                        DatePicker(L("الوقت"), selection: $time, displayedComponents: .hourAndMinute).font(.lq(16, .semi)).card(14)
+                    }
+                    facts(n)
                 }
-                let g = model.journal.goal(on: model.day).base.calories
-                Text("\(Fmt.int(n.calories / max(g, 1) * 100))٪ من هدف سعراتك اليوم").font(.subheadline).foregroundStyle(.secondary)
+                .padding(20).padding(.top, 4).padding(.bottom, 90)
+                .background(Color.page, in: UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))
+                .padding(.top, tall)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { scroll = $0 }
             }
-            Section("القيم الغذائية") {
-                ForEach(Nutrient.allCases) { k in
-                    LabeledContent(k.name) { Text(n.reported(k).map { "\(Fmt.num($0)) \(k.unit)" } ?? "غير متوفر").monospacedDigit() }
+            .scrollIndicators(.hidden)
+        }
+        .overlay(alignment: .top) { topBar(f) }
+        .overlay(alignment: .bottom) {
+            Button(action: save) { Text(onPick != nil ? L("أضف المكون") : entry == nil ? L("أضف إلى \(model.mealName(meal))") : L("حفظ التعديل")) }.buttonStyle(.primary).disabled(portion.quantity <= 0)
+                .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 8)
+                .background { LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45)).ignoresSafeArea() }
+        }
+        .animation(Motion.on ? .snappy(duration: 0.2) : nil, value: portion)
+        .presentationCornerRadius(38).presentationBackground(Color.page).font(.lq(16)).foregroundStyle(Color.ink)
+        .onAppear { if let entry { time = entry.loggedAt }; if !landed { animate(.spring(response: 0.7, dampingFraction: 0.72)) { landed = true } } }
+        .alert(L("عدد الحصص"), isPresented: $typing) {
+            TextField("1", text: $typed).keyboardType(.decimalPad)
+            Button(L("تم")) { if let v = Fmt.parse(typed), v > 0, v <= 5000 { portion.quantity = v } }
+            Button(L("إلغاء"), role: .cancel) {}
+        }
+    }
+
+    private func topBar(_ f: Food) -> some View {
+        let fav = model.read(false) { try $0.store.get(Favorite.self, f.id) != nil }
+        return HStack {
+            Button { dismiss() } label: { Icon("x", 20).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("إغلاق"))
+            Spacer()
+            Button { model.change { try fav ? $0.store.delete(Favorite(food: f)) : $0.store.save(Favorite(food: f)) } } label: {
+                Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color(hex: 0xC01F3F) : .ink).scaleEffect(fav ? 1.12 : 1).frame(width: 44, height: 44).glass(Circle())
+            }
+            .buttonStyle(.press).animation(Motion.on ? Motion.bouncy : nil, value: fav).sensoryFeedback(.impact(weight: .light), trigger: fav).accessibilityLabel(fav ? L("إزالة من المفضلة") : L("إضافة للمفضلة"))
+        }
+        .padding(.horizontal, 18).padding(.top, 16)
+    }
+    private func macros(_ n: Nutrients) -> some View {
+        let t = max(n.carbs * 4 + n.protein * 4 + n.fat * 9, 0.001)
+        return HStack(spacing: 10) {
+            ForEach([(Nutrient.carbs, 4.0), (.protein, 4), (.fat, 9)], id: \.0) { k, c in
+                VStack(spacing: 6) {
+                    ZStack { Ring(value: n[k] * c, goal: t, color: k.color, warns: false); Text(Fmt.int(n[k])).lq(15, .bold).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6).padding(8) }.frame(width: 58, height: 58)
+                    Text("\(k.short)\(L("، "))\(k.unit)").lq(13)
                 }
+                .padding(.vertical, 14).frame(maxWidth: .infinity).background(Color.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).accessibilityElement(children: .combine)
             }
         }
-        .feedback()
-        .navigationTitle(entry == nil ? "تفاصيل الصنف" : "تعديل").navigationBarTitleDisplayMode(.inline)
-        .onAppear { if let entry { time = entry.loggedAt } }
-        .toolbar {
-            CloseButton(dismiss: dismiss)
-            ToolbarItem(placement: .topBarTrailing) {
-                let fav = model.read(false) { try $0.store.get(Favorite.self, f.id) != nil }
-                Button { model.change { try fav ? $0.store.delete(Favorite(food: f)) : $0.store.save(Favorite(food: f)) } } label: { Image(systemName: fav ? "heart.fill" : "heart") }
-                    .accessibilityLabel(fav ? "إزالة من المفضلة" : "إضافة للمفضلة")
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+    private func amount(_ f: Food) -> some View {
+        let gram = portion.servingIndex == f.gramServingIndex
+        return VStack(spacing: 10) {
+            HStack {
+                Text(L("الكمية")).lq(16, .semi)
+                Spacer()
+                Menu {
+                    Picker(L("حجم الحصة"), selection: Binding(get: { portion.servingIndex }, set: { i in
+                        // Keep the same weight when the unit changes.
+                        let old = f.servings[portion.servingIndex].multiplier * portion.quantity, m = f.servings[i].multiplier
+                        portion.servingIndex = i
+                        portion.quantity = i == f.gramServingIndex ? max(1, (old / m).rounded()) : max(0.25, (old / m * 4).rounded() / 4)
+                    })) { ForEach(f.servings.indices, id: \.self) { Text(f.servings[$0].title).tag($0) } }
+                } label: { HStack(spacing: 6) { Text(f.servings[portion.servingIndex].title).lq(15, .medium, .brand); Icon("caret-down", 14).foregroundStyle(Color.brand) }.frame(minHeight: 32) }
+                .accessibilityLabel(L("حجم الحصة"))
             }
-            ToolbarItem(placement: .confirmationAction) { Button(entry == nil ? "إضافة" : "حفظ", action: save).disabled(portion.quantity <= 0) }
+            Button { typed = Fmt.num(portion.quantity, 2); typing = true } label: { Text(Fmt.num(portion.quantity, 2)).lq(30, .bold, .brand).contentTransition(.numericText(value: portion.quantity)).padding(.horizontal, 20) }
+                .buttonStyle(.press).accessibilityLabel(L("عدد الحصص")).accessibilityValue(Fmt.num(portion.quantity, 2))
+            if gram { Ruler(value: $portion.quantity, range: 1...3000, step: 1, label: L("الكمية"), height: 70, unit: L("غ")) }
+            else { Ruler(value: $portion.quantity, range: 0.25...50, step: 0.25, label: L("الكمية"), major: 4, spacing: 15, height: 70) }
         }
+        .card()
+    }
+    private func facts(_ n: Nutrients) -> some View {
+        let goal = model.journal.goal(on: model.day).base
+        return VStack(spacing: 0) {
+            Text(L("القيم الغذائية")).lq(17, .semi).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
+            ForEach(Nutrient.allCases.filter { n.reported($0) != nil }) { k in
+                HStack {
+                    Text(k.name); Spacer()
+                    Text("\(Fmt.num(n[k])) \(k.unit)").font(.lq(15, .semi))
+                    Text(goal[k] > 0 ? "\(Fmt.int(n[k] / goal[k] * 100))%" : "").lq(13, .regular, .mute).frame(width: 48, alignment: .trailing)
+                }
+                .font(.lq(15)).padding(.vertical, 9).overlay(alignment: .top) { Color.line.frame(height: 1) }.accessibilityElement(children: .combine)
+            }
+            Text(L("النسبة من هدفك اليومي. العناصر اللي ما تطلع ما ذكرها المصدر.")).lq(12, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+        }
+        .card()
     }
 
     private func save() {
@@ -232,7 +329,8 @@ struct FoodDetailView: View {
         let at = Day.calendar.date(bySettingHour: hm.hour ?? 12, minute: hm.minute ?? 0, second: 0, of: base) ?? time
         if var e = entry {
             e.portion = portion; e.meal = meal; e.loggedAt = at
-            if model.change("انحفظ التعديل", { try $0.store.save(e) }) { dismiss() }
+            let new = e
+            if model.change(L("انحفظ التعديل"), { try $0.store.save(new) }) { dismiss() }
         } else { model.log([portion], meal: meal, at: at); onLogged?(); dismiss() }
     }
 }
@@ -243,13 +341,24 @@ struct MacroDonut: View {
     var body: some View {
         let parts = [(n.carbs * 4, Color.carbs), (n.protein * 4, Color.protein), (n.fat * 9, Color.fat)], t = max(parts.map(\.0).reduce(0, +), 0.001)
         ZStack {
-            Circle().stroke(Color.secondary.opacity(0.15), lineWidth: 10)
+            Circle().stroke(Color.line, lineWidth: 10)
             ForEach(0..<3, id: \.self) { i in
                 let a = parts[..<i].map(\.0).reduce(0, +) / t
                 Circle().trim(from: a, to: a + parts[i].0 / t).stroke(parts[i].1, lineWidth: 10).rotationEffect(.degrees(-90))
             }
-            VStack(spacing: 0) { Text(model.energy(n.calories)).font(.headline.monospacedDigit()); Text(model.energyUnit).font(.caption2).foregroundStyle(.secondary) }
+            VStack(spacing: 0) { Text(model.energy(n.calories)).font(.lq(18, .bold)); Text(model.energyUnit).lq(11, .regular, .mute) }.lineLimit(1).minimumScaleFactor(0.6).padding(12)
         }
-        .padding(5).accessibilityElement(children: .combine)
+        .padding(5).dynamicTypeSize(...DynamicTypeSize.large).accessibilityElement(children: .combine)
+    }
+}
+struct MacroLine: View {
+    var n: Nutrients
+    var body: some View {
+        HStack {
+            MacroDonut(n: n).frame(width: 98, height: 98)
+            ForEach([Nutrient.carbs, .protein, .fat]) { k in
+                VStack(spacing: 2) { Text("\(Fmt.int(n[k])) \(k.unit)").lq(17, .bold, k.color); Text(k.short).lq(13, .regular, .mute) }.frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.6)
+            }
+        }
     }
 }

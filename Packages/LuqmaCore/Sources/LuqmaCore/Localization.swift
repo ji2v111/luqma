@@ -31,3 +31,11 @@ public func tr(_ s: String) -> String { Lang.isEnglish ? Lang.table[s] ?? s : s 
 extension Food {
     public var title: String { Lang.isEnglish ? nameEn ?? tr(name) : name }
 }
+extension Serving {
+    /// "حبة (50 غ)" → "Piece (50 g)"
+    public var title: String {
+        guard Lang.isEnglish else { return label }
+        guard label.hasSuffix(" غ)"), let r = label.range(of: " (", options: .backwards) else { return tr(label) }
+        return "\(tr(String(label[..<r.lowerBound]))) (\(label[r.upperBound...].dropLast(3)) g)"
+    }
+}

@@ -9,11 +9,11 @@ public enum FoodSource: String, Codable, Sendable {
     public var label: String {
         switch self {
         case .usda: "USDA"
-        case .dish: "تقديري"
+        case .dish: L("تقديري")
         case .off: "Open Food Facts"
-        case .custom: "من إضافتك"
-        case .recipe: "وصفة"
-        case .ai: "تقدير الذكاء الاصطناعي"
+        case .custom: L("من إضافتك")
+        case .recipe: L("وصفة")
+        case .ai: L("تقدير الذكاء الاصطناعي")
         }
     }
 }
@@ -72,8 +72,9 @@ public struct Portion: Codable, Hashable, Identifiable, Sendable {
     }
     public var nutrients: Nutrients { food.nutrients(serving: servingIndex, quantity: quantity) }
     public var amountText: String {
-        let label = food.servings.indices.contains(servingIndex) ? food.servings[servingIndex].label : "حصة"
-        return quantity == 1 ? label : "\(Fmt.num(quantity)) × \(label)"
+        let s = food.servings.indices.contains(servingIndex) ? food.servings[servingIndex] : Serving(label: "حصة", multiplier: 1)
+        if quantity == 1 { return s.title }
+        return s.label == "100 غ" ? L("\(Fmt.num(quantity * 100)) غ") : "\(Fmt.num(quantity, 2)) × \(s.title)"
     }
 }
 
@@ -100,10 +101,10 @@ public struct DiaryEntry: Record, Hashable {
         self.id = id; self.date = date; self.meal = meal; self.portion = portion; self.quick = quick; self.loggedAt = loggedAt
     }
     public var nutrients: Nutrients { portion?.nutrients ?? quick ?? Nutrients() }
-    public var title: String { portion?.food.name ?? "إضافة سريعة" }
+    public var title: String { portion?.food.title ?? L("إضافة سريعة") }
     public var subtitle: String {
-        guard let p = portion else { return "سعرات مباشرة" }
-        return [p.food.brand, p.amountText].compactMap { $0 }.joined(separator: " · ")
+        guard let p = portion else { return L("سعرات مباشرة") }
+        return [p.food.brand, p.amountText].compactMap { $0 }.joined(separator: L("، "))
     }
 }
 
@@ -152,14 +153,14 @@ public enum MeasureKind: String, Codable, CaseIterable, Sendable, Identifiable {
     public var id: String { rawValue }
     public var name: String {
         switch self {
-        case .weight: "الوزن"
-        case .neck: "الرقبة"
-        case .waist: "الخصر"
-        case .hips: "الورك"
-        case .bodyFat: "نسبة الدهون"
+        case .weight: L("الوزن")
+        case .neck: L("الرقبة")
+        case .waist: L("الخصر")
+        case .hips: L("الورك")
+        case .bodyFat: L("نسبة الدهون")
         }
     }
-    public var unit: String { self == .weight ? "كغ" : self == .bodyFat ? "٪" : "سم" }
+    public var unit: String { self == .weight ? L("كغ") : self == .bodyFat ? "%" : L("سم") }
 }
 
 public struct BodyMeasure: Record, Hashable {
@@ -276,18 +277,18 @@ public enum Activity: String, Codable, CaseIterable, Sendable, Identifiable {
     public var id: String { rawValue }
     public var name: String {
         switch self {
-        case .sedentary: "قليل الحركة"
-        case .light: "نشاط خفيف"
-        case .active: "نشيط"
-        case .veryActive: "نشيط جدًا"
+        case .sedentary: L("قليل الحركة")
+        case .light: L("نشاط خفيف")
+        case .active: L("نشيط")
+        case .veryActive: L("نشيط جدًا")
         }
     }
     public var detail: String {
         switch self {
-        case .sedentary: "أغلب اليوم جالس، مثل العمل المكتبي"
-        case .light: "أغلب اليوم واقف، مثل التدريس والبيع"
-        case .active: "حركة بدنية معظم اليوم"
-        case .veryActive: "مجهود بدني شاق معظم اليوم"
+        case .sedentary: L("أغلب اليوم جالس، مثل العمل المكتبي")
+        case .light: L("أغلب اليوم واقف، مثل التدريس والبيع")
+        case .active: L("حركة بدنية معظم اليوم")
+        case .veryActive: L("مجهود بدني شاق معظم اليوم")
         }
     }
     public var factor: Double {
@@ -415,6 +416,13 @@ public enum Fmt {
         return s == "-0" ? "0" : s
     }
     public static func int(_ v: Double) -> String { num(v, 0) }
+    /// Whole number with thousands separators: 1,980.
+    public static func big(_ v: Double) -> String {
+        let s = num(abs(v), 0), neg = v <= -0.5
+        var out = ""
+        for (i, c) in s.enumerated() { if i > 0, (s.count - i) % 3 == 0 { out += "," }; out.append(c) }
+        return (neg ? "-" : "") + out
+    }
 
     /// Accepts Arabic digits and the Arabic decimal separator.
     public static func parse(_ s: String) -> Double? {

@@ -1,97 +1,110 @@
 import XCTest
 
+/// Walks through the app the way a person would and keeps a picture of every screen.
 final class ScreensTests: XCTestCase {
     let app = XCUIApplication()
     override func setUp() { continueAfterFailure = true }
 
+    private func launch(_ args: String..., lang: String = "ar", theme: String = "1") {
+        app.launchArguments = ["-lang", lang, "-theme", theme] + args
+        app.launch()
+    }
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name; a.lifetime = .keepAlways; add(a)
     }
     private func wait(_ e: XCUIElement, _ what: String, _ t: TimeInterval = 8) { XCTAssertTrue(e.waitForExistence(timeout: t), what) }
     private func has(_ s: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", s)).firstMatch }
+    private func tap(_ s: String) {
+        let b = app.buttons[s].firstMatch
+        wait(b, "button \(s)")
+        for _ in 0..<5 where !b.isHittable { app.swipeUp(velocity: .slow) }
+        b.tap()
+    }
+    private func allow() {
+        let b = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons.matching(NSPredicate(format: "label IN {'Allow','OK','سماح','موافق'}")).firstMatch
+        if b.waitForExistence(timeout: 3) { b.tap() }
+    }
+    private func close() { app.buttons["إغلاق"].firstMatch.tap(); sleep(1) }
 
-    /// New user: onboarding, then log a food and see it on Today.
+    /// New user: onboarding, then log a food and see it on Today. Motion stays on here.
     func testFirstRunAndLogFood() {
-        app.launch()
+        launch()
         let name = app.textFields["اسمك"]
-        wait(name, "onboarding"); name.tap(); name.typeText("Sara")
-        shot("01-onboarding")
-        let next = app.buttons["التالي"]
-        next.tap(); has("أنزل وزني").tap(); shot("02-goals")
-        for _ in 0..<5 { next.tap() }
-        shot("03-weekly")
-        next.tap()
+        wait(name, "onboarding", 20); shot("01-onboarding"); name.tap(); name.typeText("Sara\n")
+        tap("التالي"); has("أنزل وزني").tap(); shot("02-goals")
+        for _ in 0..<3 { tap("التالي"); sleep(1) }
+        shot("03-about")
+        tap("التالي"); sleep(1); shot("04-height")
+        tap("التالي"); tap("التالي"); tap("التالي"); sleep(1); shot("05-weekly")
+        tap("التالي")
         let start = app.buttons["ابدأ التسجيل"]
-        wait(start, "summary"); shot("04-summary"); start.tap()
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons.matching(NSPredicate(format: "label == 'Allow'")).firstMatch
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        wait(start, "summary"); sleep(1); shot("06-summary"); start.tap(); allow()
 
-        let log = app.buttons["سجّل الفطور"]
-        wait(log, "today")
-        if !log.isHittable { app.swipeUp(velocity: .slow) }
-        log.tap()
-        let search = app.searchFields.firstMatch
-        wait(search, "search"); search.tap(); search.typeText("موز")
+        tap("سجّل الفطور")
+        let search = app.textFields["ابحث عن أكل"]
+        wait(search, "search"); sleep(1); shot("07-search-empty"); search.tap(); search.typeText("موز")
         let add = app.buttons["أضف موز"]
-        wait(add, "banana result"); shot("05-search"); add.tap()
-        let done = app.buttons["تم (1)"]
-        wait(done, "logged count"); done.tap()
-        wait(has("موز"), "banana on today")
-        shot("06-today-logged")
+        wait(add, "banana result"); shot("08-search"); add.tap()
+        wait(app.buttons["تم، 1"], "logged count"); shot("09-search-added"); app.buttons["تم، 1"].tap()
+        wait(has("موز"), "banana on today"); shot("09-today-logged")
     }
 
-    /// Every main screen opens with data in it.
-    func testScreens() {
-        app.launchArguments = ["-demo"]
-        app.launch()
-        wait(has("السعرات"), "today", 15)
-        _ = has("الوجبات").waitForExistence(timeout: 8)
-        shot("10-today"); app.swipeUp(); shot("11-today-lower")
-        app.swipeDown(); app.swipeDown()
-        app.buttons["تفاصيل التغذية"].tap(); shot("12-nutrition")
-        app.buttons["العناصر"].tap(); shot("13-nutrients")
+    func testTabs() {
+        launch("-demo", "-still")
+        wait(has("وجباتك"), "today", 20); shot("10-today"); app.swipeUp(); shot("11-today-lower"); app.swipeUp(); shot("12-today-end")
+        app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
+        tap("اليوميات"); wait(has("يوميات"), "diary"); shot("13-diary")
+        let entry = has("كبسة دجاج"); wait(entry, "entry"); entry.tap(); wait(app.buttons["حجم الحصة"], "detail"); shot("14-food-detail"); close()
         app.navigationBars.buttons.firstMatch.tap()
-        let diary = app.buttons["عرض اليوميات كاملة"]
-        app.swipeUp(); wait(diary, "diary link"); diary.tap(); shot("14-diary")
-        let entry = has("كبسة دجاج"); wait(entry, "entry"); entry.tap(); wait(has("حجم الحصة"), "detail"); shot("15-food-detail")
-        app.buttons["إغلاق"].firstMatch.tap()
+        tab("الخطة"); wait(has("كل الأنواع"), "plan"); shot("20-recipes"); app.swipeUp(); shot("21-recipes-lower"); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
+        tap("خطتي"); tap("أنشئ خطة 7 أيام"); sleep(3); shot("22-plan")
+        tap("المقاضي"); sleep(1); shot("23-groceries")
+        tab("التقدم"); wait(has("الحالي"), "progress"); shot("30-progress"); app.swipeUp(); shot("31-progress-lower")
+        tab("المدرب"); wait(has("وش آكل الحين"), "coach"); shot("40-coach"); app.swipeUp(); shot("41-coach-lower")
+        tab("اليوم"); app.buttons["المزيد"].firstMatch.tap(); wait(has("مكتبتي"), "more"); shot("50-more")
+    }
 
-        tab("الخطة"); wait(has("كل الأنواع"), "plan"); shot("20-recipes")
-        app.buttons["خطتي"].tap(); app.buttons["أنشئ خطة 7 أيام"].tap(); wait(has("سجّل"), "plan made"); shot("21-plan")
-        app.buttons["المقاضي"].tap(); shot("22-groceries")
-        tab("التقدم"); wait(has("هذا الأسبوع"), "progress"); shot("30-progress"); app.swipeUp(); shot("31-progress-lower")
-        tab("المدرب"); wait(has("تحليل أسبوعك"), "coach"); shot("40-coach")
-        tab("تسجيل"); wait(has("وش تبي تسجل"), "add menu"); shot("50-add")
-        for (i, t) in ["مسح باركود", "تسجيل صوتي", "تصوير الوجبة", "ماء", "وزن", "تمرين", "صيام"].enumerated() {
-            if i > 0 { tab("تسجيل") }
-            let b = app.buttons[t]; wait(b, t); if !b.isHittable { app.swipeUp() }; b.tap()
-            sleep(1)
-            let ok = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons.matching(NSPredicate(format: "label IN {'Allow','OK'}")).firstMatch
-            if i == 0, ok.waitForExistence(timeout: 3) { ok.tap() }
-            wait(app.buttons["إغلاق"].firstMatch, "\(t) opened"); shot("6\(i)-sheet"); app.buttons["إغلاق"].firstMatch.tap(); sleep(1)
+    /// Every way to log opens from the + menu.
+    func testAddMenu() {
+        launch("-demo", "-still")
+        wait(has("وجباتك"), "today", 20)
+        for (i, t) in ["باركود", "قلها بصوتك", "صوّر وجبتك", "صوّر ملصق منتج ويقراه Claude", "سريعة", "ماء", "وزن", "تمرين", "صيام"].enumerated() {
+            tab("تسجيل"); if i == 0 { wait(has("وش تبي تسجل"), "add menu"); shot("60-add") }
+            tap(t); sleep(1); if i == 0 { allow() }
+            wait(app.buttons["إغلاق"].firstMatch, "\(t) opened"); shot("6\(i + 1)-sheet"); close()
         }
     }
 
-    /// Voice text goes through the parser, review list and diary without a microphone.
+    /// Typed text goes through the phrase parser, the review list and the diary.
     func testTypedPhrase() {
-        app.launchArguments = ["-demo"]; app.launch()
-        wait(has("السعرات"), "today", 15)
-        tab("تسجيل"); let b = app.buttons["تسجيل صوتي"]; wait(b, "voice"); b.tap()
+        launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
+        tab("تسجيل"); tap("قلها بصوتك")
         let field = app.textViews.firstMatch.waitForExistence(timeout: 3) ? app.textViews.firstMatch : app.textFields.firstMatch
         field.tap(); field.typeText("بيضتين و100 جرام رز")
-        app.buttons["عرض الأصناف"].tap()
-        wait(app.buttons["تسجيل 2 أصناف"], "two foods parsed"); shot("70-review")
+        tap("عرض الأصناف"); wait(app.buttons["تسجيل 2 أصناف"], "two foods parsed"); shot("70-review")
         app.buttons["تسجيل 2 أصناف"].tap()
         XCTAssertFalse(app.buttons["تسجيل 2 أصناف"].waitForExistence(timeout: 2))
     }
 
-    func testMoreMenu() {
-        app.launchArguments = ["-demo"]; app.launch()
-        let more = app.buttons["المزيد"]; wait(more, "more", 15); more.tap(); wait(has("الملف الشخصي"), "menu"); shot("80-more")
-        for (i, t) in ["الأهداف", "وجباتي ووصفاتي وأغذيتي", "التقرير الأسبوعي", "التذكيرات", "الإعدادات", "التصدير والنسخ الاحتياطي"].enumerated() {
-            let b = app.buttons[t]; wait(b, t); b.tap(); sleep(1); shot("8\(i + 1)-more"); app.navigationBars.buttons.firstMatch.tap(); sleep(1)
+    func testMoreAndSync() {
+        launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
+        app.buttons["متصل بالإنترنت"].firstMatch.tap(); wait(has("كل شي محفوظ"), "sync sheet"); shot("80-sync"); app.swipeDown(velocity: .fast); sleep(1)
+        app.buttons["المزيد"].firstMatch.tap()
+        for (i, t) in ["الأهداف", "التغذية", "مكتبتي", "التقرير الأسبوعي", "التذكيرات", "الإعدادات", "التصدير والنسخ الاحتياطي", "عن التطبيق ومصادر البيانات"].enumerated() {
+            tap(t); sleep(1); shot("8\(i + 1)-more")
+            if t == "الإعدادات" { let b = has("إعدادات متقدمة"); for _ in 0..<4 where !b.isHittable { app.swipeUp() }; b.tap(); sleep(1); wait(has("الربط مع Claude"), "advanced"); shot("89-advanced"); app.navigationBars.buttons.firstMatch.tap(); sleep(1) }
+            app.navigationBars.buttons.firstMatch.tap(); sleep(1)
         }
     }
-    private func tab(_ t: String) { app.tabBars.buttons[t].tap() }
+
+    func testEnglishDark() {
+        launch("-demo", "-still", lang: "en", theme: "2")
+        wait(has("Your meals"), "today", 20); shot("90-en-today"); app.swipeUp(); shot("91-en-today-lower"); app.swipeDown(velocity: .fast)
+        tab("Plan"); wait(has("All types"), "plan"); shot("92-en-plan")
+        tab("Progress"); wait(has("Current"), "progress"); shot("93-en-progress")
+        tab("Coach"); wait(has("What should I eat now"), "coach"); shot("94-en-coach")
+        tab("Log"); wait(has("What do you want to log"), "add"); shot("95-en-add"); tap("Search"); let f = app.textFields["Search foods"]; wait(f, "search"); f.tap(); f.typeText("chicken"); sleep(1); shot("96-en-search")
+    }
+    private func tab(_ t: String) { let b = app.buttons.matching(NSPredicate(format: "label == %@", t)); wait(b.firstMatch, "tab \(t)"); b.element(boundBy: b.count - 1).tap(); sleep(1) }
 }

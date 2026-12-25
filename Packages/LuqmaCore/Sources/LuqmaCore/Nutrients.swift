@@ -8,32 +8,32 @@ public enum Nutrient: String, CaseIterable, Codable, Sendable, Identifiable {
 
     public var name: String {
         switch self {
-        case .calories: "السعرات"
-        case .carbs: "الكربوهيدرات"
-        case .fat: "الدهون"
-        case .protein: "البروتين"
-        case .fiber: "الألياف"
-        case .sugar: "السكر"
-        case .saturatedFat: "دهون مشبعة"
-        case .polyFat: "دهون متعددة غير مشبعة"
-        case .monoFat: "دهون أحادية غير مشبعة"
-        case .transFat: "دهون متحولة"
-        case .cholesterol: "الكوليسترول"
-        case .sodium: "الصوديوم"
-        case .potassium: "البوتاسيوم"
-        case .vitaminA: "فيتامين أ"
-        case .vitaminC: "فيتامين ج"
-        case .calcium: "الكالسيوم"
-        case .iron: "الحديد"
+        case .calories: L("السعرات")
+        case .carbs: L("الكربوهيدرات")
+        case .fat: L("الدهون")
+        case .protein: L("البروتين")
+        case .fiber: L("الألياف")
+        case .sugar: L("السكر")
+        case .saturatedFat: L("دهون مشبعة")
+        case .polyFat: L("دهون متعددة غير مشبعة")
+        case .monoFat: L("دهون أحادية غير مشبعة")
+        case .transFat: L("دهون متحولة")
+        case .cholesterol: L("الكوليسترول")
+        case .sodium: L("الصوديوم")
+        case .potassium: L("البوتاسيوم")
+        case .vitaminA: L("فيتامين أ")
+        case .vitaminC: L("فيتامين ج")
+        case .calcium: L("الكالسيوم")
+        case .iron: L("الحديد")
         }
     }
 
     public var unit: String {
         switch self {
-        case .calories: "سعرة"
-        case .carbs, .fat, .protein, .fiber, .sugar, .saturatedFat, .polyFat, .monoFat, .transFat: "غ"
-        case .vitaminA: "مكغ"
-        default: "ملغ"
+        case .calories: L("سعرة")
+        case .carbs, .fat, .protein, .fiber, .sugar, .saturatedFat, .polyFat, .monoFat, .transFat: L("غ")
+        case .vitaminA: L("مكغ")
+        default: L("ملغ")
         }
     }
 

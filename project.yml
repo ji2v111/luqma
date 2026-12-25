@@ -15,7 +15,7 @@ targets:
   Luqma:
     type: application
     platform: iOS
-    sources: [App/Sources, App/Resources, App/Assets.xcassets, App/ar.lproj/InfoPlist.strings]
+    sources: [App/Sources, App/Resources, App/Assets.xcassets, App/ar.lproj/InfoPlist.strings, App/en.lproj/InfoPlist.strings]
     dependencies: [{ package: LuqmaCore }]
     settings:
       base:
@@ -27,8 +27,9 @@ targets:
         CFBundleDisplayName: لقمة
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleLocalizations: [ar]
-        UILaunchScreen: {}
+        CFBundleLocalizations: [ar, en]
+        UIAppFonts: [LuqmaAlexandria-Regular.ttf, LuqmaAlexandria-Medium.ttf, LuqmaAlexandria-SemiBold.ttf, LuqmaAlexandria-Bold.ttf]
+        UILaunchScreen: { UIColorName: LaunchBackground }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: نستخدم الكاميرا لقراءة باركود المنتجات وتصوير وجبتك.

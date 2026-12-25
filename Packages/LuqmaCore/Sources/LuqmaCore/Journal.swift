@@ -192,7 +192,7 @@ public final class Journal {
             return safe.contains(where: { ",\"\n\r".contains($0) }) ? "\"" + safe.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : safe
         }
         func file(_ rows: [[String]]) -> String { "\u{FEFF}" + rows.map { $0.map(cell).joined(separator: ",") }.joined(separator: "\r\n") + "\r\n" }
-        var food: [[String]] = [["التاريخ", "الوجبة", "الصنف", "الكمية"]]
+        var food: [[String]] = [[L("التاريخ"), L("الوجبة"), L("الصنف"), L("الكمية")]]
         food[0] += Nutrient.allCases.map { "\($0.name) (\($0.unit))" }
         for e in try store.between(DiaryEntry.self, a, b) {
             let meal = settings.mealNames.indices.contains(e.meal) ? settings.mealNames[e.meal] : "\(e.meal + 1)"
@@ -200,11 +200,11 @@ public final class Journal {
             for n in Nutrient.allCases { row.append(e.nutrients.reported(n).map { Fmt.num($0, 2) } ?? "") }
             food.append(row)
         }
-        var ex: [[String]] = [["التاريخ", "التمرين", "النوع", "الدقائق", "السعرات", "المجموعات", "التكرارات", "الوزن كغ"]]
+        var ex: [[String]] = [[L("التاريخ"), L("التمرين"), L("النوع"), L("الدقائق"), L("السعرات"), L("المجموعات"), L("التكرارات"), L("الوزن كغ")]]
         for e in try store.between(ExerciseEntry.self, a, b) {
-            ex.append([e.date, e.name, e.isCardio ? "كارديو" : "مقاومة", Fmt.num(e.minutes), Fmt.num(e.calories), String(e.sets), String(e.reps), Fmt.num(e.weightKg)])
+            ex.append([e.date, e.name, e.isCardio ? L("كارديو") : L("مقاومة"), Fmt.num(e.minutes), Fmt.num(e.calories), String(e.sets), String(e.reps), Fmt.num(e.weightKg)])
         }
-        var me: [[String]] = [["التاريخ", "القياس", "القيمة", "الوحدة"]]
+        var me: [[String]] = [[L("التاريخ"), L("القياس"), L("القيمة"), L("الوحدة")]]
         for m in try store.between(BodyMeasure.self, a, b) { me.append([m.date, m.type.name, Fmt.num(m.value, 2), m.type.unit]) }
         return [("food.csv", file(food)), ("exercise.csv", file(ex)), ("measurements.csv", file(me))]
     }

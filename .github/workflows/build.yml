@@ -1,16 +1,27 @@
 name: build
 on:
-  push: { branches: [main] }
+  push: { branches: [main], paths-ignore: ["**.md", "design/**", "docs/**"] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: build, cancel-in-progress: true }
 jobs:
-  ios:
-    runs-on: macos-latest
-    timeout-minutes: 60
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone | head -20
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Every text has English
+        run: python3 tools/strings.py
+      - name: Server tests
+        run: cd server && npm ci && npm test
+
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
       - name: Core tests
         run: swift test --package-path Packages/LuqmaCore
       - run: brew install xcodegen && xcodegen generate
@@ -18,24 +29,53 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project Luqma.xcodeproj -scheme Luqma -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build 2>&1 | tee build.log | grep -E "error:|warning: .*App/Sources|BUILD" 
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} build 2>&1 | tee build.log | grep -E "error:|warning: .*App/Sources|BUILD"
           mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Luqma.app Payload/
           zip -qry Luqma.ipa Payload && ls -l Luqma.ipa
           plutil -p Payload/Luqma.app/Info.plist
       - uses: actions/upload-artifact@v4
         with: { name: Luqma-ipa, path: Luqma.ipa }
+
+  screens:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
       - name: UI tests
         run: |
           set -o pipefail
           ID=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$ID" || true
           xcodebuild -project Luqma.xcodeproj -scheme Luqma -destination "id=$ID" -derivedDataPath build -resultBundlePath result.xcresult \
             test 2>&1 | tee test.log | grep -E "error:|Test Case|TEST"
-      - name: Export screenshots
+      # Pictures and errors go to a branch of their own, replaced on every run.
+      - name: Publish screenshots
         if: always()
-        run: xcrun xcresulttool export attachments --path result.xcresult --output-path shots || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: checks, path: "shots\n*.log" }
+        run: |
+          mkdir -p out && grep -E "error:|failed|passed|TEST" test.log | sort -u | head -300 > out/log.txt || true
+          if xcrun xcresulttool export attachments --path result.xcresult --output-path shots; then
+            python3 - <<'PY'
+          import json, os, re, subprocess
+          for t in json.load(open('shots/manifest.json')):
+              for a in t['attachments']:
+                  n = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
+                  if n.endswith('.png'): subprocess.run(['sips', '-Z', '1400', '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', 'shots/' + a['exportedFileName'], '--out', 'out/' + n[:-4] + '.jpg'], stdout=subprocess.DEVNULL)
+          PY
+          fi
+          cd out && git init -q && git checkout -qb ci-screenshots && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screens of run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots
+
+  release:
+    needs: [checks, ipa, screens]
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", V: "1.0.${{ github.run_number }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Luqma-ipa }
       - name: Release
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "v1.0.${{ github.run_number }}" Luqma.ipa --title "لقمة 1.0.${{ github.run_number }}" --notes "ملف التثبيت Luqma.ipa. طريقة التثبيت من ويندوز في docs/INSTALL-WINDOWS.md"
+        run: |
+          python3 tools/altstore.py "$V" "${{ github.repository }}" > apps.json
+          gh release create "v$V" Luqma.ipa apps.json --title "لقمة $V" --notes "ملف التثبيت Luqma.ipa. طريقة التثبيت من ويندوز في docs/INSTALL-WINDOWS.md"

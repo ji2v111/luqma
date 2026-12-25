@@ -3,18 +3,18 @@ import Security
 import UserNotifications
 import LuqmaCore
 
-/// The user's own Claude key. Never leaves the device except to api.anthropic.com.
+/// "key" is the user's own Claude key and only ever goes to api.anthropic.com. "sync" is the link to their server.
 enum Keychain {
-    private static var base: [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "luqma.claude", kSecAttrAccount: "key"] }
-    static func get() -> String? {
+    private static func base(_ a: String) -> [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "luqma.claude", kSecAttrAccount: a] }
+    static func get(_ account: String = "key") -> String? {
         var out: AnyObject?
-        guard SecItemCopyMatching(base.merging([kSecReturnData: true]) { $1 } as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        guard SecItemCopyMatching(base(account).merging([kSecReturnData: true]) { $1 } as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
         return String(data: d, encoding: .utf8)
     }
-    @discardableResult static func set(_ v: String?) -> Bool {
-        SecItemDelete(base as CFDictionary)
+    @discardableResult static func set(_ v: String?, _ account: String = "key") -> Bool {
+        SecItemDelete(base(account) as CFDictionary)
         guard let v, !v.isEmpty else { return true }
-        return SecItemAdd(base.merging([kSecValueData: Data(v.utf8), kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]) { $1 } as CFDictionary, nil) == errSecSuccess
+        return SecItemAdd(base(account).merging([kSecValueData: Data(v.utf8), kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]) { $1 } as CFDictionary, nil) == errSecSuccess
     }
 }
 
@@ -49,7 +49,7 @@ enum Reminders {
             c.removePendingNotificationRequests(withIdentifiers: old.map(\.identifier).filter { $0.hasPrefix("r:") })
             for r in list where r.enabled {
                 let n = UNMutableNotificationContent()
-                n.title = "لقمة"; n.body = r.title; n.sound = .default
+                n.title = L("لقمة"); n.body = tr(r.title); n.sound = .default
                 c.add(UNNotificationRequest(identifier: "r:" + r.id, content: n,
                                             trigger: UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: r.hour, minute: r.minute, weekday: r.weekday), repeats: true)))
             }
@@ -60,7 +60,7 @@ enum Reminders {
         c.removePendingNotificationRequests(withIdentifiers: ["fast"])
         guard let d, d.timeIntervalSinceNow > 1 else { return }
         let n = UNMutableNotificationContent()
-        n.title = "كملت صيامك"; n.body = "وصلت لهدف ساعات الصيام."; n.sound = .default
+        n.title = L("كملت صيامك"); n.body = L("وصلت لهدف ساعات الصيام."); n.sound = .default
         c.add(UNNotificationRequest(identifier: "fast", content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: d.timeIntervalSinceNow, repeats: false)))
     }
 }
