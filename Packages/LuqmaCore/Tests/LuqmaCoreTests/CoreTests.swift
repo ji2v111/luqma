@@ -166,6 +166,12 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(p.line("½ cup oats"), .init(quantity: 0.5, unit: .cup, query: "oats"))
         XCTAssertEqual(p.parse("دجاج ورز").map(\.query), ["دجاج", "رز"])
     }
+    func testEverydayWords() {
+        for (q, want) in [("بيض", "بيض مسلوق"), ("بيضة", "بيض مسلوق"), ("الرز", "رز أبيض مطبوخ"), ("دجاج", "صدر دجاج مشوي"), ("egg", "بيض مسلوق"), ("تفاحة", "تفاح"), ("بصلة", "بصل")] {
+            XCTAssertEqual(db.search(q).first?.name, want, q)
+        }
+        for (w, n) in Staples.names { XCTAssertNotNil(db.named(n), n); XCTAssertEqual(TextNorm.fold(w), w) }
+    }
     func testResolve() throws {
         let p = try XCTUnwrap(ParsedItem(quantity: 100, unit: .gram, query: "رز").resolve(in: db))
         XCTAssertTrue(p.food.name.contains("رز")); XCTAssertEqual(p.nutrients.calories, p.food.nutrients.calories, accuracy: 0.01)

@@ -149,3 +149,18 @@ for (const [name, viewport] of [['small phone', { width: 320, height: 568 }], ['
     await p.end();
   }
 });
+
+test('everyday words find the plain food', async () => {
+  const swift = readFileSync(new URL('../../Packages/LuqmaCore/Sources/LuqmaCore/Staples.swift', import.meta.url), 'utf8').match(/"""\n([\s\S]*?)\n    """/)[1].replace(/^ {4}/gm, '');
+  assert.equal(swift, (await import('../src/staples.js')).TABLE, 'both apps share one list');
+  const p = await open('?demo&still&nosw');
+  await p.waitForFunction(() => window.luqma?.foods?.base);
+  const r = await p.evaluate(async () => {
+    const { parsePhrase, resolveItem } = await import('/src/logic.js'), { STAPLES } = await import('/src/staples.js'), f = window.luqma.foods, out = { missing: [...STAPLES.values()].filter(n => !f.named(n)) };
+    for (const q of ['بيضة', 'الرز', 'egg', 'تفاحة', 'بصلة']) out[q] = (await f.search(q))[0]?.name;
+    out.said = (await Promise.all(parsePhrase('بيضتين وكوب حليب و100 جرام رز', w => f.quick(w, 1).length > 0).map(i => resolveItem(i, f)))).map(x => x.food.name);
+    return out;
+  });
+  assert.deepEqual(r, { missing: [], بيضة: 'بيض مسلوق', الرز: 'رز أبيض مطبوخ', egg: 'بيض مسلوق', تفاحة: 'تفاح', بصلة: 'بصل', said: ['بيض مسلوق', 'حليب كامل الدسم', 'رز أبيض مطبوخ'] });
+  await p.context().close();
+});
