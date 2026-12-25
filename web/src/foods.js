@@ -1,0 +1,32 @@
+// The food database: basic foods and dishes in the page, 126,000 packaged products in a worker.
+import { Table, unpack, row } from './fooddata.js';
+import { normalizeBarcode } from './logic.js';
+
+export class Foods {
+  async open() {
+    this.base = new Table(await unpack('/data/basics.bin'));
+    this.names = new Map();
+    for (const l of this.base.lines) { const c = l.split('\t', 5); if (+c[4] < 2 && !this.names.has(c[1])) this.names.set(c[1], l); }
+    return this;
+  }
+  #ask(op, arg, limit) {
+    if (!this.worker) {
+      this.worker = new Worker('/src/worker.js', { type: 'module' }); this.calls = new Map(); this.n = 0;
+      this.worker.onmessage = ({ data }) => { const c = this.calls.get(data.id); this.calls.delete(data.id); if (data.error) c?.reject(new Error(data.error)); else c?.resolve(data.out); };
+      this.worker.onerror = e => { for (const c of this.calls.values()) c.reject(e); this.calls.clear(); this.worker = null; };
+    }
+    return new Promise((resolve, reject) => { const id = ++this.n; this.calls.set(id, { resolve, reject }); this.worker.postMessage({ id, op, arg, limit }); });
+  }
+  warm() { return this.#ask('warm').then(n => (this.products = n)).catch(() => {}); }
+  /** The basic foods at once; `search` adds the products. */
+  quick(text, limit = 40) { return this.base.search(text, limit); }
+  async search(text, limit = 40) {
+    const more = await this.#ask('search', text, limit).catch(() => []);
+    return [...this.quick(text, limit), ...more].sort((a, b) => b.score - a.score).slice(0, limit).map(h => h.food);
+  }
+  async first(text) { return this.quick(text, 1)[0]?.food ?? (await this.search(text, 1))[0] ?? null; }
+  /** Exact Arabic name of a curated food. */
+  named(name) { const l = this.names.get(name); return l ? row(l) : null; }
+  async barcode(code) { const c = normalizeBarcode(code); return c ? this.#ask('barcode', c).catch(() => null) : null; }
+  get count() { return this.base.lines.length + (this.products ?? 125851); }
+}

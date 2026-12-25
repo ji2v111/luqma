@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Every text has English
-        run: python3 tools/strings.py
+        run: python3 Tools/strings.py
       - name: Server tests
         run: cd server && npm ci && npm test
 
@@ -77,5 +77,5 @@ jobs:
         with: { name: Luqma-ipa }
       - name: Release
         run: |
-          python3 tools/altstore.py "$V" "${{ github.repository }}" > apps.json
+          python3 Tools/altstore.py "$V" "${{ github.repository }}" > apps.json
           gh release create "v$V" Luqma.ipa apps.json --title "لقمة $V" --notes "ملف التثبيت Luqma.ipa. طريقة التثبيت من ويندوز في docs/INSTALL-WINDOWS.md"
