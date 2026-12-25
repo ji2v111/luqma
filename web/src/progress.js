@@ -50,7 +50,7 @@ function Measure({ kind, range }) {
           ${line && html`<path d=${`${line}L${pts.at(-1)[0]} ${H}L${pts[0][0]} ${H}Z`} fill=${`url(#${grad})`} /><path d=${line} fill="none" stroke="#FFC45C" stroke-width="3.5" stroke-linecap="round" />`}
           <circle cx=${x(near)} cy=${y(f(near.value))} r="7" fill="#fff" /><circle cx=${x(near)} cy=${y(f(near.value))} r="4.2" fill="#FFC45C" /></svg><div class="ticks">${ticks.map(d => html`<span>${when(d, { day: 'numeric', month: 'short' })}</span>`)}</div></div>
       ${kind === 'weight' && html`<p>${L('الخط المتقطع هدفك، %@', app.weight(app.profile.goalWeightKg))}</p>`}`}
-    <div class="row two"><button class="white" onClick=${() => Nav.open(MeasureEntry, { kind })}><${Icon} n="plus" s=${18} />${L('سجّل قياس')}</button>${all.length > 0 && html`<button class="veil" onClick=${() => Nav.open(MeasureList, { kind }, 'page')}>${L('كل السجلات')}</button>`}</div></section>`;
+    <div class="row pair"><button class="white" onClick=${() => Nav.open(MeasureEntry, { kind })}><${Icon} n="plus" s=${18} />${L('سجّل قياس')}</button>${all.length > 0 && html`<button class="veil" onClick=${() => Nav.open(MeasureList, { kind }, 'page')}>${L('كل السجلات')}</button>`}</div></section>`;
 }
 
 function WeekCards({ offset, move }) {

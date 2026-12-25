@@ -1,0 +1,152 @@
+import { html, useState, useEffect, useRef, Icon, Round, Rise, Form, Section, Line, Go, Act, Toggle, Field, NumberField, Select, Segments, Stepper, When, Swipe, Page, Spin, ask, tell, cx, when, clock, dayTitle, forward, hm } from './ui.js';
+import { L, tr, Lang, Fmt, Day, ACTIVITY, NUTRIENTS, Goal, Journal, toRef, fromRef, newID } from './core.js';
+import { app, Nav, Cloud, Prefs, Photos, refresh } from './state.js';
+import { rates, rateName } from './onboarding.js';
+import { NutritionView, DigestView } from './progress.js';
+import { FastingView, GLP1View } from './habits.js';
+import { StepsView, unitOf } from './today.js';
+import { MealEditor, RecipeEditor, RecipeImport, CreateFood } from './food.js';
+
+export function MoreView({ nav }) {
+  const tile = (icon, t, i, view, props) => html`<${Rise} i=${i}><button class="card tile big" onClick=${() => nav.page(view, props)}><${Round} n=${icon} s=${46} /><b>${t}</b></button><//>`, row = (icon, a, on) => html`<${Go} icon=${icon} a=${a} on=${on} />`;
+  return html`<${Page} t=${L('المزيد')} nav=${nav}><div class="stack pad"><${Rise}><button class="me" onClick=${() => nav.page(ProfileView)}><i>${[...app.profile.name][0]}</i><span class="grow"><b class="one">${app.profile.name}</b><small>${L('الهدف %@', app.weight(app.profile.goalWeightKg))}</small></span><${Icon} n=${forward()} s=${18} /></button><//>
+    <div class="grid2">${tile('target', L('الأهداف'), 1, GoalsView)}${tile('chart-pie-slice', L('التغذية'), 2, NutritionView)}${tile('book-open', L('مكتبتي'), 3, LibraryView)}${tile('chart-line-up', L('التقرير الأسبوعي'), 4, DigestView, { days: Day.last(7) })}</div>
+    <div class="box">${row('timer', L('الصيام المتقطع'), () => Nav.open(FastingView, {}, 'full'))}${row('syringe', L('متابعة GLP-1'), () => nav.sheet(GLP1View))}${row('sneaker-move', L('الخطوات'), () => nav.page(StepsView))}${row('bell', L('التذكيرات'), () => nav.page(RemindersView))}</div>
+    <div class="box">${row('gear', L('الإعدادات'), () => nav.page(SettingsView))}${row('export', L('التصدير والنسخ الاحتياطي'), () => nav.page(DataView))}${row('info', L('عن التطبيق ومصادر البيانات'), () => nav.page(AboutView))}</div></div><//>`;
+}
+
+export function ProfileView({ nav }) {
+  const [p, set] = useState(app.profile), put = c => { const n = { ...p, ...c }; set(n); if (n.name.trim() && n.heightCm >= 100 && n.heightCm <= 250) app.change(null, j => j.setProfile({ ...j.profile, name: n.name.trim(), sex: n.sex, birth: n.birth, heightCm: n.heightCm })); };
+  const max = Day.date(Day.key()); max.setFullYear(max.getFullYear() - 18);
+  return html`<${Page} t=${L('الملف الشخصي')} nav=${nav}><${Form}><${Section}><${Field} v=${p.name} on=${name => put({ name })} placeholder=${L('الاسم')} aria-label=${L('الاسم')} maxlength="40" />
+    <${Select} a=${L('الجنس')} v=${p.sex} on=${sex => put({ sex })} items=${[['male', L('ذكر')], ['female', L('أنثى')]]} />
+    <label class="line select"><span class="grow">${L('تاريخ الميلاد')}</span><span class="val pick">${when(fromRef(p.birth), { day: 'numeric', month: 'long', year: 'numeric' })}<${Icon} n="caret-down" s=${13} /></span><input type="date" aria-label=${L('تاريخ الميلاد')} value=${Day.key(fromRef(p.birth))} max=${Day.key(max)} onClick=${e => { try { e.target.showPicker(); } catch { /* opened by the tap */ } }} onChange=${e => e.target.value && Day.date(e.target.value) <= max && put({ birth: toRef(Day.date(e.target.value)) })} /></label>
+    <${NumberField} a=${L('الطول')} v=${p.heightCm} on=${heightCm => put({ heightCm })} unit=${L('سم')} /><//><//><//>`;
+}
+
+export function GoalsView({ nav }) {
+  const p = app.profile, st = app.settings, j = app.journal, now = j.weight(), auto = j.suggestedCalories, [split, setSplit] = useState(st.split), kcal = st.customCalories ?? auto, sum = split.carbs + split.protein + split.fat, min = Goal.minimum(p.sex);
+  /** Changing the plan goes back to the calculated calories. */
+  const edit = c => app.change(null, x => { x.setProfile({ ...x.profile, ...c }); x.recalculate(); });
+  const goalWeight = v => {
+    const g = app.kilograms(v);
+    if (g < 30 || g > 350 || Math.abs(g - p.goalWeightKg) < 0.01) return;
+    if ((g - now) * p.weeklyKg < 0) edit({ goalWeightKg: g, weeklyKg: g < now ? -0.5 : 0.25 });   // the old rate would move away from the new goal
+    else app.change(null, x => x.setProfile({ ...x.profile, goalWeightKg: g }));
+  };
+  const step = (k, t, c) => html`<${Stepper} a=${t} b=${L('%@%، %@غ', split[k], Fmt.int(kcal * split[k] / 100 / c))} v=${split[k]} on=${v => { const n = { ...split, [k]: v }; setSplit(n); if (n.carbs + n.protein + n.fat === 100) app.set({ split: n }); }} />`;
+  const weekly = [...new Set([...rates(now, p.goalWeightKg), p.weeklyKg])].sort((a, b) => a - b);
+  return html`<${Page} t=${L('الأهداف')} nav=${nav}><${Form}>
+    <${Section} t=${L('الوزن')}><${Line} a=${L('البداية')} b=${app.weight(p.startWeightKg)} /><${Line} a=${L('الحالي')} b=${app.weight(now)} /><${NumberField} a=${L('المستهدف')} v=${Math.round(app.weightValue(p.goalWeightKg) * 10) / 10} on=${goalWeight} unit=${app.weightUnit} />
+      <${Select} a=${L('الهدف الأسبوعي')} v=${p.weeklyKg} items=${weekly.map(r => [r, rateName(r)])} on=${weeklyKg => edit({ weeklyKg })} /><${Select} a=${L('مستوى النشاط')} v=${p.activity} items=${Object.entries(ACTIVITY).map(([k, a]) => [k, tr(a[0])])} on=${activity => edit({ activity })} /><//>
+    <${Section} t=${L('السعرات')}><${NumberField} a=${L('السعرات اليومية')} v=${kcal} unit=${L('سعرة')} on=${v => v >= 800 && v <= 10000 && app.set({ customCalories: v === auto ? null : v })} />
+      ${st.customCalories != null && html`<${Act} on=${() => app.change(null, x => x.recalculate())}>${L('ارجع للحساب التلقائي (%@)', Fmt.int(auto))}<//>`}${kcal < min && html`<p class="line bad">${L('أقل من %@ سعرة ما ننصح به بدون إشراف طبي.', Fmt.int(min))}</p>`}<//>
+    <${Section} t=${L('الماكروز')}>${step('carbs', L('كربوهيدرات'), 4)}${step('protein', L('بروتين'), 4)}${step('fat', L('دهون'), 9)}${sum !== 100 && html`<p class="line bad">${L('المجموع %@% ولازم يكون 100%', sum)}</p>`}<//>
+    <${Section} foot=${L('الخطوات تنحسب بعد خصم اللي يغطيه مستوى نشاطك.')}><${Go} a=${L('أهداف مختلفة لكل يوم')} on=${() => nav.page(WeekdayGoals)} /><${Go} a=${L('تقسيم السعرات على الوجبات')} on=${() => nav.page(MealGoals)} /><${Go} a=${L('أهداف العناصر الأخرى')} on=${() => nav.page(NutrientGoals)} />
+      <${Toggle} a=${L('أضف سعرات التمرين للهدف')} v=${st.addExerciseCalories} on=${v => app.set({ addExerciseCalories: v })} /><${Toggle} a=${L('احسب سعرات الخطوات')} v=${st.countStepCalories} on=${v => app.set({ countStepCalories: v })} /><//><//><//>`;
+}
+const DAYS = () => [L('الأحد'), L('الاثنين'), L('الثلاثاء'), L('الأربعاء'), L('الخميس'), L('الجمعة'), L('السبت')];
+function WeekdayGoals({ nav }) {
+  const s = app.settings, put = (d, g) => { const w = { ...s.weekdayGoals }; if (g) w[d] = g; else delete w[d]; app.set({ weekdayGoals: w }); };
+  return html`<${Page} t=${L('أهداف الأيام')} nav=${nav}><${Form}>${DAYS().map((n, i) => { const g = s.weekdayGoals[i + 1]; return html`<${Section}><${Toggle} a=${n} v=${!!g} on=${v => put(i + 1, v && { calories: s.customCalories ?? app.journal.suggestedCalories, split: s.split })} />${g && html`<${NumberField} a=${L('السعرات')} v=${g.calories} unit=${L('سعرة')} on=${v => v >= 800 && v <= 10000 && put(i + 1, { ...g, calories: v })} />`}<//>`; })}<//><//>`;
+}
+const even = n => ({ 4: [25, 35, 30, 10], 3: [30, 40, 30] })[n] ?? Array.from({ length: n }, (_, i) => (i ? Math.floor(100 / n) : 100 - Math.floor(100 / n) * (n - 1)));
+function MealGoals({ nav }) {
+  const s = app.settings, p = s.mealPercents, on = p.length === s.mealNames.length, t = p.reduce((a, b) => a + b, 0);
+  return html`<${Page} t=${L('أهداف الوجبات')} nav=${nav}><${Form}><${Section}><${Toggle} a=${L('هدف لكل وجبة')} v=${on} on=${v => app.set({ mealPercents: v ? even(s.mealNames.length) : [] })} /><//>
+    ${on && html`<${Section} foot=${t === 100 ? L('يطلع هدف كل وجبة في اليوميات.') : L('المجموع %@% ولازم يكون 100% عشان يطلع في اليوميات.', t)}>${p.map((v, i) => html`<${Stepper} a=${app.mealName(i)} b=${`${v}%`} v=${v} on=${x => app.set({ mealPercents: p.map((o, k) => (k === i ? x : o)) })} />`)}<//>`}<//><//>`;
+}
+function NutrientGoals({ nav }) {
+  const g = app.journal.goal(Day.key()).base, own = app.settings.nutrientGoals;
+  return html`<${Page} t=${L('أهداف العناصر')} nav=${nav}><${Form}><${Section}>${Object.keys(NUTRIENTS).filter(k => !['calories', 'carbs', 'protein', 'fat'].includes(k)).map(k => html`<${NumberField} key=${k} a=${tr(NUTRIENTS[k][0])} v=${Math.round((g[k] ?? 0) * 100) / 100} unit=${unitOf(k)} on=${v => Math.abs(v - (g[k] ?? 0)) > 0.01 && app.set({ nutrientGoals: { ...app.settings.nutrientGoals, [k]: v } })} />`)}<//>
+    <${Section}><${Act} disabled=${!Object.keys(own).length} on=${() => app.set({ nutrientGoals: {} })}>${L('ارجع للقيم الأصلية')}<//><//><//><//>`;
+}
+
+function LibraryView({ nav }) {
+  const list = (kind, name, open) => app.store.all(kind).map(r => html`<${Swipe} key=${r.id} on=${() => app.change(null, j => j.store.delete(kind, r.id))}><${Go} a=${name(r)} on=${() => open(r)} /><//>`);
+  return html`<${Page} t=${L('مكتبتي')} nav=${nav}><${Form}><${Section} t=${L('وجباتي')}>${list('meal', m => m.name, meal => nav.page(MealEditor, { meal }))}<${Act} icon="plus" on=${() => nav.page(MealEditor)}>${L('وجبة جديدة')}<//><//>
+    <${Section} t=${L('وصفاتي')}>${list('recipe', r => r.name, recipe => nav.page(RecipeEditor, { recipe }))}<${Act} icon="plus" on=${() => nav.page(RecipeEditor)}>${L('وصفة جديدة')}<//><${Act} icon="link" on=${() => nav.page(RecipeImport)}>${L('استيراد من رابط')}<//><//>
+    <${Section} t=${L('أغذيتي')}>${list('food', f => f.food.name, f => nav.page(CreateFood, { editing: f.food }))}<${Act} icon="plus" on=${() => nav.page(CreateFood)}>${L('صنف جديد')}<//><//><//><//>`;
+}
+
+// ── Reminders ── a web page cannot wake itself while closed, so the device's calendar does it
+const ics = r => {
+  const p = n => String(n).padStart(2, '0'), d = new Date(); if (r.weekday) d.setDate(d.getDate() + (r.weekday - 1 - d.getDay() + 7) % 7);
+  const day = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`, esc = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), at = m => `${day}T${p(Math.floor(m / 60) % 24)}${p(m % 60)}00`, m = r.hour * 60 + r.minute;
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Luqma//AR', 'BEGIN:VEVENT', `UID:${r.id}@luqma`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${at(m)}`, 'DURATION:PT5M', `RRULE:FREQ=${r.weekday ? 'WEEKLY' : 'DAILY'}`, `SUMMARY:${esc(L('لقمة') + ': ' + tr(r.title))}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(tr(r.title))}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+};
+async function save(name, text, type) {
+  const f = new File([text], name, { type });
+  // The share sheet is the reliable way to keep a file from an installed web app on iPhone.
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch { /* closed */ } return; }
+  const u = URL.createObjectURL(f), a = Object.assign(document.createElement('a'), { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+}
+function RemindersView({ nav }) {
+  const [title, setT] = useState(L('سجّل وجبتك')), [time, setTime] = useState(hm()), [day, setDay] = useState(0), list = app.settings.reminders, put = f => app.set({ reminders: f(app.settings.reminders) });
+  const calendar = r => save('luqma-reminder.ics', ics(r), 'text/calendar');
+  const add = () => { const [hour, minute] = time.split(':').map(Number), r = { id: newID(), title: title.trim(), hour, minute, enabled: true, ...(day && { weekday: day }) }; put(x => [...x, r]); calendar(r); };
+  return html`<${Page} t=${L('التذكيرات')} nav=${nav}><${Form}><${Section} t=${L('تذكير جديد')} foot=${L('الموقع ما يقدر ينبهك وهو مقفل، فنضيف التذكير لتقويم جوالك وهو ينبهك حتى بدون نت. للحذف احذفه من التقويم بعد.')}><${Field} v=${title} on=${setT} placeholder=${L('النص')} aria-label=${L('النص')} /><${When} a=${L('الوقت')} type="time" v=${time} on=${setTime} />
+      <${Select} a=${L('التكرار')} v=${day} on=${setDay} items=${[[0, L('كل يوم')], ...DAYS().map((d, i) => [i + 1, L('كل %@', d)])]} /><${Act} icon="calendar-blank" disabled=${!title.trim()} on=${add}>${L('أضفه للتقويم')}<//><//>
+    ${list.length > 0 && html`<${Section}>${list.map(r => html`<${Swipe} key=${r.id} on=${() => put(x => x.filter(o => o.id !== r.id))}><${Go} a=${tr(r.title)} sub=${`${clock(new Date(2020, 0, 1, r.hour, r.minute))}${L('، ')}${r.weekday ? L('كل %@', DAYS()[r.weekday - 1]) : L('كل يوم')}`} b=${html`<${Icon} n="calendar-blank" s=${19} />`} on=${() => calendar(r)} /><//>`)}<//>`}<//><//>`;
+}
+
+function SettingsView({ nav }) {
+  const st = app.settings, [names, setN] = useState(st.mealNames.map(tr)), ref = useRef(names); ref.current = names;
+  const keep = (n = ref.current) => {   // names left as shown keep their stored form, so the default ones still follow the language
+    const old = app.settings.mealNames, next = n.map((t, i) => (old[i] != null && t === tr(old[i]) ? old[i] : t.trim() || L('وجبة %@', i + 1)));
+    if (JSON.stringify(next) !== JSON.stringify(old)) app.set({ mealNames: next, ...(app.settings.mealPercents.length !== next.length && { mealPercents: [] }) });
+  };
+  const resize = n => { setN(n); keep(n); };
+  useEffect(() => () => keep(), []);
+  useEffect(() => setN(app.settings.mealNames.map(tr)), [Lang.en]);
+  const toggle = (k, t) => html`<${Toggle} a=${t} v=${st[k]} on=${v => app.set({ [k]: v })} />`, ml = (k, t, a, b) => html`<${NumberField} a=${t} v=${st[k]} unit=${L('مل')} on=${v => v >= a && v <= b && app.set({ [k]: v })} />`;
+  return html`<${Page} t=${L('الإعدادات')} nav=${nav}><${Form}>
+    <${Section} t=${L('المظهر واللغة')}><div class="line"><${Segments} label=${L('اللغة')} items=${[['ar', 'العربية'], ['en', 'English']]} pick=${Lang.en ? 'en' : 'ar'} on=${l => { keep(); app.setLang(l); }} /></div><div class="line"><${Segments} label=${L('المظهر')} items=${[[0, L('تلقائي')], [1, L('فاتح')], [2, L('داكن')]]} pick=${app.theme} on=${t => app.setTheme(t)} /></div><//>
+    <${Section} t=${L('أسماء الوجبات')} foot=${L('من 4 إلى 6 وجبات.')}>${names.map((n, i) => html`<${Field} key=${i} v=${n} on=${v => setN(names.map((o, k) => (k === i ? v : o)))} onBlur=${() => keep()} placeholder=${L('وجبة %@', i + 1)} aria-label=${L('وجبة %@', i + 1)} maxlength="30" />`)}
+      ${names.length < 6 && html`<${Act} icon="plus" on=${() => resize([...names, L('وجبة %@', names.length + 1)])}>${L('إضافة وجبة')}<//>`}${names.length > 4 && html`<${Act} bad on=${() => resize(names.slice(0, -1))}>${L('حذف آخر وجبة')}<//>`}<//>
+    <${Section} t=${L('اليوميات')}>${toggle('showTimestamps', L('إظهار وقت التسجيل'))}${toggle('netCarbs', L('صافي الكارب بدل الكارب'))}${toggle('showFasting', L('إظهار الصيام في اليوم'))}${toggle('showGLP1', L('إظهار GLP-1 في اليوم'))}<//>
+    <${Section} t=${L('الماء')}>${ml('waterGoalMl', L('الهدف اليومي'), 250, 10000)}${ml('cupMl', L('حجم الكوب'), 50, 2000)}<//>
+    <${Section} t=${L('الوحدات')}>${toggle('usePounds', L('الوزن بالرطل'))}${toggle('useKilojoules', L('الطاقة بالكيلوجول'))}<//>
+    <${Section}><${Go} icon="link" a=${L('إعدادات متقدمة')} sub=${L('ربط Claude والسيرفر ومفتاح API')} on=${() => nav.page(AdvancedView)} /><//><//><//>`;
+}
+
+/** The connector and the API key: everything that leaves the device starts here. */
+export function AdvancedView({ nav }) {
+  const c = Cloud, [other, setO] = useState(''), [busy, setB] = useState(null), [key, setK] = useState(''), has = !!Prefs.get('claudeKey');
+  const link = async text => { setB(text ? 2 : 1); if (await c.connect(text)) { app.show(L('انربط السيرفر')); setO(''); } setB(null); };
+  const copy = async () => { try { await navigator.clipboard.writeText(c.connector); app.show(L('انتسخ رابط الكونيكتور')); } catch { ask({ title: L('رابط الكونيكتور'), input: c.connector, cancel: null }); } };
+  const leave = async () => { if (await ask({ title: L('نفصل السيرفر ونمسح بياناتك منه؟ يومياتك تبقى في جوالك.'), ok: L('افصل وامسح'), bad: true }) && !await c.disconnect()) tell(L('انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.')); };
+  const facts = html`<${Section} t=${L('وش يطلع من الجوال')}>${[['clock', L('آخر 7 أيام فقط من الأكل والتمارين والماء والصيام والوزن')], ['image', L('الصور تنحذف أول ما يقراها Claude أو بعد 24 ساعة')], ['trash', L('السيرفر يمسح كل شي إذا ما استخدمته أسبوع')], ['user', L('صور التقدم وإبر GLP-1 ما تطلع من جوالك أبدًا')]].map(([i, t]) => html`<${Line} icon=${i} a=${t} />`)}<//>`;
+  return html`<${Page} t=${L('إعدادات متقدمة')} nav=${nav}><${Form}>
+    ${c.link && !c.trying ? html`<${Section} t=${L('الربط مع Claude')} foot=${L('في Claude أضف كونيكتور مخصص والصق الرابط. الرابط سري: أي شخص معه يقدر يقرأ يومياتك. للجهاز الثاني الصق نفس الرابط هنا.')}><div class="line"><${Round} n="check" s=${46} bg="var(--brand)" fg="var(--on)" /><span class="grow"><b>${L('السيرفر مربوط')}</b><small dir="ltr">${new URL(c.link.base).host}</small></span></div>
+        <${Act} icon="copy" on=${copy}>${L('انسخ رابط الكونيكتور')}<//><${Act} icon="sparkle" href="https://claude.ai/settings/connectors">${L('افتح كونيكترات Claude')}<//><${Act} icon="arrows-clockwise" disabled=${c.syncing || !c.online} on=${() => c.sync()}>${c.syncing ? L('نزامن الآن') : L('زامن الآن')}<//>${c.error && html`<p class="line bad">${c.error}</p>`}<${Act} bad on=${leave}>${L('فصل السيرفر')}<//><//>${facts}`
+      : html`<${Section} t=${L('الربط مع Claude')} foot=${L('بعد الربط يقدر Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات. بدون الربط كل شي يبقى في جهازك.')}><${Act} icon="link" disabled=${busy || !c.online} on=${() => link('')}>${busy === 1 ? html`<${Spin} />${L('نتأكد من السيرفر')}` : L('أنشئ رابط الكونيكتور')}<//>${!c.online && html`<p class="line mute">${L('الربط يحتاج نت.')}</p>`}${c.error && html`<p class="line bad">${c.error}</p>`}<//>
+        <${Section} t=${L('عندك رابط من جهاز ثاني؟')} foot=${L('نفس الرابط على الجهازين يعني نفس اليوميات. جديد جهازك الثاني يوصل من آخر 7 أيام.')}><${Field} ltr v=${other} on=${setO} type="url" autocomplete="off" placeholder=${`${location.origin}/mcp/…`} aria-label=${L('عندك رابط من جهاز ثاني؟')} /><${Act} disabled=${busy || !other.trim() || !c.online} on=${() => link(other)}>${busy === 2 ? html`<${Spin} />` : L('اربط')}<//><//>${facts}`}
+    <${Section} t=${L('مفتاح API (اختياري)')} foot=${L('بديل فوري للكونيكتور: يشغّل تقدير الوجبة من الصورة وسؤال المدرب داخل التطبيق. الاستخدام مدفوع على حسابك في Anthropic، ولا يُرسل شي إلا لما تطلب أنت.') + ' ' + L('المفتاح ينحفظ في هالمتصفح فقط، فلا تحفظه على جهاز مشترك.')}>
+      ${has ? html`<${Line} a=${L('مفتاح Claude')} b=${L('محفوظ')} /><${Act} bad on=${() => { Prefs.set('claudeKey', null); refresh(); }}>${L('حذف المفتاح')}<//>` : html`<${Field} ltr v=${key} on=${setK} type="password" autocomplete="off" placeholder=${L('مفتاح Claude API')} aria-label=${L('مفتاح Claude API')} /><${Act} disabled=${!key.trim()} on=${() => { Prefs.set('claudeKey', key.trim()); setK(''); refresh(); }}>${L('حفظ المفتاح')}<//>`}<//><//><//>`;
+}
+
+function DataView({ nav }) {
+  const [a, setA] = useState(Day.add(Day.key(), -30)), [b, setB] = useState(Day.key());
+  const restore = async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f || !await ask({ title: L('الاستعادة تستبدل كل بياناتك الحالية'), ok: L('استبدال'), bad: true })) return;
+    try { const t = await f.text(); app.store.restore(t); Cloud.changed(); app.show(L('رجعت بياناتك')); refresh(); } catch (x) { tell(x.message); }
+  };
+  const erase = async () => {
+    if (!await ask({ title: L('ينحذف كل شي نهائيًا'), ok: L('حذف الكل'), bad: true })) return;
+    let left = false;
+    if (Cloud.link) left = !await Cloud.disconnect();
+    Cloud.jobs = []; Cloud.keepJobs(); await Photos.clear().catch(() => {}); for (const k of ['claudeKey', 'groceries', 'tab']) Prefs.set(k, null);
+    app.store.eraseAll(); app.store.setMeta('cursor', null); app.store.setMeta('lastSync', null); nav.home(); refresh();
+    if (left) tell(L('انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.'));
+  };
+  return html`<${Page} t=${L('بياناتك')} nav=${nav}><${Form}><${Section} t=${L('تصدير CSV')}><${When} a=${L('من')} v=${a} on=${setA} max=${b} /><${When} a=${L('إلى')} v=${b} on=${setB} min=${a} />${[L('ملف الأكل'), L('ملف التمارين'), L('ملف القياسات')].map((t, i) => html`<${Act} icon="export" on=${() => save(...app.journal.csv(a, b)[i], 'text/csv')}>${t}<//>`)}<//>
+    <${Section} t=${L('نسخة احتياطية')} foot=${L('النسخة فيها كل بياناتك ما عدا صور التقدم ومفتاح Claude. المتصفح قد يمسح بيانات المواقع اللي ما تفتحها فترة طويلة، فثبّت التطبيق على الشاشة الرئيسية واحفظ نسخة كل فترة. نفس الملف يفتح في تطبيق الآيفون.')}><${Act} icon="export" on=${() => save(`luqma-${Day.key()}.json`, app.store.backup(), 'application/json')}>${L('حفظ النسخة')}<//><label class="line act"><${Icon} n="arrows-clockwise" s=${19} />${L('استعادة من نسخة')}<input type="file" accept=".json,application/json" onChange=${restore} /></label><//>
+    <${Section}><${Act} bad icon="trash" on=${erase}>${L('حذف كل البيانات')}<//><//><//><//>`;
+}
+
+function AboutView({ nav }) {
+  return html`<${Page} t=${L('عن التطبيق')} nav=${nav}><${Form}><${Section} t=${L('مصادر الأغذية')}><${Line} a=${L('%@ صنف محفوظ في الجوال.', Fmt.big(app.foods.count))} /><${Act} href="https://fdc.nal.usda.gov">${L('USDA FoodData Central (ملكية عامة)')}<//><${Act} href="https://openfoodfacts.org">${L('Open Food Facts (رخصة ODbL)')}<//><${Line} a=${L('الأطباق المعلّمة «تقديري» محسوبة من وصفات منزلية شائعة، والرقم الفعلي يختلف حسب الطبخ.')} /><//>
+    <${Section}><${Line} a=${L('لقمة تطبيق شخصي مستقل، وما له علاقة بشركة MyFitnessPal. الأرقام للمتابعة العامة وليست نصيحة طبية.')} /><${Act} href="/licenses.txt">${L('رخص المكتبات المفتوحة')}<//><${Act} href="https://github.com/ji2v111/luqma">GitHub<//><//><//><//>`;
+}

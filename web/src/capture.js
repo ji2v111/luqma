@@ -139,7 +139,7 @@ export function PhotoView({ nav, kind, meal: m, barcode = '' }) {
   const picker = (camera, icon, t, cls) => html`<label class=${'btn ' + cls}><${Icon} n=${icon} s=${20} /><span>${t}</span><input type="file" accept="image/*" capture=${camera ? 'environment' : undefined} onChange=${take} /></label>`;
   return html`<${Page} t=${title} nav=${nav} foot=${shot && (linked || (key && !product)) && html`${linked && html`<${Btn} icon="sparkle" disabled=${busy} onClick=${send}>${L('أرسلها إلى Claude')}<//>`}${key && !product && html`<${Btn} cls=${linked ? 'soft' : 'primary'} disabled=${busy} onClick=${scan}>${L('حلّلها الآن بمفتاحي')}<//>`}`}><div class="stack pad">
     <div class=${cx('shot', product && 'product')}>${shot ? html`<img src=${shot.url} alt="" />` : html`<${Icon} n=${product ? 'barcode' : 'fork-knife'} s=${54} /><p>${product ? L('صوّر الباركود أو جدول القيم الغذائية') : L('صوّر الصحن من فوق وخله كامل في الصورة')}</p>`}${busy && html`<div class="wait"><${Spin} s=${36} /></div>`}</div>
-    <div class="row two">${picker(true, 'camera', shot ? L('صورة ثانية') : L('التقط صورة'), shot ? 'soft' : 'primary')}${picker(false, 'image', L('من الصور'), 'soft')}</div>
+    <div class="row pair">${picker(true, 'camera', shot ? L('صورة ثانية') : L('التقط صورة'), shot ? 'soft' : 'primary')}${picker(false, 'image', L('من الصور'), 'soft')}</div>
     <${MealChips} v=${meal} on=${setMeal} />
     ${(linked || key) && html`<input class="pillinput" dir="auto" maxlength="300" placeholder=${product ? L('كم أكلت؟ مثل: نص علبة (اختياري)') : L('ملاحظة تساعد التقدير (اختياري)')} aria-label=${L('ملاحظة تساعد التقدير (اختياري)')} value=${note} onInput=${e => setNote(e.target.value)} />`}
     ${err && html`<${Notice} text=${err} />`}

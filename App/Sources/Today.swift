@@ -38,8 +38,8 @@ struct TodayView: View {
             .navigationDestination(for: Page.self) { p in
                 Group { switch p { case .diary(let i): DiaryView(focus: i); case .nutrition: NutritionView() } }.covers()
             }
-            .sheet(isPresented: $showMore) { MoreView() }
-            .sheet(item: $finished) { f in FinishView(weight: f.weight) }
+            .popup(isPresented: $showMore) { MoreView() }
+            .popup(item: $finished) { f in FinishView(weight: f.weight) }
         }
     }
 
@@ -71,7 +71,7 @@ struct TodayView: View {
                 caption: over ? L("\(model.energyUnit) زيادة") : L("\(model.energyUnit) باقية"))
             HStack(spacing: 26) {
                 figure(L("الهدف"), model.energy(s.goal.base.calories)); figure(L("الأكل"), model.energy(s.food.calories))
-                figure(L("التمرين"), (model.settings.addExerciseCalories ? "+" : "") + model.energy(s.exerciseCalories))
+                figure(L("التمرين"), (model.settings.addExerciseCalories ? "\u{200E}+" : "") + model.energy(s.exerciseCalories))
             }
         }
         .frame(maxWidth: .infinity)
@@ -212,7 +212,7 @@ struct WeekStrip: View {
         .onAppear { page = offset(model.day) }
         .onChange(of: model.day) { _, d in animate { page = offset(d) } }
         .sensoryFeedback(.selection, trigger: model.day)
-        .sheet(isPresented: $picking) { DayPicker(title: L("اختر يوم"), day: Day.date(model.day)) { model.day = Day.key($0) } }
+        .popup(isPresented: $picking) { DayPicker(title: L("اختر يوم"), day: Day.date(model.day)) { model.day = Day.key($0) } }
     }
     private func day(_ d: String) -> some View {
         let on = d == model.day, today = Day.key()

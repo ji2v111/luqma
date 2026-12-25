@@ -102,7 +102,7 @@ struct RootView: View {
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .sheet(item: $model.sheet) { SheetView(sheet: $0) }
+        .popup(item: $model.sheet) { SheetView(sheet: $0) }
         .task { await Steps.shared.sync(model) }
         .onChange(of: phase) { old, p in
             guard p == .active else { return }
@@ -166,7 +166,7 @@ struct AddMenu: View {
         let more: [(String, String, Sheet)] = [("lightning", L("سريعة"), .quickAdd(meal: m)), ("drop", L("ماء"), .water), ("scales", L("وزن"), .weight), ("person-simple-run", L("تمرين"), .exercise), ("timer", L("صيام"), .fasting)]
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 0)
-            Text(L("وش تبي تسجل؟")).lq(30, .bold).minimumScaleFactor(0.7).lineLimit(1).step(open, 0)
+            Text(L("وش تبي تسجل؟")).lq(30, .bold, .white).minimumScaleFactor(0.7).lineLimit(1).step(open, 0)
             Text(L("يروح على \(model.mealName(m))، وتقدر تغيّرها")).lq(15, .regular, Color(hex: 0xCFE3DA)).padding(.bottom, 24).step(open, 1)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                 ForEach(main.indices, id: \.self) { i in

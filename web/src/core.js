@@ -6,6 +6,8 @@ export const Lang = { en: false, table: {} };
 /** Arabic is the key; "%@" marks the arguments, exactly as in App/Resources/en.json. */
 export function L(key, ...args) {
   let i = 0;
+  // Without the mark, a minus sign moves to the wrong side of its number inside Arabic text.
+  args = args.map(a => (/^-\d/.test(a) ? '\u200e' + a : a));
   return (Lang.en ? Lang.table[key] ?? key : key).replace(/%@/g, () => args[i++] ?? '');
 }
 /** For text stored or listed in Arabic. What the user typed passes through unchanged. */

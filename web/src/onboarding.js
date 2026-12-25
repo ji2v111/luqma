@@ -28,7 +28,7 @@ export function Onboarding() {
       case 1: return html`${T(L('وش أهدافك؟'), L('اختر لين 3 أهداف'))}${GOALS.map((g, i) => choice(i, tr(g), p.goals.includes(g), () => flip('goals', g, 3)))}`;
       case 2: return html`${T(L('وش اللي وقف طريقك قبل؟'), L('اختياري، تقدر تتخطاه'))}${BARRIERS.map((g, i) => choice(i, tr(g), p.barriers.includes(g), () => flip('barriers', g, 6)))}`;
       case 3: return html`${T(L('كيف نشاطك اليومي؟'), L('بدون حساب التمارين'))}${Object.entries(ACTIVITY).map(([k, a], i) => choice(i, tr(a[0]), p.activity === k, () => put({ activity: k }), tr(a[1])))}`;
-      case 4: return html`${T(L('عنك شوي'), L('نستخدمها لحساب احتياجك من السعرات'))}<div class="row two">${choice(0, L('ذكر'), p.sex === 'male', () => put({ sex: 'male' }))}${choice(1, L('أنثى'), p.sex === 'female', () => put({ sex: 'female' }))}</div><div class="bigruler"><${RulerField} key="age" v=${age} on=${setAge} min=${18} max=${95} step=${1} places=${0} unit=${L('سنة')} label=${L('العمر')} /></div>`;
+      case 4: return html`${T(L('عنك شوي'), L('نستخدمها لحساب احتياجك من السعرات'))}<div class="row pair">${choice(0, L('ذكر'), p.sex === 'male', () => put({ sex: 'male' }))}${choice(1, L('أنثى'), p.sex === 'female', () => put({ sex: 'female' }))}</div><div class="bigruler"><${RulerField} key="age" v=${age} on=${setAge} min=${18} max=${95} step=${1} places=${0} unit=${L('سنة')} label=${L('العمر')} /></div>`;
       case 5: return ruler(L('كم طولك؟'), 'heightCm', 120, 220, L('سنتيمتر'), 0.5);
       case 6: return ruler(L('كم وزنك الآن؟'), 'startWeightKg', 30, 250, L('كيلوغرام'), 0.1);
       case 7: return ruler(L('كم الوزن اللي تبيه؟'), 'goalWeightKg', 30, 250, L('كيلوغرام'), 0.1);

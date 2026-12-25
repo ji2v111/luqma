@@ -53,7 +53,7 @@ struct BarcodeView: View {
         .padding(18).background(Color.page).animation(Motion.on ? Motion.spring : nil, value: missing)
         .navigationTitle(L("مسح الباركود")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .task { if access == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .video); access = AVCaptureDevice.authorizationStatus(for: .video) } }
-        .sheet(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
+        .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
         .navigationDestination(isPresented: $photo) { PhotoView(kind: "product", meal: meal, barcode: missing ?? "") }
         .navigationDestination(isPresented: $create) { CreateFoodView(barcode: missing ?? "") { p in model.log([p], meal: meal); dismiss() } }
     }
@@ -230,7 +230,7 @@ struct VoiceView: View {
     var meal: Int
     @State private var d = Dictation()
     @State private var items: [Portion]?
-    @AppStorage("voiceLocale") private var locale = Prefs.systemLanguage == "ar" ? "ar-SA" : "en-US"
+    @AppStorage("voiceLocale") private var locale = Lang.isEnglish ? "en-US" : "ar-SA"
     var body: some View {
         Group {
             if items != nil { ReviewList(items: Binding(get: { items ?? [] }, set: { items = $0 }), meal: meal) { dismiss() }.transition(.move(edge: .trailing).combined(with: .opacity)) }
@@ -304,7 +304,7 @@ struct PhotoView: View {
         .navigationTitle(product ? L("تصوير منتج") : L("تصوير الوجبة")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .fullScreenCover(isPresented: $camera) { CameraPicker { take($0) }.ignoresSafeArea() }
         .onChange(of: pick) { _, p in Task { if let d = try? await p?.loadTransferable(type: Data.self), let i = UIImage(data: d) { take(i) } } }
-        .sheet(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
+        .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
     }
 
     private var shoot: some View {

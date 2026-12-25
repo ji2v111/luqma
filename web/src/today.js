@@ -26,7 +26,7 @@ export function Today() {
       <${CloudButton} /><button class="ic glass" aria-label=${L('المزيد')} onClick=${() => Nav.open(MoreView)}><${Icon} n="user" s=${22} /></button></header>
     <${WeekStrip} />
     <button class="hero" onClick=${() => Nav.open(NutritionView, {}, 'page')}><${Orb} eaten=${s.food.calories} goal=${s.goal.target.calories} value=${Math.abs(s.remaining)} format=${app.energy} caption=${over ? L('%@ زيادة', app.energyUnit) : L('%@ باقية', app.energyUnit)} />
-      <div class="figures">${fig(L('الهدف'), app.energy(s.goal.base.calories))}${fig(L('الأكل'), app.energy(s.food.calories))}${fig(L('التمرين'), (app.settings.addExerciseCalories ? '+' : '') + app.energy(s.exerciseCalories))}</div></button>
+      <div class="figures">${fig(L('الهدف'), app.energy(s.goal.base.calories))}${fig(L('الأكل'), app.energy(s.food.calories))}${fig(L('التمرين'), (app.settings.addExerciseCalories ? '\u200e+' : '') + app.energy(s.exerciseCalories))}</div></button>
     <div class="stack">
       ${j.needsRecalculation() && html`<${Card} title=${L('تغيّر وزنك')}><p class="mute">${L('تغير وزنك 4.5 كغ أو أكثر من آخر حساب. تبي نحدّث هدف السعرات؟')}</p><button class="pill" onClick=${() => app.change(L('تحدّث هدفك'), x => x.recalculate())}>${L('حدّث الهدف')}</button><//>`}
       <${PhotoJobs} />
@@ -147,8 +147,8 @@ export function Diary({ nav, focus }) {
         <div class="row sp addline"><button class="line act" onClick=${() => nav.sheet(SearchView, { meal: i })}><${Icon} n="plus" s=${18} />${L('إضافة أكل')}</button>
           <button class="ic" aria-label=${L('خيارات %@', name)} onClick=${ev => menu(ev, [[L('إضافة سريعة'), () => nav.sheet(QuickAdd, { meal: i })], before.length && [L('نسخ من أمس'), () => app.change(L('انتسخت وجبة أمس'), j => j.copy(before, app.day))], e.length && [L('نسخ إلى يوم'), () => copyTo(e)], e.length && [L('حفظ كوجبة'), () => keep(e, name)]])}><${Icon} n="dots-three" s=${24} /></button></div><//>`;
     })}
-    <${Section} t=${L('التمارين')}>${s.exercises.map(e => html`<${Swipe} key=${e.id} on=${() => app.change(null, j => j.store.delete('exercise', e.id))}><${Line} a=${tr(e.name)} sub=${e.isCardio ? L('%@ دقيقة', Fmt.int(e.minutes)) : `${e.sets} × ${e.reps}${L('، ')}${app.weight(e.weightKg)}`} b=${e.isCardio ? '+' + app.energy(e.calories) : null} /><//>`)}
-      ${s.stepCalories > 0 && html`<${Line} a=${L('تعديل الخطوات')} b=${'+' + app.energy(s.stepCalories)} />`}<${Act} icon="plus" on=${() => nav.sheet(ExerciseView)}>${L('إضافة تمرين')}<//><//>
+    <${Section} t=${L('التمارين')}>${s.exercises.map(e => html`<${Swipe} key=${e.id} on=${() => app.change(null, j => j.store.delete('exercise', e.id))}><${Line} a=${tr(e.name)} sub=${e.isCardio ? L('%@ دقيقة', Fmt.int(e.minutes)) : `${e.sets} × ${e.reps}${L('، ')}${app.weight(e.weightKg)}`} b=${e.isCardio ? '\u200e+' + app.energy(e.calories) : null} /><//>`)}
+      ${s.stepCalories > 0 && html`<${Line} a=${L('تعديل الخطوات')} b=${'\u200e+' + app.energy(s.stepCalories)} />`}<${Act} icon="plus" on=${() => nav.sheet(ExerciseView)}>${L('إضافة تمرين')}<//><//>
     <${Section} t=${L('ملاحظات')}>${[['foodNote', L('ملاحظات الأكل')], ['exerciseNote', L('ملاحظات التمرين')]].map(([k, t]) => html`<${Note} key=${k + app.day} k=${k} t=${t} day=${app.day} />`)}<//><//><//>`;
 }
 function Note({ k, t, day }) {

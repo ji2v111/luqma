@@ -60,8 +60,8 @@ struct PortionsSection: View {
             ForEach(items) { p in Button { editing = p } label: { FoodRow(p) }.buttonStyle(Press(scale: 0.98)) }.onDelete { items.remove(atOffsets: $0) }
             Button(L("إضافة صنف"), image: ImageResource(name: "icon-plus", bundle: .main)) { picking = true }
         }
-        .sheet(isPresented: $picking) { NavigationStack { FoodSearchView(meal: 0) { p in items.append(Portion(food: p.food, servingIndex: p.servingIndex, quantity: p.quantity)) } } }
-        .sheet(item: $editing) { p in FoodDetailView(portion: p, meal: 0, onPick: { new in if let i = items.firstIndex(where: { $0.id == p.id }) { items[i] = new } }).feedback() }
+        .popup(isPresented: $picking) { NavigationStack { FoodSearchView(meal: 0) { p in items.append(Portion(food: p.food, servingIndex: p.servingIndex, quantity: p.quantity)) } } }
+        .popup(item: $editing) { p in FoodDetailView(portion: p, meal: 0, onPick: { new in if let i = items.firstIndex(where: { $0.id == p.id }) { items[i] = new } }).feedback() }
     }
 }
 

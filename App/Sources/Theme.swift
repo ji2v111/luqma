@@ -264,9 +264,29 @@ struct SkyScroll<Content: View>: View {
 /// Keeps the clock readable when content scrolls under it.
 struct TopShade: View {
     var body: some View {
-        Rectangle().fill(.ultraThinMaterial).frame(height: 14).mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
-            .background(alignment: .bottom) { Rectangle().fill(.ultraThinMaterial).frame(height: 80).offset(y: -14) }
-            .ignoresSafeArea(edges: .top).allowsHitTesting(false)
+        GeometryReader { g in
+            let h = g.safeAreaInsets.top + 14
+            Rectangle().fill(.ultraThinMaterial).overlay(Color.page.opacity(0.55)).frame(height: h)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.72), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                .offset(y: -g.safeAreaInsets.top)
+        }
+        .frame(height: 14).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+// MARK: Sheets
+
+extension View {
+    /// Sheets do not take the app's reading direction from the screen that opens them, so each one sets it.
+    func directed() -> some View {
+        environment(\.locale, .app).environment(\.calendar, Day.calendar)
+            .environment(\.layoutDirection, Lang.isEnglish ? .leftToRight : .rightToLeft)
+    }
+    func popup<Item: Identifiable, C: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> C) -> some View {
+        sheet(item: item) { content($0).directed() }
+    }
+    func popup<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
+        sheet(isPresented: isPresented) { content().directed() }
     }
 }
 
@@ -457,6 +477,7 @@ struct Chips<T: Hashable>: View {
     @Binding var pick: T
     @Namespace private var ns
     var body: some View {
+        ScrollViewReader { r in
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(items, id: \.0) { v, t in
@@ -465,11 +486,15 @@ struct Chips<T: Hashable>: View {
                         Text(t).lq(14, .medium, on ? .onBrand : .ink).padding(.horizontal, 16).frame(minHeight: 40)
                             .background { if on { Capsule().fill(Color.brand).matchedGeometryEffect(id: "on", in: ns) } else { Capsule().fill(Color.card) } }
                     }
-                    .buttonStyle(.press).accessibilityAddTraits(on ? .isSelected : [])
+                    .buttonStyle(.press).accessibilityAddTraits(on ? .isSelected : []).id(v)
                 }
             }
         }
         .scrollClipDisabled().sensoryFeedback(.selection, trigger: pick)
+        // Right-to-left rows can open a little off their start, so bring the picked one into view once they are laid out.
+        .task { try? await Task.sleep(for: .milliseconds(60)); r.scrollTo(pick, anchor: .center) }
+        .onChange(of: pick) { _, v in animate { r.scrollTo(v, anchor: .center) } }
+        }
     }
 }
 
@@ -481,6 +506,10 @@ struct LQForm<Content: View>: View {
             .scrollContentBackground(.hidden).background(Color.page.ignoresSafeArea()).font(.lq(16)).foregroundStyle(Color.ink).textCase(nil)
             .scrollDismissesKeyboard(.interactively).listSectionSpacing(18)
     }
+}
+extension View {
+    /// Colours a plain button in a form; the form's own ink would otherwise hide that it can be pressed.
+    func action(_ c: Color = .brand) -> some View { foregroundStyle(c).font(.lq(16, .semi)) }
 }
 struct Empty: View {
     var icon: String, title: String, text: String

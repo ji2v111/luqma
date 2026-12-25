@@ -29,7 +29,7 @@ final class ScreensTests: XCTestCase {
 
     /// New user: onboarding, then log a food and see it on Today. Motion stays on here.
     func testFirstRunAndLogFood() {
-        launch()
+        launch("-empty")
         let name = app.textFields["اسمك"]
         wait(name, "onboarding", 20); shot("01-onboarding"); name.tap(); name.typeText("Sara\n")
         tap("التالي"); has("أنزل وزني").tap(); shot("02-goals")

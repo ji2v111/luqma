@@ -15,7 +15,11 @@ jobs:
       - name: Every text has English
         run: python3 Tools/strings.py
       - name: Server tests
-        run: cd server && npm ci && npm test
+        run: npm ci && npm test
+      - name: Web app in a browser
+        run: |
+          npm run build && npm i --no-save playwright && npx playwright install --with-deps chromium
+          node --test web/test/web.test.js
 
   ipa:
     runs-on: macos-latest

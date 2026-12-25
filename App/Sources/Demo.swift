@@ -6,6 +6,7 @@ extension AppModel {
         let m = try AppModel()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-demo") { try m.seedDemo() }
+        else if ProcessInfo.processInfo.arguments.contains("-empty") { try m.journal.store.eraseAll(); try m.journal.reload() }
         #endif
         return m
     }
@@ -31,7 +32,7 @@ extension AppModel {
             try journal.updateLog(d) { $0.waterMl = Double(1000 + back % 4 * 350); $0.steps = 5200 + back * 377 % 4000 }
         }
         for w in 0..<9 { try journal.logMeasure(.weight, 84 - Double(w) * 0.27, day: Day.add(today, -28 + w * 3)) }
-        try journal.store.save(ExerciseEntry(date: today, name: "مشي سريع", isCardio: true, minutes: 30, calories: 160))
+        try journal.store.save(ExerciseEntry(date: today, name: "مشي سريع (6.5 كم/س)", isCardio: true, minutes: 30, calories: 160))
         try journal.store.save(Fast(start: Date().addingTimeInterval(-5 * 3600), goalHours: 16))
         var s = journal.settings; s.showFasting = true; try journal.update(settings: s)
     }

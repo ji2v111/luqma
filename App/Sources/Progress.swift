@@ -27,8 +27,8 @@ struct ProgressTab: View {
                 .padding(.top, 6).padding(.bottom, 116)
             }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $logging) { NavigationStack { MeasureEntryView(kind: kind) }.presentationCornerRadius(38).feedback() }
-            .fullScreenCover(item: $viewing) { m in PhotoPage(m: m) }
+            .popup(isPresented: $logging) { NavigationStack { MeasureEntryView(kind: kind) }.presentationCornerRadius(38).feedback() }
+            .fullScreenCover(item: $viewing) { m in PhotoPage(m: m).directed() }
             .onAppear { if !reveal { animate(.easeOut(duration: 1.1)) { reveal = true } } }
         }
     }
@@ -64,16 +64,16 @@ struct ProgressTab: View {
                     if let near { PointMark(x: .value("", Day.date(near.date)), y: .value("", f(near.value))).foregroundStyle(.white).symbolSize(120); PointMark(x: .value("", Day.date(near.date)), y: .value("", f(near.value))).foregroundStyle(sun).symbolSize(48) }
                     if kind == .weight { RuleMark(y: .value(L("الهدف"), goal)).lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 5])).foregroundStyle(.white.opacity(0.55)) }
                 }
-                .chartYScale(domain: low...high).chartXSelection(value: $touched)
+                .chartYScale(domain: low...high).chartXScale(range: .plotDimension(startPadding: 14, endPadding: 26)).chartXSelection(value: $touched)
                 .chartYAxis(.hidden)
-                .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) { AxisValueLabel(format: Date.FormatStyle.dateTime.day().month(.abbreviated).locale(.app)).font(.lq(12)).foregroundStyle(.white.opacity(0.75)) } }
+                .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) { AxisValueLabel(format: Date.FormatStyle.dateTime.day().month(.abbreviated).locale(.app), collisionResolution: .greedy(minimumSpacing: 6)).font(.lq(12)).foregroundStyle(.white.opacity(0.75)) } }
                 .frame(height: 180).environment(\.layoutDirection, .leftToRight)
                 .mask { GeometryReader { g in Rectangle().frame(width: reveal ? g.size.width : 0) } }
                 .sensoryFeedback(.selection, trigger: near?.id)
                 if kind == .weight { Text(L("الخط المتقطع هدفك، \(model.weight(model.profile.goalWeightKg))")).font(.lq(13)).opacity(0.8) }
             }
             HStack(spacing: 10) {
-                Button { logging = true } label: { HStack(spacing: 8) { Icon("plus", 18); Text(L("سجّل قياس")) }.font(.lq(15, .semi)).foregroundStyle(Color(hex: 0x073A2C)).frame(maxWidth: .infinity, minHeight: 48).background(.white, in: Capsule()) }.buttonStyle(.press)
+                Button { logging = true } label: { HStack(spacing: 8) { Icon("plus", 18); Text(L("سجّل قياس")).lineLimit(1).minimumScaleFactor(0.7) }.padding(.horizontal, 10).font(.lq(15, .semi)).foregroundStyle(Color(hex: 0x073A2C)).frame(maxWidth: .infinity, minHeight: 48).background(.white, in: Capsule()) }.buttonStyle(.press)
                 if !all.isEmpty { NavigationLink { MeasureList(kind: kind).covers() } label: { Text(L("كل السجلات")).font(.lq(15, .semi)).frame(maxWidth: .infinity, minHeight: 48).background(.white.opacity(0.16), in: Capsule()) }.buttonStyle(.press) }
             }
         }
