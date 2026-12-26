@@ -61,7 +61,7 @@ struct Tag: View {
 }
 
 struct SplitNote: View {
-    var title: String, text: String?
+    var title: String, text: String? = nil
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Icon("info", 19).foregroundStyle(Color.carbs).padding(.top, 2)
@@ -307,7 +307,7 @@ struct PlanBuilder: View {
 
 /// Another recipe for a place in the plan: the closest first, or any other by search.
 struct PlanPick: View {
-    struct Place: Identifiable { let id = UUID(); var title: String, meal: Int, calories: Double, protein: Double, side = false, not: String?; var done: @MainActor (CatalogRecipe, Double) -> Void }
+    struct Place: Identifiable { let id = UUID(); var title: String, meal: Int, calories: Double, protein: Double, side = false, not: String? = nil; var done: @MainActor (CatalogRecipe, Double) -> Void }
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var place: Place

@@ -148,7 +148,7 @@ struct MediaGuide: View {
                 part(1, "image", L("الصورة المقبولة")) {
                     HStack(spacing: 10) {
                         sample(true, L("كامل وواضح")) { Plate("kabsa", 96) }
-                        sample(false, L("مهزوز ومظلم")) { ZStack { Color(hex: 0x1B211F); Plate("kabsa", 96).blur(radius: 5).brightness(-0.4) } }
+                        sample(false, L("مهزوز ومظلم")) { ZStack { Color.night; Plate("kabsa", 96).blur(radius: 5).brightness(-0.4) } }
                     }
                     points([L("JPG أو PNG أو WebP أو HEIC، من 200×200 وفوق، ولين 40 ميجا"), L("الأكل: من فوق، والصحن كامل، وجنبه ملعقة لو تقدر عشان يبين حجمه"), L("الملصق: جدول القيم الغذائية كامل ومستقيم، والأرقام مقروءة")])
                 }
