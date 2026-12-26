@@ -28,29 +28,42 @@ public struct CatalogRecipe: Identifiable, Sendable {
 }
 
 public enum Catalog {
+    /// Cuts at one plain character. Going by bytes is many times faster than by letters, and the book is read at every start.
+    static func cut(_ s: Substring, _ at: Character) -> [Substring] {
+        s.utf8.split(separator: at.asciiValue!, omittingEmptySubsequences: false).map(Substring.init)
+    }
     /// Puts the English of the recipe book in the table; its columns after the eighth are the name, the line about it and the steps.
     public static func learnEnglish(_ book: String) {
-        for line in book.split(separator: "\n") {
-            let p = line.components(separatedBy: "|"); guard p.count == 11 else { continue }
-            Lang.table[p[0]] = p[8]; Lang.table[p[6]] = p[9]
-            for (a, b) in zip(p[7].components(separatedBy: ";"), p[10].components(separatedBy: ";")) { Lang.table[a] = b }
+        var table = Lang.table
+        for line in cut(book[...], "\n") {
+            let p = cut(line, "|"); guard p.count == 11 else { continue }
+            table[String(p[0])] = String(p[8]); table[String(p[6])] = String(p[9])
+            for (a, b) in zip(cut(p[7], ";"), cut(p[10], ";")) { table[String(a)] = String(b) }
         }
+        Lang.table = table
     }
     /// `book` holds more recipes in the same shape as `source`, from App/Resources/recipes.txt.
     public static func load(_ db: FoodDatabase, book: String = "") -> [CatalogRecipe] {
-        var known: [String: Food] = [:]
-        func food(_ n: String) -> Food? { if known[n] == nil { known[n] = db.named(n) }; return known[n] }
-        return (source.split(separator: "\n") + book.split(separator: "\n")).compactMap { line in
-            let p = line.trimmingCharacters(in: .whitespaces).components(separatedBy: "|")
+        // Thousands of recipes share some hundreds of foods, so each food is read once.
+        struct Known { var name: String, food: Food, grams: Int }
+        var known: [Substring: Known] = [:]
+        func food(_ n: Substring) -> Known? {
+            if let k = known[n] { return k }
+            let name = String(n); guard let f = db.named(name), let g = f.gramServingIndex else { return nil }
+            known[n] = Known(name: name, food: f, grams: g); return known[n]
+        }
+        return (cut(source[...], "\n") + cut(book[...], "\n")).compactMap { line in
+            let p = cut(line, "|")
             guard p.count >= 8, let min = Int(p[3]), let servings = Double(p[4]) else { return nil }
-            let ing = p[5].components(separatedBy: ";").compactMap { s -> Portion? in
-                let kv = s.components(separatedBy: "=")
-                guard kv.count == 2, let g = Double(kv[1]), let f = food(kv[0]), let i = f.gramServingIndex else { return nil }
-                return Portion(id: kv[0], food: f, servingIndex: i, quantity: g)
+            var ing: [Portion] = []
+            for s in cut(p[5], ";") {
+                let kv = cut(s, "=")
+                guard kv.count == 2, let g = Double(kv[1]), let k = food(kv[0]) else { return nil }
+                ing.append(Portion(id: k.name, food: k.food, servingIndex: k.grams, quantity: g))
             }
-            guard ing.count == p[5].components(separatedBy: ";").count else { return nil }
-            return CatalogRecipe(recipe: Recipe(id: "cat:" + p[0], name: p[0], servings: servings, ingredients: ing, steps: p[7].components(separatedBy: ";")),
-                                 tags: p[1].components(separatedBy: ",").compactMap(RecipeTag.init(rawValue:)), minutes: min, kitchen: p[2], about: p[6])
+            let name = String(p[0]).trimmingCharacters(in: .whitespaces)
+            return CatalogRecipe(recipe: Recipe(id: "cat:" + name, name: name, servings: servings, ingredients: ing, steps: cut(p[7], ";").map(String.init)),
+                                 tags: cut(p[1], ",").compactMap { RecipeTag(rawValue: String($0)) }, minutes: min, kitchen: String(p[2]), about: String(p[6]))
         }
     }
 }

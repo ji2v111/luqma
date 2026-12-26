@@ -80,5 +80,5 @@ public struct Nutrients: Codable, Hashable, Sendable {
 }
 
 extension Sequence where Element == Nutrients {
-    public func total() -> Nutrients { reduce(Nutrients(), +) }
+    public func total() -> Nutrients { Nutrients(reduce(into: [:]) { $0.merge($1.values, uniquingKeysWith: +) }) }
 }

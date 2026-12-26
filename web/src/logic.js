@@ -132,14 +132,21 @@ export function foodKind(f) {
 export const TAGS = ['فطور', 'وجبة رئيسية', 'سناك', 'بروتين عالي', 'نباتي', 'سريعة', 'شوربات', 'سلطات', 'حلويات', 'مشروبات'];
 export const [BREAKFAST, MAIN, SNACK, HIGH_PROTEIN, VEGETARIAN, QUICK, SOUP, SALAD, SWEET, DRINK] = TAGS;
 /** One line of Recipes.swift each; its first comment names the columns. */
-export const loadCatalog = (source, foods) => source.map(line => {
-  const [name, tags, kitchen, min, servings, ing, about, steps] = line.split('|');
-  const ingredients = ing.split(';').map(s => { const [n, g] = s.split('='), f = foods.named(n); return f && portion(f, gramIndex(f), +g, n); });
-  if (ingredients.some(x => !x)) return null;
-  const recipe = { id: 'cat:' + name, name, servings: +servings, ingredients, steps: steps.split(';') };
-  const kitchens = kitchen.split(',');
-  return { id: recipe.id, recipe, kitchen: kitchens[0], kitchens, about, tags: tags.split(','), minutes: +min, per: recipePerServing(recipe), food: recipeFood(recipe) };
-}).filter(Boolean);
+/** The book has thousands of recipes made of some hundreds of foods, so each food is read once, and what one page needs of a recipe is worked out when asked. */
+export const loadCatalog = (source, foods) => {
+  const known = new Map(), food = n => { let k = known.get(n); if (!k) { const f = foods.named(n), g = f ? gramIndex(f) : -1; known.set(n, k = { f, g, one: f?.servings[g]?.multiplier ?? 1, of: Object.entries(f?.nutrients ?? {}) }); } return k; };
+  return source.map(line => {
+    const [name, tags, kitchen, min, servings, ing, about, steps] = line.split('|'), ingredients = [], per = {}, share = 1 / Math.max(+servings, 0.01);
+    for (const s of ing.split(';')) {
+      const [n, g] = s.split('='), k = food(n); if (!k.f) return null;
+      ingredients.push(portion(k.f, k.g, +g, n));
+      for (const [a, v] of k.of) per[a] = (per[a] ?? 0) + v * (k.one * +g);
+    }
+    for (const a in per) per[a] *= share;
+    const kitchens = kitchen.split(','), recipe = { id: 'cat:' + name, name, servings: +servings, ingredients, steps: steps.split(';') };
+    let whole; return { id: recipe.id, recipe, kitchen: kitchens[0], kitchens, about, tags: tags.split(','), minutes: +min, per, get food() { return (whole ??= recipeFood(recipe)); } };
+  }).filter(Boolean);
+};
 
 /** What the cooking pages work out from a recipe's own text. Must stay in step with Cooking.swift. */
 const PLAIN = new Set(['صدر', 'فخذ', 'حب', 'جاف', 'كامل', 'قليل', 'الدسم', 'زيتون', 'عربي', 'دوار']);
