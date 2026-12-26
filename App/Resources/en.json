@@ -2751,10 +2751,8 @@
   "خطواتك توصل لحالها": "Your steps arrive by themselves",
   "خطواتك من صحتي إلى لقمة": "Your steps, from Health to Luqma",
   "اختصار يرسل خطوات اليوم لسيرفرك كل ما فتحت تطبيقًا تختاره.": "A shortcut sends today's steps to your server each time you open an app you choose.",
-  "المتصفح ما يقدر يقرأ صحتي. فتسوي اختصارًا ينسخ خطواتك، ولقمة تلصقها.": "A browser cannot read Health. So you make a shortcut that copies your steps, and Luqma pastes them.",
   "كمّل من الخطوة %@": "Continue from step %@",
   "ابدأ التجهيز": "Start the setup",
-  "مرة وحدة فقط، %@ خطوة بالصور": "Only once, %@ steps with pictures",
   "بعد التجهيز": "After the setup",
   "ما تسوي شي. افتح لقمة ومعك إنترنت وتلقى خطواتك محدّثة.": "Nothing to do. Open Luqma while online and your steps are up to date.",
   "متى تتحدث": "When they update",
@@ -2794,5 +2792,14 @@
   "اضغط Add Filter واختر Source، ثم ساعتك بدل iPhone اللي في الصورة. كذا ما تنحسب الخطوات مرتين.": "Tap Add Filter and choose Source, then your watch instead of the iPhone in the picture. This keeps steps from being counted twice.",
   "أضف لقمة": "Add Luqma",
   "من خانة البحث اكتب هالكلمة، واختر تسجيل الخطوات، وحط فيه نتيجة Sum.": "Type this word in the search field, choose Log steps, and put the Sum result in it.",
-  "خطوات الآيفون تنقرأ لحالها. إذا تلبس ساعة سوّ اختصارًا مرة وحدة، وبعدها توصل خطواتها كل ما فتحت لقمة.": "The iPhone's own steps are read automatically. If you wear a watch, make a shortcut once, and its steps arrive whenever you open Luqma."
+  "خطوات الآيفون تنقرأ لحالها. إذا تلبس ساعة سوّ اختصارًا مرة وحدة، وبعدها توصل خطواتها كل ما فتحت لقمة.": "The iPhone's own steps are read automatically. If you wear a watch, make a shortcut once, and its steps arrive whenever you open Luqma.",
+  "أضف الاختصار": "Add the shortcut",
+  "اضغط الزر، وتنفتح صفحة الاختصار. اضغط Get Shortcut إذا طلع لك، ثم Add Shortcut، وارجع هنا.": "Tap the button to open the shortcut's page. Tap Get Shortcut if it appears, then Add Shortcut, and come back here.",
+  "شغّله مرة": "Run it once",
+  "في تطبيق الاختصارات اضغط على بطاقته. أول مرة يطلب إذن صحتي، فاسمح له. إذا طلعت علامة صح فخطواتك انتسخت.": "In the Shortcuts app tap its card. The first time it asks for access to Health, so allow it. A check mark means your steps were copied.",
+  "افتح الاختصار الجاهز": "Open the ready-made shortcut",
+  "وش يسوي؟ يقرأ خطوات اليوم من صحتي، ويجمعها، وينسخ الرقم. ما يرسل شي لأي مكان، وتقدر تشوف أوامره قبل ما تضيفه.": "What does it do? It reads today's steps from Health, adds them up and copies the number. It sends nothing anywhere, and you can look at its actions before adding it.",
+  "المتصفح ما يقدر يقرأ صحتي. فتضيف اختصارًا جاهزًا ينسخ خطواتك، ولقمة تلصقها.": "A browser cannot read Health. So you add a ready-made shortcut that copies your steps, and Luqma pastes them.",
+  "مرة وحدة فقط، %@ خطوات بالصور": "Only once, %@ steps with pictures",
+  "أو سوّه بنفسك خطوة خطوة": "Or build it yourself, step by step"
 }

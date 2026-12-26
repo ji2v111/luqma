@@ -195,9 +195,12 @@ test('steps from Health: pasted from a shortcut, or sent to the linked server', 
   await p.locator('.tilepaste').waitFor({ state: 'attached' });
   await copy('موعد الساعة 9'); await paste(); await p.getByText('ما لقينا عدد خطوات').waitFor(); assert.equal(await steps(), 12346);
   await top(p, '.line.go').first().click(); await top(p, '.ghero .btn').click();
+  assert.match(await top(p, '.gstep a.btn').getAttribute('href'), /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/);
+  await top(p, '.gnav .btn').last().click(); await p.getByText('الخطوة 2 من 5').waitFor(); await p.goBack(); await p.getByText('كمّل من الخطوة 2').waitFor();
+  await top(p, '.gown').click();
   for (let i = 1; i < 11; i++) { await p.getByText(`الخطوة ${i} من 11`).waitFor(); await p.waitForFunction(() => { const x = document.querySelector('.gshot img'); return !x || x.complete && x.naturalWidth > 0; }); await top(p, '.gnav .btn').last().click(); }
   await top(p, '.gnav .btn').first().click(); await p.getByText('الخطوة 10 من 11').waitFor();
-  await p.goBack(); await p.getByText('كمّل من الخطوة 10').waitFor();   // the place is kept
+  await p.goBack(); await top(p, '.gown').click(); await p.getByText('الخطوة 10 من 11').waitFor(); await p.goBack();   // the place is kept
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
   await p.evaluate(async () => { const { Cloud } = await import('/src/state.js'); if (!await Cloud.connect('', 'رمز سري')) throw new Error(Cloud.error); });
   const link = await p.evaluate(async () => (await import('/src/state.js')).Cloud.steps);

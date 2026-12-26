@@ -4,6 +4,8 @@ import { L, Lang } from './core.js';
 import { app, Cloud, Prefs } from './state.js';
 import { AdvancedView } from './more.js';
 
+/** The finished shortcut, shared by the project's owner: today's steps, added up and copied. */
+export const READY = 'https://www.icloud.com/shortcuts/7f3ea9f2cfdc467f8d9fd8dd4b5e30ca';
 const make = () => [
   { img: 'new', t: L('أنشئ اختصارًا جديدًا'), d: L('افتح تطبيق الاختصارات Shortcuts، واضغط علامة الزائد فوق.'), open: true },
   { img: 'find', t: L('أضف البحث في صحتي'), d: L('اضغط خانة البحث تحت، واكتب هالكلمة، ثم اختر Find Health Samples.'), word: 'Health' },
@@ -11,13 +13,19 @@ const make = () => [
   { img: 'stats', t: L('أضف الجمع'), d: L('ارجع لخانة البحث تحت، واكتب هالكلمة، ثم اختر Calculate Statistics.'), word: 'Statistics' },
   { img: 'sum', t: L('خلّه يجمع الخطوات'), d: L('اضغط كلمة Average الزرقاء، واختر Sum.') }
 ];
+const onHome = () => [
+  { img: 'share', t: L('افتح قائمته'), d: L('في صفحة الاختصارات اضغط على اختصارك مطولًا، ثم اختر Share.') },
+  { img: 'home', t: L('أضفه للشاشة الرئيسية'), d: L('انزل لآخر القائمة، واضغط Add to Home Screen، ثم Add.') },
+  { img: 'icons', t: L('حطه جنب لقمة'), d: L('اسحب أيقونته جنب أيقونة لقمة عشان تلقاه بسرعة. خلص التجهيز، وما تعيده مرة ثانية.') }];
+const ready = () => [
+  { icon: 'plus', t: L('أضف الاختصار'), d: L('اضغط الزر، وتنفتح صفحة الاختصار. اضغط Get Shortcut إذا طلع لك، ثم Add Shortcut، وارجع هنا.'), get: true },
+  { img: 'card', t: L('شغّله مرة'), d: L('في تطبيق الاختصارات اضغط على بطاقته. أول مرة يطلب إذن صحتي، فاسمح له. إذا طلعت علامة صح فخطواتك انتسخت.') },
+  ...onHome()];
 const pasted = () => [...make(),
   { img: 'clip', t: L('أضف النسخ'), d: L('من خانة البحث اكتب هالكلمة، واختر Copy to Clipboard. انتبه، مو Get Clipboard.'), word: 'Clipboard' },
   { img: 'run', t: L('جرّبه مرة'), d: L('اضغط زر التشغيل تحت. أول مرة يطلب إذن صحتي، فاسمح له. لازم يطلع لك عدد خطواتك اليوم.') },
   { img: 'name', t: L('سمّه'), d: L('اضغط الاسم فوق، ثم Rename، واكتب هالاسم. بعدها ارجع بالسهم.'), word: 'Steps To Luqma' },
-  { img: 'share', t: L('افتح قائمته'), d: L('في صفحة الاختصارات اضغط على اختصارك مطولًا، ثم اختر Share.') },
-  { img: 'home', t: L('أضفه للشاشة الرئيسية'), d: L('انزل لآخر القائمة، واضغط Add to Home Screen، ثم Add.') },
-  { img: 'icons', t: L('حطه جنب لقمة'), d: L('اسحب أيقونته جنب أيقونة لقمة عشان تلقاه بسرعة. خلص التجهيز، وما تعيده مرة ثانية.') }];
+  ...onHome()];
 const sent = () => [...make(),
   { t: L('أضف إرسال الخطوات'), d: L('من خانة البحث اكتب هالكلمة، واختر Get Contents of URL. الصق رابطك مكان URL، وبعده مباشرة بدون مسافة أضف نتيجة Sum.'), word: 'Contents of URL', link: true },
   { img: 'name', t: L('سمّه'), d: L('اضغط الاسم فوق، ثم Rename، واكتب هالاسم. بعدها ارجع بالسهم.'), word: 'Steps To Luqma' },
@@ -26,13 +34,15 @@ const sent = () => [...make(),
   { img: 'autowhen', t: L('حدّد متى يشتغل'), d: L('اضغط Choose واختر تطبيقًا تفتحه كل يوم مثل واتساب. خلّ Is Opened وRun Immediately مختارين، ثم Next.') },
   { icon: 'check', t: L('اختر اختصارك'), d: L('اضغط Steps To Luqma من القائمة. خلص التجهيز، وتوصل خطواتك لحالها.') }];
 
+const LISTS = { ready, pasted, sent };
+
 const copy = async (text, said) => { buzz(10); try { await navigator.clipboard.writeText(text); app.show(said); } catch { ask({ title: said, input: text, cancel: null }); } };
 
 /** The place is kept, since iOS may reload the page while the user is in Shortcuts. */
 function ShortcutSteps({ nav, id }) {
-  const list = id === 'sent' ? sent() : pasted(), [i, set] = useState(Math.min(Prefs.get('guide.' + id) ?? 0, list.length - 1)), [back, setBack] = useState(false), s = list[i], last = i === list.length - 1;
+  const list = LISTS[id](), [i, set] = useState(Math.min(Prefs.get('guide.' + id) ?? 0, list.length - 1)), [back, setBack] = useState(false), s = list[i], last = i === list.length - 1;
   const go = n => { buzz(8); setBack(n < i); set(n); Prefs.set('guide.' + id, n); };
-  const done = () => { Prefs.set('guide.' + id, 0); if (id === 'pasted') Prefs.set('pasteSteps', true); app.show(L('الاختصار جاهز')); nav.close(); };
+  const done = () => { Prefs.set('guide.' + id, 0); if (id !== 'sent') Prefs.set('pasteSteps', true); app.show(L('الاختصار جاهز')); nav.close(); };
   return html`<${Page} t=${L('الخطوة %@ من %@', i + 1, list.length)} nav=${nav} foot=${html`<div class="gnav">${i > 0 && html`<${Btn} cls="soft" onClick=${() => go(i - 1)}>${L('السابق')}<//>`}<${Btn} onClick=${() => (last ? done() : go(i + 1))}>${last ? L('خلصت') : L('التالي')}<//></div>`}>
     <div class="gbar" role="progressbar" aria-valuenow=${i + 1} aria-valuemin="1" aria-valuemax=${list.length}>${list.map((_, k) => html`<i class=${k <= i ? 'on' : ''}></i>`)}</div>
     <div class=${cx('gstep', back && 'back')} key=${i}>
@@ -40,6 +50,7 @@ function ShortcutSteps({ nav, id }) {
       <h2>${s.t}</h2><p>${s.d}</p>
       ${s.word && html`<button class="gword" onClick=${() => copy(s.word, L('انتسخت الكلمة'))}><b dir="ltr">${s.word}</b><span><${Icon} n="copy" s=${18} />${L('نسخ')}</span></button>`}
       ${s.link && html`<${Btn} cls="soft" icon="copy" onClick=${() => copy(Cloud.steps, L('انتسخ الرابط'))}>${L('انسخ رابطك')}<//><p class="mute s">${L('الرابط سري مثل كلمة المرور، فلا ترسله ولا تصوره.')}</p>`}
+      ${s.get && html`<a class="btn primary" href=${READY} target="_blank" rel="noopener"><${Icon} n="link" s=${20} /><span>${L('افتح الاختصار الجاهز')}</span></a><p class="mute s">${L('وش يسوي؟ يقرأ خطوات اليوم من صحتي، ويجمعها، وينسخ الرقم. ما يرسل شي لأي مكان، وتقدر تشوف أوامره قبل ما تضيفه.')}</p>`}
       ${s.open && html`<a class="btn soft" href="shortcuts://create-shortcut"><${Icon} n="link" s=${20} /><span>${L('افتح تطبيق الاختصارات')}</span></a>`}
     </div><//>`;
 }
@@ -49,11 +60,12 @@ const Fix = ({ q, a }) => html`<details class="gfix"><summary><span class="grow"
 
 /** The iPhone's Shortcuts app is the one way a web page gets anything from Health: copied, or sent to the user's own server. */
 export function HealthGuide({ nav }) {
-  const linked = !!Cloud.link, id = linked ? 'sent' : 'pasted', at = Prefs.get('guide.' + id) ?? 0, n = (linked ? sent() : pasted()).length;
+  const linked = !!Cloud.link, id = linked ? 'sent' : 'ready', at = Prefs.get('guide.' + id) ?? 0, n = LISTS[id]().length;
   return html`<${Page} t=${L('الخطوات من صحتي')} nav=${nav}><${Form}>
     <div class="ghero"><img src="/guide/icons.webp" alt="" /><h2>${linked ? L('خطواتك توصل لحالها') : L('خطواتك من صحتي إلى لقمة')}</h2>
-      <p>${linked ? L('اختصار يرسل خطوات اليوم لسيرفرك كل ما فتحت تطبيقًا تختاره.') : L('المتصفح ما يقدر يقرأ صحتي. فتسوي اختصارًا ينسخ خطواتك، ولقمة تلصقها.')}</p>
-      <${Btn} onClick=${() => nav.page(ShortcutSteps, { id })}>${at > 0 ? L('كمّل من الخطوة %@', at + 1) : L('ابدأ التجهيز')}<//><p class="mute s">${L('مرة وحدة فقط، %@ خطوة بالصور', n)}</p></div>
+      <p>${linked ? L('اختصار يرسل خطوات اليوم لسيرفرك كل ما فتحت تطبيقًا تختاره.') : L('المتصفح ما يقدر يقرأ صحتي. فتضيف اختصارًا جاهزًا ينسخ خطواتك، ولقمة تلصقها.')}</p>
+      <${Btn} onClick=${() => nav.page(ShortcutSteps, { id })}>${at > 0 ? L('كمّل من الخطوة %@', at + 1) : L('ابدأ التجهيز')}<//><p class="mute s">${L('مرة وحدة فقط، %@ خطوات بالصور', n)}</p>
+      ${!linked && html`<button class="gown" onClick=${() => nav.page(ShortcutSteps, { id: 'pasted' })}>${L('أو سوّه بنفسك خطوة خطوة')}</button>`}</div>
     ${linked ? html`<${Section} t=${L('بعد التجهيز')}><${Line} a=${L('كل يوم')} sub=${L('ما تسوي شي. افتح لقمة ومعك إنترنت وتلقى خطواتك محدّثة.')} /><${Line} a=${L('متى تتحدث')} sub=${L('كل ما فتحت التطبيق اللي اخترته، مثل واتساب.')} /><//>`
       : html`<${Section} t=${L('كل ما تبي تحدّث خطواتك')} foot=${L('Paste إذن من الآيفون يطلع كل مرة، ولقمة ما تقدر تلغيه.')}>
         <${Tip} n="1" img="icons" t=${L('اضغط الاختصار')} d=${L('ينسخ عدد خطواتك لين هاللحظة.')} />

@@ -16,7 +16,7 @@ There are two ways. The first is easier and never expires.
 
 Open the app once while online and wait until it says "Ready" next to **Working offline** (tap the cloud on the home screen). The download is about 18 MB and happens once.
 
-How it differs from the iPhone app: steps come through [a shortcut you make once](STEPS-SHORTCUT.en.md), estimating a meal from a photo needs an AI provider or [the Claude connector](DEPLOY-CLOUDFLARE.en.md), and reminders go into your phone's calendar.
+How it differs from the iPhone app: steps come through [a ready-made shortcut you add once](STEPS-SHORTCUT.en.md), estimating a meal from a photo needs an AI provider or [the Claude connector](DEPLOY-CLOUDFLARE.en.md), and reminders go into your phone's calendar.
 
 ## 2. The iPhone app from Windows, through AltStore
 

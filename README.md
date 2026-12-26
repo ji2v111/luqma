@@ -54,7 +54,7 @@
 ## التشغيل والتركيب
 
 - **نسخة الويب:** افتح [لقمة](https://luqma-71e.pages.dev) و[أضفها لشاشتك الرئيسية](docs/INSTALL-WINDOWS.md#1-نسخة-الويب). بدون حساب ولا سيرفر.
-- **الخطوات من «صحتي»:** [اختصار تسويه مرة وحدة](docs/STEPS-SHORTCUT.md)، 11 خطوة بالصور.
+- **الخطوات من «صحتي»:** [اختصار جاهز](docs/STEPS-SHORTCUT.md) تضيفه مرة وحدة، والشرح بالصور.
 - **موصل Claude (اختياري):** [سو سيرفرك الخاص على Cloudflare](docs/DEPLOY-CLOUDFLARE.md)، خطوات بالصور وبدون أوامر.
 - **تطبيق الآيفون من ويندوز:** [خطوات AltStore](docs/INSTALL-WINDOWS.md#2-تطبيق-الآيفون-من-ويندوز-عن-طريق-altstore). مع حساب Apple المجاني يحتاج تجديدًا كل 7 أيام، والحساب المدفوع (99 دولار في السنة) مدته سنة.
 
@@ -193,7 +193,7 @@ A diary for food, water, exercise and weight, in Arabic and English. There are t
 ## Running and installing
 
 - **Web app:** open [Luqma](https://luqma-71e.pages.dev) and [add it to your home screen](docs/INSTALL-WINDOWS.en.md#1-the-web-app). No account and no server.
-- **Steps from Health:** [a shortcut you make once](docs/STEPS-SHORTCUT.en.md), 11 steps with pictures.
+- **Steps from Health:** [a ready-made shortcut](docs/STEPS-SHORTCUT.en.md) you add once, explained with pictures.
 - **Claude connector (optional):** [create your own server on Cloudflare](docs/DEPLOY-CLOUDFLARE.en.md), with pictures and no commands.
 - **iPhone app from Windows:** [AltStore steps](docs/INSTALL-WINDOWS.en.md#2-the-iphone-app-from-windows-through-altstore). A free Apple account needs renewing every 7 days; a paid one ($99 a year) lasts a year.
 

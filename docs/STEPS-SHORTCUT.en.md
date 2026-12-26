@@ -4,7 +4,7 @@
 
 A browser cannot read the Health app. The answer is a shortcut in Apple's **Shortcuts** app: it copies today's step count, and Luqma pastes it.
 
-- **Setup:** once, 11 short steps.
+- **Setup:** once. Add a [ready-made shortcut](#the-quick-way-a-ready-made-shortcut) with one tap, or build it yourself.
 - **After that:** tap the shortcut, open Luqma, **Update**, then **Paste**.
 - **No server and no account.** The number only moves inside your phone.
 
@@ -12,11 +12,26 @@ The same guide is inside Luqma: Today → the **Steps** card → **How to make t
 
 **Using the iPhone app, not the web app?** The iPhone's own steps are read automatically. You need a shortcut [only for a watch](#the-iphone-app-with-a-watch).
 
-[Setup](#setup-once) · [Every day](#whenever-you-want-to-update-your-steps) · [When to update](#when-to-update) · [Troubleshooting](#if-it-does-not-work) · [No taps](#with-no-taps-at-all-advanced)
+[Ready-made shortcut](#the-quick-way-a-ready-made-shortcut) · [Build it yourself](#build-it-yourself) · [Every day](#whenever-you-want-to-update-your-steps) · [When to update](#when-to-update) · [Troubleshooting](#if-it-does-not-work) · [No taps](#with-no-taps-at-all-advanced)
 
 > The pictures are from an iPhone set to English. In another language the same buttons are in the same places under their translated names, so search for the word in your language.
 
-## Setup, once
+## The quick way: a ready-made shortcut
+
+### **[Add the Steps To Luqma shortcut](https://www.icloud.com/shortcuts/7f3ea9f2cfdc467f8d9fd8dd4b5e30ca)**
+
+1. Open the link on your iPhone. Tap **Get Shortcut** if it appears, then **Add Shortcut**.
+2. In the Shortcuts app tap its card once. It asks for access to Health, so tap **Allow**. A check mark means your steps were copied.
+
+   <img src="../App/Resources/Guide/guide-card.webp" width="280" alt="The card of the shortcut">
+
+3. [Add it to your Home Screen](#9-open-its-menu) with steps 9 to 11 below, then see [how to update your steps](#whenever-you-want-to-update-your-steps).
+
+**What does it do?** It reads today's steps from Health, adds them up and copies the number. It sends nothing anywhere, and you can look at its actions before adding it. If you wear a watch, give it the source filter as in [step 3](#3-choose-todays-steps).
+
+## Build it yourself
+
+The same shortcut, made by you in 11 short steps.
 
 ### 1. Create a new shortcut
 
