@@ -210,22 +210,11 @@ struct StepsView: View {
             NumberField(title: L("هدف الخطوات"), value: Binding(get: { Double(model.settings.stepGoal) }, set: { v in if (100...100000).contains(v) { model.set { $0.stepGoal = Int(v) } } }))
             if Steps.shared.denied { Text(L("الوصول للحركة مقفل. فعّله من إعدادات الآيفون ثم لقمة.")).foregroundStyle(Color.over) }
             Section {
-                guide(1, L("افتح تطبيق الاختصارات وأنشئ اختصارًا جديدًا"), "Shortcuts")
-                guide(2, L("أضف إجراء البحث عن عينات صحية، واختر الخطوات وتاريخ البدء اليوم"), "Find Health Samples: Steps, Start Date is today")
-                guide(3, L("أضف إجراء حساب الإحصائيات واختر المجموع"), "Calculate Statistics: Sum")
-                guide(4, L("أضف إجراء تسجيل الخطوات من لقمة، وحط فيه نتيجة المجموع"), "Luqma: Log steps")
-                guide(5, L("من تبويب الأتمتة: تطبيق، ثم عند فتحه، واختر لقمة، وشغّله فورًا بدون سؤال"), "Automation: App, Is Opened, Run Immediately")
-            } header: { Text(L("خطوات الساعة من صحتي")) } footer: { Text(L("خطوات الآيفون تنقرأ لحالها. إذا تلبس ساعة سوّ هالاختصار مرة وحدة، وخلّ المصدر الساعة فقط عشان ما تنحسب الخطوات مرتين.")).font(.lq(13)) }
+                NavigationLink { ShortcutGuide() } label: { VStack(alignment: .leading, spacing: 2) { Text(L("طريقة تجهيز الاختصار")); Text(L("خطوة بخطوة بالصور")).lq(14, .regular, .mute) } }
+            } header: { Text(L("خطوات الساعة من صحتي")) } footer: { Text(L("خطوات الآيفون تنقرأ لحالها. إذا تلبس ساعة سوّ اختصارًا مرة وحدة، وبعدها توصل خطواتها كل ما فتحت لقمة.")).font(.lq(13)) }
             Section(L("آخر 7 أيام")) { ForEach(Day.last(7).reversed(), id: \.self) { d in LabeledContent(dayTitle(d), value: "\(model.summary(d).log.steps)") } }
         }
         .titled(L("الخطوات")).refreshable { await Steps.shared.sync(model) }
-    }
-    private func guide(_ n: Int, _ a: String, _ b: String) -> some View {
-        HStack(spacing: 12) {
-            Text("\(n)").lq(15, .bold, .brand).frame(width: 30, height: 30).background(Color.brandSoft, in: Circle())
-            VStack(alignment: .leading, spacing: 1) { Text(a).lq(15, .medium); Text(verbatim: b).lq(12, .regular, .mute) }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -312,13 +301,13 @@ struct AdvancedView: View {
             if let l = c.link {
                 Section {
                     HStack(spacing: 14) { Round("check", 46, fill: .brand, tint: .onBrand); VStack(alignment: .leading, spacing: 1) { Text(L("السيرفر مربوط")).font(.lq(17, .semi)); Text(URL(string: l.base)?.host ?? l.base).lq(13, .regular, .mute) } }.padding(.vertical, 4)
-                    Button { UIPasteboard.general.string = l.connector; model.show(L("انتسخ رابط الكونيكتور")) } label: { HStack { Icon("copy", 19); Text(L("انسخ رابط الكونيكتور")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
-                    Link(destination: URL(string: "https://claude.ai/settings/connectors")!) { HStack { Icon("sparkle", 19); Text(L("افتح كونيكترات Claude")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
+                    Button { UIPasteboard.general.string = l.connector; model.show(L("انتسخ رابط الموصل")) } label: { HStack { Icon("copy", 19); Text(L("انسخ رابط الموصل")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
+                    Link(destination: URL(string: "https://claude.ai/settings/connectors")!) { HStack { Icon("sparkle", 19); Text(L("افتح موصلات Claude")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
                     Button(L("زامن الآن")) { Task { await c.sync() } }.action().disabled(c.syncing || !c.online)
                     if let e = c.error { Text(e).lq(14, .regular, .over) }
-                    if c.locked { Button(L("اكتب رمز السيرفر")) { asking = true }.action() }
+                    if c.locked { Button(L("اكتب رمزك السري")) { asking = true }.action() }
                     Button(L("فصل السيرفر"), role: .destructive) { leaving = true }.action(.over)
-                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("في Claude أضف كونيكتور مخصص والصق الرابط. الرابط سري: أي شخص معه يقدر يقرأ يومياتك. للجهاز الثاني الصق نفس الرابط هنا.")).font(.lq(13)) }
+                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("في Claude أضف موصل مخصص والصق الرابط. الرابط سري: أي شخص معه يقدر يقرأ يومياتك. للجهاز الثاني الصق نفس الرابط هنا.")).font(.lq(13)) }
                 Section(L("وش يطلع من الجوال")) {
                     fact("clock", L("آخر 7 أيام فقط من الأكل والتمارين والماء والصيام والوزن")); fact("image", L("الصور تنحذف أول ما يقراها Claude أو بعد 24 ساعة")); fact("trash", L("السيرفر يمسح كل شي إذا ما استخدمته أسبوع")); fact("user", L("صور التقدم وإبر GLP-1 ما تطلع من جوالك أبدًا"))
                 }
@@ -327,7 +316,7 @@ struct AdvancedView: View {
                     TextField("", text: $address, prompt: Text(verbatim: "luqma.example.workers.dev").foregroundStyle(Color.mute)).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight)
                     Button { connect(address) } label: { HStack { if busy { ProgressView() }; Text(busy ? L("نتأكد من السيرفر") : L("اربط")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }.disabled(busy || address.isEmpty)
                     if let e = c.error { Text(e).lq(14, .regular, .over) }
-                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("الصق عنوان سيرفرك على Cloudflare، أو رابط كونيكتور من جهاز ثاني. بعد الربط يقدر Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات. خطوات تجهيز السيرفر في صفحة المشروع على GitHub.")).font(.lq(13)) }
+                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("الصق عنوان سيرفرك على Cloudflare، أو رابط موصل من جهاز ثاني. بعد الربط يقدر Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات. خطوات تجهيز السيرفر في صفحة المشروع على GitHub.")).font(.lq(13)) }
                 Section { Link(L("خطوات تجهيز السيرفر"), destination: URL(string: "https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE.md")!).action() }
             }
             Section {
@@ -340,11 +329,11 @@ struct AdvancedView: View {
             } header: { Text(L("الذكاء الاصطناعي داخل التطبيق")) } footer: { Text(L("يشغّل سؤال المدرب وقراءة صور الوجبات والملصقات فورًا، بمفتاحك من أي مزود.")).font(.lq(13)) }
         }
         .titled(L("إعدادات متقدمة")).navigationBarTitleDisplayMode(.inline)
-        .alert(L("اكتب رمز السيرفر"), isPresented: $asking) {
-            SecureField(L("رمز السيرفر"), text: $code)
+        .alert(L("اكتب رمزك السري"), isPresented: $asking) {
+            SecureField(L("الرمز السري"), text: $code)
             Button(L("اربط")) { let t = code.trimmingCharacters(in: .whitespacesAndNewlines); code = ""; if !t.isEmpty { connect(c.link?.connector ?? address, t) } }
             Button(L("إلغاء"), role: .cancel) { code = "" }
-        } message: { Text(L("الرمز اللي حطه صاحب السيرفر في Cloudflare باسم OWNER_CODE.")) }
+        } message: { Text(L("نفس الرمز السري اللي حطيته في Cloudflare باسم OWNER_CODE. تكتبه مرة وحدة لكل جهاز.")) }
         .confirmationDialog(L("نفصل السيرفر ونمسح بياناتك منه؟ يومياتك تبقى في جوالك."), isPresented: $leaving, titleVisibility: .visible) {
             Button(L("افصل وامسح"), role: .destructive) { Task { if await !c.disconnect() { model.alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.") } } }
         }

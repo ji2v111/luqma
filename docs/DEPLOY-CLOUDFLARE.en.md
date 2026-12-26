@@ -8,7 +8,7 @@ This guide is for people who want Claude to read their day, log for them and rea
 
 **You need:** a [Cloudflare](https://dash.cloudflare.com/sign-up) account, a [GitHub](https://github.com/signup) account and a [Claude](https://claude.ai) account.
 
-[1. Server](#1-create-your-server) · [2. Link](#2-get-the-connector-link-from-luqma) · [3. Claude](#3-add-the-link-in-claude) · [Product photos](#product-photos) · [Privacy](#what-the-server-keeps-and-for-how-long) · [Updating](#updating-your-copy) · [Troubleshooting](#if-something-does-not-work)
+[1. Server](#1-create-your-server) · [Secret code](#your-secret-code-owner_code) · [2. Link](#2-get-the-connector-link-from-luqma) · [3. Claude](#3-add-the-link-in-claude) · [Product photos](#product-photos) · [Privacy](#what-the-server-keeps-and-for-how-long) · [Updating](#updating-your-copy) · [Troubleshooting](#if-something-does-not-work)
 
 ## 1. Create your server
 
@@ -20,20 +20,45 @@ This guide is for people who want Claude to read their day, log for them and rea
 
 1. Press the button above and sign in to Cloudflare.
 2. Connect your GitHub account. A copy of the project is created there under your name.
-3. Leave the names as they are, and enter a code of your own in `OWNER_CODE`: 12 characters or more, used nowhere else. Save it, because Cloudflare will not show it again.
-4. Press **Deploy** and wait for it to finish. You get an address ending in `workers.dev`. That is your site. Open it.
+3. Leave the names as they are. In `OWNER_CODE` enter **a secret code you make up**, like a password, and save it for yourself. [What is this code?](#your-secret-code-owner_code)
+4. Press **Deploy** and wait for it to finish. If there was no `OWNER_CODE` field, carry on and add it afterwards. You get an address ending in `workers.dev`. That is your site. Open it.
 
 The database is created for you.
 
-### If the page did not ask for `OWNER_CODE`
+## Your secret code (`OWNER_CODE`)
 
-The code locks the server to you: anyone with the address can open the app, but cannot link a device to your server. Without a code no device is accepted, yours included. Add it like this:
+**`OWNER_CODE` is a secret code you make up, like a password for your server.** It must be saved in Cloudflare so that your server can link with the Luqma app. You enter the same code in two places:
 
-![Adding the code in the settings of luqma](images/guide/en-secret.png)
+| Where | When | Why |
+|---|---|---|
+| In **Cloudflare**, under the name `OWNER_CODE` | Once | So the server knows your code |
+| In **Luqma**, when you tap **Create the connector link** | Once per device | The server compares it with its own, and links your device if they match |
 
-1. Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) → **luqma** → **Settings** → **Variables and Secrets** → **Add**.
-2. Type **Secret**, name `OWNER_CODE`, value your code. Do not choose Text, which is wiped by every deployment.
-3. Press **Deploy**. You change the code later in the same way.
+- **Without it no device can link, yours included.** Anyone else who knows your site's address can open the app, but cannot get into your server.
+- **How to choose it:** 12 characters or more, used nowhere else. Any language and spaces are fine.
+- **Save it** in your password manager, because Cloudflare does not show it again. Do not send it to anyone.
+
+**Did you enter it on the deploy page?** You are done, go to [step 2](#2-get-the-connector-link-from-luqma).
+
+### The deploy page did not ask for it, or you want to change it
+
+Add it yourself in Cloudflare:
+
+![Opening the settings of luqma, adding the secret code, then saving](images/guide/en-secret.png)
+
+1. Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and press **luqma**.
+2. Open **Settings**, go down to **Variables and Secrets**, and press **Add**.
+3. Fill in the three fields:
+
+   | Field | What to enter |
+   |---|---|
+   | **Type** | Choose **Secret**. Do not choose Text, which stays visible and is wiped by every deployment |
+   | **Variable name** | Exactly `OWNER_CODE`, in capitals and with no spaces |
+   | **Value** | The secret code you made up |
+
+4. Press **Deploy** to save it.
+
+To change the code later, edit it in the same place. Linked devices stay linked, and any device you link afterwards needs the new code.
 
 ## 2. Get the connector link from Luqma
 
@@ -48,7 +73,7 @@ Open **your own site** from step 1, not the public one.
 ![Creating the link, entering the code and copying](images/guide/en-app-2.jpg)
 
 4. Tap **Create the connector link**.
-5. Enter the code you put in `OWNER_CODE`, then **Link**.
+5. Enter the same **secret code** you saved in Cloudflare as `OWNER_CODE`, then **Link**.
 6. When it says **Server linked**, tap **Copy connector link**.
 
 **In the iPhone app** the steps are the same, but you enter your site's address first.
@@ -89,14 +114,15 @@ The deploy button gives you a fixed copy that does not update by itself. To be a
 
 1. On the [project page](https://github.com/ji2v111/luqma) press **Fork**.
 2. In Cloudflare: [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) → **Create application** → **GitHub** → choose your fork.
-3. **Build command:** `npm run build`, **Deploy command:** `npx wrangler deploy`. Deploy, then add `OWNER_CODE` as above.
+3. **Build command:** `npm run build`, **Deploy command:** `npx wrangler deploy`. Deploy, then [add your secret code](#the-deploy-page-did-not-ask-for-it-or-you-want-to-change-it).
 
 When there is an update, open your fork on GitHub and press **Sync fork**. Your site then updates itself.
 
 ## If something does not work
 
-- **"This server is private":** enter exactly the value in `OWNER_CODE`. If you forgot it, change it under **Variables and Secrets**.
-- **A linked device asks for the code again:** it was away for more than a week, so the server cleared it. Enter the code again; the data on your device is untouched.
+- **"This server is private":** enter your secret code.
+- **"The secret code is wrong":** it differs from the one in Cloudflare, or none was added. If you forgot it, [set a new one](#the-deploy-page-did-not-ask-for-it-or-you-want-to-change-it), and check that the name is `OWNER_CODE` and the type is Secret.
+- **A linked device asks for the secret code again:** it was away for more than a week, so the server cleared it. Enter the code again; the data on your device is untouched.
 - **Claude does not see your latest entry:** open Luqma while online, then Advanced settings → **Sync now**.
 - **The deployment failed:** open luqma in Cloudflare → **Deployments** and read the last lines of the log.
 

@@ -6,6 +6,7 @@ import { SearchView, FoodDetail, intoMeal } from './food.js';
 import { FastingCard, GLP1Card, WaterView, ExerciseView } from './habits.js';
 import { MeasureEntry, NutritionView } from './progress.js';
 import { MoreView, AdvancedView } from './more.js';
+import { HealthGuide } from './guide.js';
 
 export const short = k => (k === 'carbs' ? L('كارب') : k === 'protein' ? L('بروتين') : k === 'fat' ? L('دهون') : tr(NUTRIENTS[k][0]));
 export const unitOf = k => tr(NUTRIENTS[k][1]);
@@ -17,7 +18,7 @@ export const CloudButton = () => html`<button class=${cx('ic glass cloud', !Clou
 export function TabTitle({ t, sub }) { return html`<header class="tabtitle"><div><h1>${t}</h1><p>${sub}</p></div><div class="row"><${CloudButton} /><${Look} /></div></header>`; }
 
 export function Today() {
-  const s = app.summary(), over = s.remaining < 0, j = app.journal, h = new Date().getHours();
+  const s = app.summary(), over = s.remaining < 0, j = app.journal, h = new Date().getHours(), canPaste = !Cloud.link && app.day === Day.key() && Prefs.get('pasteSteps', false);
   const greet = app.day !== Day.key() ? dayTitle(app.day) : h >= 4 && h < 12 ? L('صباح الخير') : h >= 12 && h < 17 ? L('نهارك سعيد') : L('مساء الخير');
   const mins = s.exercises.reduce((t, e) => t + e.minutes, 0), ex = s.exercises.at(-1), w = j.weight(app.day);
   const fig = (t, v) => html`<div><b dir="ltr">${v}</b><span>${t}</span></div>`;
@@ -40,7 +41,7 @@ export function Today() {
       })}</div><//>
       <${Heading} t=${L('عاداتك')} />
       <${Rise} i=${3}><div class="habits"><${WaterTile} ml=${s.log.waterMl} />
-        <div class="tilebox"><button class="card tile" onClick=${() => Nav.open(StepsView)}><span class="row sp"><b>${L('الخطوات')}</b><span style="color:var(--carbs)"><${Icon} n="sneaker-move" s=${21} /></span></span><span><strong>${Fmt.big(s.log.steps)}</strong><${Bar} v=${s.log.steps} goal=${app.settings.stepGoal} color="var(--carbs)" /></span></button>${!Cloud.link && app.day === Day.key() && Prefs.get('pasteSteps', false) && html`<button class="tilepaste" onClick=${pasteSteps}>${L('تحديث')}</button>`}</div>
+        <div class="tilebox"><button class="card tile" onClick=${() => Nav.open(StepsView)}><span class="row sp"><b>${L('الخطوات')}</b>${!canPaste && html`<span style="color:var(--carbs)"><${Icon} n="sneaker-move" s=${21} /></span>`}</span><span><strong>${Fmt.big(s.log.steps)}</strong><${Bar} v=${s.log.steps} goal=${app.settings.stepGoal} color="var(--carbs)" /></span></button>${canPaste && html`<button class="tilepaste" onClick=${pasteSteps}>${L('تحديث')}</button>`}</div>
         <button class="card tile" onClick=${() => Nav.open(ExerciseView)}><span class="row sp"><b>${L('التمرين')}</b><span style="color:var(--protein)"><${Icon} n="person-simple-run" s=${21} /></span></span><span><strong>${Fmt.int(mins)} <small>${L('دقيقة')}</small></strong><span class="one mute s">${ex ? tr(ex.name) + (ex.isCardio ? L('، ') + app.energy(ex.calories) : '') : L('سجّل تمرين')}</span></span></button></div><//>
       ${(app.settings.showFasting || j.activeFast()) && html`<${FastingCard} />`}
       ${app.settings.showGLP1 && html`<${GLP1Card} />`}
@@ -100,25 +101,11 @@ async function pasteSteps() {
   Prefs.set('pasteSteps', true);   // from now on the button is on Today as well
   app.change(L('%@ خطوة انضافت', Fmt.big(n)), j => j.updateLog(Day.key(), { steps: n }));
 }
-/** The iPhone's Shortcuts app is the one way a web page gets anything from Health: copied, or sent to the user's own server. */
-function HealthGuide({ nav }) {
-  const linked = !!Cloud.link, sheet = (n, a, b) => html`<div class="line"><span class="stepno">${n}</span><span class="grow">${a}${b && html`<small><bdi>${b}</bdi></small>`}</span></div>`;
-  const copy = async () => { try { await navigator.clipboard.writeText(Cloud.steps); app.show(L('انتسخ الرابط')); } catch { ask({ title: L('رابط الخطوات'), input: Cloud.steps, cancel: null }); } };
-  return html`<${Page} t=${L('الخطوات من صحتي')} nav=${nav}><${Form}>
-    <${Section} t=${L('اختصار تسويه مرة وحدة')} foot=${L('إذا تلبس ساعة، خلّ المصدر الساعة فقط عشان ما تنحسب الخطوات مرتين.')}>
-      ${sheet(1, L('افتح تطبيق الاختصارات وأنشئ اختصارًا جديدًا'), 'Shortcuts')}
-      ${sheet(2, L('أضف إجراء البحث عن عينات صحية، واختر الخطوات وتاريخ البدء اليوم'), 'Find Health Samples: Steps, Start Date is today')}
-      ${sheet(3, L('أضف إجراء حساب الإحصائيات واختر المجموع'), 'Calculate Statistics: Sum')}
-      ${linked ? sheet(4, L('أضف إجراء جلب محتويات الرابط: الصق رابطك، وبعده مباشرة نتيجة المجموع'), 'Get Contents of URL') : sheet(4, L('أضف إجراء النسخ إلى الحافظة'), 'Copy to Clipboard')}
-      ${linked ? sheet(5, L('من تبويب الأتمتة: تطبيق، ثم عند فتحه، واختر تطبيقًا تفتحه كثير مثل واتساب، وشغّله فورًا بدون سؤال'), 'Automation: App, Is Opened, Run Immediately') : sheet(5, L('من قائمة الاختصار: أضفه إلى الشاشة الرئيسية، وحطه جنب لقمة'), 'Add to Home Screen')}
-      ${linked && html`<${Act} icon="copy" on=${copy}>${L('انسخ رابطك')}<//>`}<//>
-    <p class="mute s padx">${linked ? L('كل ما فتحت هالتطبيق وعندك إنترنت توصل خطواتك لسيرفرك، وتلقاها في لقمة. الرابط سري مثل رابط الكونيكتور.') : L('اضغط الاختصار، ثم افتح لقمة واضغط تحديث في بطاقة الخطوات. إذا طلعت لك فقاعة لصق صغيرة اضغطها. وإذا ربطت سيرفرك من الإعدادات المتقدمة تتحدث الخطوات لحالها.')}</p><//><//>`;
-}
 /** A browser cannot read the phone's step counter: the steps come from a Shortcut, or are typed. */
 export function StepsView({ nav }) {
   const s = app.summary();
   return html`<${Page} t=${L('الخطوات')} nav=${nav}><${Form}>
-    <${Section} t=${L('من تطبيق صحتي')} foot=${L('المتصفح ما يقدر يقرأ صحتي بنفسه، فيوصّلها اختصار بسيط على الآيفون.')}><${Act} icon="arrows-clockwise" on=${pasteSteps}>${L('تحديث خطوات اليوم')}<//><${Go} a=${L('طريقة تجهيز الاختصار')} icon="heart" on=${() => nav.page(HealthGuide)} /><//>
+    <${Section} t=${L('من تطبيق صحتي')} foot=${L('المتصفح ما يقدر يقرأ صحتي بنفسه، فيوصّلها اختصار بسيط على الآيفون.')}><${Act} icon="arrows-clockwise" on=${pasteSteps}>${L('تحديث خطوات اليوم')}<//><${Go} a=${L('طريقة تجهيز الاختصار')} sub=${L('خطوة بخطوة بالصور')} icon="heart" on=${() => nav.page(HealthGuide)} /><//>
     <${Section} t=${dayTitle(app.day)} ><${NumberField} a=${L('الخطوات')} v=${s.log.steps} on=${v => v <= 200000 && app.change(null, j => j.updateLog(app.day, { steps: Math.round(v) }))} /><//>
     <${Section}><${NumberField} a=${L('هدف الخطوات')} v=${app.settings.stepGoal} on=${v => v >= 100 && v <= 100000 && app.set({ stepGoal: Math.round(v) })} /><//>
     <${Section} t=${L('آخر 7 أيام')}>${Day.last(7).reverse().map(d => html`<${Line} a=${dayTitle(d)} b=${Fmt.big(app.journal.log(d).steps)} />`)}<//><//><//>`;

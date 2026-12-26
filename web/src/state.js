@@ -213,7 +213,7 @@ export const Cloud = {
     if (text.trim()) {
       let u; try { u = new URL(text.trim()); } catch { /* reported below */ }
       const m = u?.pathname.match(/^\/mcp\/([\w-]{32,64})$/);
-      if (!m) { Cloud.error = L('الصق رابط الكونيكتور كامل من جهازك الثاني.'); refresh(); return false; }
+      if (!m) { Cloud.error = L('الصق رابط الموصل كامل من جهازك الثاني.'); refresh(); return false; }
       if (u.origin !== location.origin) { Cloud.error = L('الرابط من سيرفر ثاني. افتح لقمة من %@ واربط من هناك.', u.host); refresh(); return false; }
       key = m[1];
     } else key = urlSafe(crypto.getRandomValues(new Uint8Array(32)));
@@ -239,7 +239,7 @@ export const Cloud = {
     const r = await fetch(`${Cloud.link.base}/api/${path}`, { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Cloud.link.key, ...(Cloud.link.code && { 'x-owner-code': encodeURIComponent(Cloud.link.code) }) }, body: JSON.stringify(body) });
     if (r.ok && r.headers.get('content-type')?.includes('json')) return r.json();
     Cloud.locked = r.status === 403;
-    const e = Cloud.locked ? new Error(Cloud.link.code ? L('الرمز غير صحيح، أو ما انضاف للسيرفر.') : L('هذا السيرفر خاص بصاحبه، ويحتاج رمز السيرفر.')) : new Error((r.status === 429 ? L('طلبات كثيرة، نحاول بعد دقيقة.') : r.ok || r.status === 404 || r.status === 405 ? L('الرابط ما فيه سيرفر لقمة.') : L('السيرفر رد بخطأ')) + ` (${r.status})`);
+    const e = Cloud.locked ? new Error(Cloud.link.code ? L('الرمز السري غير صحيح، أو ما انضاف في Cloudflare.') : L('هذا السيرفر خاص بصاحبه، ويحتاج الرمز السري.')) : new Error((r.status === 429 ? L('طلبات كثيرة، نحاول بعد دقيقة.') : r.ok || r.status === 404 || r.status === 405 ? L('الرابط ما فيه سيرفر لقمة.') : L('السيرفر رد بخطأ')) + ` (${r.status})`);
     e.shown = true;
     throw e;
   },

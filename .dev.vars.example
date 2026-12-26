@@ -1,2 +1,2 @@
-# Your own server code. A new device can link only with it. 12 characters or more, used nowhere else.
+# Your secret code, like a password for your server. A device can link only with it. 12 characters or more, used nowhere else.
 OWNER_CODE=

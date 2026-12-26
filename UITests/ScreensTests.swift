@@ -7,6 +7,8 @@ final class ScreensTests: XCTestCase {
 
     private func launch(_ args: String..., lang: String = "ar", theme: String = "1") {
         app.launchArguments = ["-lang", lang, "-theme", theme] + args
+        // A slow machine may show a permission question after its test has moved on, and it would cover every later test.
+        for _ in 0..<3 where permission.exists { permission.tap(); sleep(1) }
         app.launch()
     }
     private func shot(_ name: String) {
@@ -21,9 +23,9 @@ final class ScreensTests: XCTestCase {
         for _ in 0..<5 where !b.isHittable { app.swipeUp(velocity: .slow) }
         b.tap()
     }
-    private func allow() {
-        let b = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons.matching(NSPredicate(format: "label IN {'Allow','OK','سماح','موافق'}")).firstMatch
-        if b.waitForExistence(timeout: 3) { b.tap() }
+    private let permission = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons.matching(NSPredicate(format: "label IN {'Allow','OK','سماح','موافق'}")).firstMatch
+    private func allow(_ t: TimeInterval = 3) {
+        if permission.waitForExistence(timeout: t) { permission.tap() }
     }
     private func close() { app.buttons["إغلاق"].firstMatch.tap(); sleep(1) }
 
@@ -71,7 +73,7 @@ final class ScreensTests: XCTestCase {
         wait(has("وجباتك"), "today", 20)
         for (i, t) in ["باركود", "قلها بصوتك", "صوّر وجبتك", "صوّر ملصق منتج ويقراه Claude", "سريعة", "ماء", "وزن", "تمرين", "صيام"].enumerated() {
             tab("تسجيل"); if i == 0 { wait(has("وش تبي تسجل"), "add menu"); shot("60-add") }
-            tap(t); sleep(1); if i == 0 { allow() }
+            tap(t); sleep(1); if i == 0 { allow(15) }
             wait(app.buttons["إغلاق"].firstMatch, "\(t) opened"); shot("6\(i + 1)-sheet"); close()
         }
     }

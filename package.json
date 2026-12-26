@@ -18,7 +18,7 @@
   "cloudflare": {
     "bindings": {
       "OWNER_CODE": {
-        "description": "A code of your own, 12 characters or more and used nowhere else. Luqma asks for it when you link a device. / رمز من عندك، 12 حرفًا أو أكثر."
+        "description": "Your secret code, like a password for your server. Make one up: 12 characters or more, used nowhere else. Luqma asks for it once on each device you link. / رمزك السري، مثل كلمة مرور لسيرفرك. اخترعه أنت: 12 حرفًا أو أكثر. لقمة تطلبه مرة وحدة عند ربط كل جهاز."
       }
     }
   }

@@ -11,7 +11,7 @@ const server = !process.env.CF_PAGES && !process.env.LUQMA_PUBLIC;
 const web = fileURLToPath(new URL('.', import.meta.url)), root = join(web, '..'), dist = join(web, 'dist');
 const read = p => readFileSync(join(root, p), 'utf8'), core = 'Packages/LuqmaCore/Sources/LuqmaCore/';
 rmSync(dist, { recursive: true, force: true });
-for (const d of ['src', 'vendor', 'data', 'dishes']) mkdirSync(join(dist, d), { recursive: true });
+for (const d of ['src', 'vendor', 'data', 'dishes', 'guide']) mkdirSync(join(dist, d), { recursive: true });
 cpSync(join(web, 'public'), dist, { recursive: true });
 cpSync(join(web, 'src'), join(dist, 'src'), { recursive: true });
 cpSync(join(web, 'vendor'), join(dist, 'vendor'), { recursive: true });
@@ -41,6 +41,7 @@ for (const d of readdirSync(assets).filter(d => d.startsWith('icon-'))) {
   icons[d.slice(5, -9)] = readFileSync(join(assets, d, f), 'utf8').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, '');
 }
 writeFileSync(join(dist, 'src/data.js'), `export const EN=${JSON.stringify(JSON.parse(read('App/Resources/en.json')))};\nexport const DISHES=${JSON.stringify(table)};\nexport const CATALOG=${JSON.stringify(catalog)};\nexport const CARDIO=${JSON.stringify(cardio)};\nexport const STRENGTH=${JSON.stringify(strength)};\nexport const ICONS=${JSON.stringify(icons)};\nexport const PROVIDERS=${JSON.stringify(providers)};\nexport const SERVER=${server};\n`);
+for (const f of readdirSync(join(root, 'App/Resources/Guide'))) cpSync(join(root, 'App/Resources/Guide', f), join(dist, 'guide', f.replace(/^guide-/, '')));
 for (const f of readdirSync(join(root, 'App/Resources/Dishes'))) cpSync(join(root, 'App/Resources/Dishes', f), join(dist, 'dishes', f.replace(/^dish-/, '')));
 
 // The service worker keeps every file, so the app opens and works without internet from the second visit on.

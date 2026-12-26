@@ -163,7 +163,7 @@ final class Cloud {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         locked = code == 403
         guard code == 200 else {
-            if locked { throw Failure(text: l.code.isEmpty ? L("هذا السيرفر خاص بصاحبه، ويحتاج رمز السيرفر.") : L("الرمز غير صحيح، أو ما انضاف للسيرفر.")) }
+            if locked { throw Failure(text: l.code.isEmpty ? L("هذا السيرفر خاص بصاحبه، ويحتاج الرمز السري.") : L("الرمز السري غير صحيح، أو ما انضاف في Cloudflare.")) }
             throw Failure(text: code == 429 ? L("طلبات كثيرة، نحاول بعد دقيقة.") : code == 404 ? L("الرابط ما فيه سيرفر لقمة.") : L("السيرفر رد بخطأ") + " (\(code))")
         }
         return d

@@ -91,9 +91,9 @@ test('works with the network and the site gone, for every food and picture', asy
 test('connector: app to Claude, Claude to app, a product photo, a second device, and leaving', async () => {
   const p = await open('?still&nosw&demo');
   await connect(p);
-  const create = top(p, 'button').getByText('أنشئ رابط الكونيكتور'), code = p.locator('.dialog input');
+  const create = top(p, 'button').getByText('أنشئ رابط الموصل'), code = p.locator('.dialog input');
   await create.click(); await code.fill('غلط'); await code.press('Enter');
-  await top(p, '.line.bad').getByText('الرمز غير صحيح').waitFor();
+  await top(p, '.line.bad').getByText('الرمز السري غير صحيح').waitFor();
   await create.click(); await code.fill('رمز سري'); await code.press('Enter');
   await top(p, 'b').getByText('السيرفر مربوط').waitFor();
   assert.ok(p.errors.splice(0).every(e => e.includes('403')));   // the browser logs each refused request
@@ -117,7 +117,7 @@ test('connector: app to Claude, Claude to app, a product photo, a second device,
   assert.ok(await b.evaluate(() => luqma.summary().meal(2).some(e => JSON.stringify(e).includes('شوربة خضار'))));
   await b.end();
   await top(p, 'button').getByText('فصل السيرفر').click(); await p.locator('.panel .btn.bad').click();
-  await top(p, 'button').getByText('أنشئ رابط الكونيكتور').waitFor();
+  await top(p, 'button').getByText('أنشئ رابط الموصل').waitFor();
   assert.equal((await mcp(link, 'get_day').catch(e => ({ gone: e.message }))).meals?.some(m => m.entries.length) ?? false, false);
   await p.end();
 });
@@ -127,7 +127,7 @@ test('the public copy has no server and says how to get one', async () => {
   await p.route('**/src/data.js', async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('SERVER=true', 'SERVER=false') }); });
   await p.goto(base + '?still&demo'); await p.waitForFunction(() => window.luqma); await connect(p);
   await top(p, 'a').getByText('خطوات تجهيز السيرفر').waitFor();
-  assert.equal(await top(p, 'button').getByText('أنشئ رابط الكونيكتور').count(), 0);
+  assert.equal(await top(p, 'button').getByText('أنشئ رابط الموصل').count(), 0);
   await c.close();
 });
 
@@ -194,7 +194,10 @@ test('steps from Health: pasted from a shortcut, or sent to the linked server', 
   await copy('١٢٬٣٤٥٫٦'); await paste(); await p.waitForFunction(() => luqma.summary().log.steps === 12346);
   await p.locator('.tilepaste').waitFor({ state: 'attached' });
   await copy('موعد الساعة 9'); await paste(); await p.getByText('ما لقينا عدد خطوات').waitFor(); assert.equal(await steps(), 12346);
-  await top(p, '.line.go').first().click(); await p.getByText('أضف إجراء النسخ إلى الحافظة').waitFor();
+  await top(p, '.line.go').first().click(); await top(p, '.ghero .btn').click();
+  for (let i = 1; i < 11; i++) { await p.getByText(`الخطوة ${i} من 11`).waitFor(); await p.waitForFunction(() => { const x = document.querySelector('.gshot img'); return !x || x.complete && x.naturalWidth > 0; }); await top(p, '.gnav .btn').last().click(); }
+  await top(p, '.gnav .btn').first().click(); await p.getByText('الخطوة 10 من 11').waitFor();
+  await p.goBack(); await p.getByText('كمّل من الخطوة 10').waitFor();   // the place is kept
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
   await p.evaluate(async () => { const { Cloud } = await import('/src/state.js'); if (!await Cloud.connect('', 'رمز سري')) throw new Error(Cloud.error); });
   const link = await p.evaluate(async () => (await import('/src/state.js')).Cloud.steps);
