@@ -86,7 +86,7 @@ export const Ask = {
     if (before?.recipes?.length && n <= 14 && said('change', t) && kind !== 'off' && !asking) return { do: 'write', from: before.recipes[0] };
     if (kind === 'hello') return { do: 'say', text: /شكر|مشكور|تسلم|عافي|thank/.test(t) ? L('حياك الله، أنا موجود متى ما احتجتني') : L('يا هلا! اسألني عن أكلك أو قل لي وش تبي تطبخ') };
     if (kind !== 'ok') return { do: 'off', sure: kind === 'off' };
-    const kg = t.match(/^(?:سجل |log )?(?:وزني|my weight is|i weigh|weight) ?(?:اليوم|الحين|صار|now)? ?(\d{2,3}(?: \d)?)(?: ?(?:كيلو|كجم|كغ|kg|kilos?))?$/);
+    const kg = t.match(/^(?:سجل |log )?(?:وزني|my weight(?: is)?|i weigh|weight) ?(?:اليوم|الحين|صار|now|today(?: is)?)? ?(\d{2,3}(?: \d)?)(?: ?(?:كيلو|كجم|كغ|kg|kilos?))?$/);
     if (kg) { const v = +kg[1].replace(' ', '.'); if (v >= 25 && v <= 350) return { do: 'weight', kg: v }; }
     if (!asking && said('drank', t) && /(^| )(ال)?(ماء|مويه|مويا|water)( |$)/.test(t)) {
       const it = parsePhrase(q).find(x => /ماء|مويه|مويا|water/.test(x.query)), ml = Math.round((it?.quantity ?? 1) * ({ ml: 1, liter: 1000, can: 330 }[it?.unit] ?? (it?.quantity >= 50 ? 1 : 250)));

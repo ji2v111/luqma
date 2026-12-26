@@ -8,7 +8,7 @@
 
 يوميات أكل وماء وتمارين ووزن بالعربي والإنجليزي. نسختان بنفس التصميم والوظائف: **تطبيق آيفون** بـ Swift وSwiftUI، و**تطبيق ويب** يتثبت على أي جهاز ويشتغل كاملًا بدون إنترنت. يومياتك في جهازك، والتسجيل ما يحتاج حساب
 
-**[افتح لقمة الآن](https://luqma-71e.pages.dev)** · [ثبّتها على جهازك](docs/INSTALL-WINDOWS.md) · [خطواتك من صحتي](docs/STEPS-SHORTCUT.md) · [اربطها مع Claude](docs/DEPLOY-CLOUDFLARE.md)
+**[افتح لقمة الآن](https://luqma-71e.pages.dev)** · [اسأل المدرب](docs/COACH.md) · [ثبّتها على جهازك](docs/INSTALL-WINDOWS.md) · [خطواتك من صحتي](docs/STEPS-SHORTCUT.md) · [اربطها مع Claude](docs/DEPLOY-CLOUDFLARE.md)
 
 ![اليوم وإضافة الفطور والبحث وتفاصيل الصنف](docs/images/ar-log.jpg)
 
@@ -19,6 +19,11 @@
 [الصور](#الصور) · [الوظائف](#الوظائف) · [التشغيل والتركيب](#التشغيل-والتركيب) · [الأوفلاين والمزامنة](#الأوفلاين-والمزامنة) · [الخصوصية](#الخصوصية) · [الهوية](#الهوية) · [البنية](#البنية) · [البناء والاختبار](#البناء-والاختبار) · [مصادر البيانات والرخص](#مصادر-البيانات-والرخص)
 
 ## الصور
+
+### اسأل المدرب
+اكتب له بكلامك: يسجل لك، ويختار عشاك من الباقي في يومك، ويكتب لك وصفة كاملة تراجعها وتضيفها. [وش تقول له وكيف يشتغل](docs/COACH.md)
+
+![أمثلة على محادثات مع المدرب](docs/images/ar-chat.jpg)
 
 ### الوصفات: الخطة، الوصفة المختصرة، والوصفة بالتفصيل
 ![الوصفات](docs/images/ar-recipes.jpg)
@@ -39,7 +44,7 @@
 | **الوصفات والخطة** | أكثر من 950 وصفة بوصف مختصر وصفحة تفصيلية ووضع طبخ خطوة خطوة، المقادير لشخص واحد وتكبّرها، وتحدد كم أكلت منها. وصفاتك واستيراد وصفة، ووصفات يكتبها لك المدرب وتوصلك من ناس غيرك. **خطة على اختياراتك:** أي وجبات تاكل وكم سناك وحجم كل وجبة، وش تشيل من أكلك (كل اللحوم، البصل، المكسرات أو أي مكوّن)، من أي مطابخ، وقت الطبخ، وعدد الأيام من يوم إلى 14، والسعرات والبروتين تتوزع على وجباتك بنسبة معتادة. تبدّل أي وصفة أو تضيف غيرها، وتنسخ المقاضي بضغطة |
 | **العادات** | ماء، خطوات، كارديو ومقاومة وجداول، صيام متقطع، متابعة GLP-1 |
 | **التقدم** | وزن وقياسات وصور، رسوم وتقرير أسبوعي، تصدير CSV ونسخة احتياطية تنفتح في النسختين، وحذف نهائي لبياناتك من الجهاز |
-| **المدرب** | تحليل أسبوعك واقتراح وجبة بدون إنترنت، وسؤال حر بمفتاحك من أي مزود ذكاء اصطناعي: Claude وChatGPT وGemini وغيرها (اختياري) |
+| **[المدرب](docs/COACH.md)** | شات يسجل لك أكلك وماءك ووزنك من كلامك ويجاوب عن السعرات بدون إنترنت، ويحلل أسبوعك. ومع مفتاحك من أي مزود ذكاء اصطناعي (Claude وChatGPT وGemini وغيرها، اختياري) يجاوب على أي سؤال ويكتب وصفات تراجعها قبل ما تنضاف |
 | **موصل Claude** | Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات ويرجع الكميات. من الإعدادات ← إعدادات متقدمة |
 
 | الفرق | آيفون | ويب |
@@ -156,7 +161,7 @@ swift test --package-path Packages/LuqmaCore
 
 A diary for food, water, exercise and weight, in Arabic and English. There are two versions with the same design and features: an **iPhone app** in Swift and SwiftUI, and a **web app** that installs on any device and works fully offline. Your diary stays on your device, and logging needs no account
 
-**[Open Luqma now](https://luqma-71e.pages.dev)** · [Install it](docs/INSTALL-WINDOWS.en.md) · [Steps from Health](docs/STEPS-SHORTCUT.en.md) · [Connect it to Claude](docs/DEPLOY-CLOUDFLARE.en.md)
+**[Open Luqma now](https://luqma-71e.pages.dev)** · [Ask the coach](docs/COACH.en.md) · [Install it](docs/INSTALL-WINDOWS.en.md) · [Steps from Health](docs/STEPS-SHORTCUT.en.md) · [Connect it to Claude](docs/DEPLOY-CLOUDFLARE.en.md)
 
 ![Today, adding breakfast, search and food details](docs/images/en-log.jpg)
 
@@ -167,6 +172,11 @@ A diary for food, water, exercise and weight, in Arabic and English. There are t
 [Screenshots](#screenshots) · [Features](#features) · [Running and installing](#running-and-installing) · [Offline and sync](#offline-and-sync) · [Privacy](#privacy) · [Brand](#brand) · [Structure](#structure) · [Building and testing](#building-and-testing) · [Data sources and licences](#data-sources-and-licences)
 
 ## Screenshots
+
+### Ask the coach
+Write the way you talk: it logs for you, picks a dinner that fits the rest of your day, and writes full recipes that you check and add. [What to say and how it works](docs/COACH.en.md)
+
+![Example chats with the coach](docs/images/en-chat.jpg)
 
 ### Recipes: plan, short recipe and full recipe
 ![Recipes](docs/images/en-recipes.jpg)
@@ -187,7 +197,7 @@ A diary for food, water, exercise and weight, in Arabic and English. There are t
 | **Recipes and plan** | More than 950 recipes, each with a short description, a detailed page and a step-by-step cooking mode. Amounts start at one person and scale up, and you say how much of it you ate. Your own recipes and recipe import, recipes the coach writes for you, and ones it wrote for other people. **A plan built on your choices:** which meals you eat, how many snacks and how big each meal is, what to leave out (all meat, onion, nuts or any ingredient), which kitchens, cooking time, and 1 to 14 days, with calories and protein divided over your meals in the usual proportion. Swap or add any recipe, and copy the groceries in one tap |
 | **Habits** | Water, steps, cardio, strength and routines, intermittent fasting, GLP-1 tracking |
 | **Progress** | Weight, measurements and photos, charts and a weekly report, CSV export, a backup that opens in both versions, and permanent deletion of your data from the device |
-| **Coach** | Reads your week and suggests a meal offline. Free questions use your own key from an AI provider: Claude, ChatGPT, Gemini and others (optional) |
+| **[Coach](docs/COACH.en.md)** | A chat that logs food, water and weight from your own words, answers calorie questions offline and reads your week. With your own key from an AI provider (Claude, ChatGPT, Gemini and others, optional) it answers any question and writes recipes that you check before they are added |
 | **Claude connector** | Claude reads your day, logs for you, reads product photos and returns the amounts. In Settings → Advanced settings |
 
 | Difference | iPhone | Web |

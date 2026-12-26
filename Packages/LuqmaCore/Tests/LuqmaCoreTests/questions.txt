@@ -44,3 +44,6 @@ I ate two eggs and a banana|log 2 بيض مسلوق، 1 موز
 وزني 82.5|weight 82.5
 وزني اليوم 90 كيلو|weight 90
 سو لي خطة اسبوع|plan
+My weight today is 82.5|weight 82.5
+I drank 500 ml of water|water 500
+How much do I have left today?|left

@@ -156,7 +156,7 @@ public enum Ask {
         case .off, .unsure: return .off(sure: kind == .off)
         case .ok: break
         }
-        if let kg = groups(t, #"^(?:سجل |log )?(?:وزني|my weight is|i weigh|weight) ?(?:اليوم|الحين|صار|now)? ?(\d{2,3}(?: \d)?)(?: ?(?:كيلو|كجم|كغ|kg|kilos?))?$"#).first?[1].flatMap({ Double($0.replacingOccurrences(of: " ", with: ".")) }), (25...350).contains(kg) { return .weight(kg) }
+        if let kg = groups(t, #"^(?:سجل |log )?(?:وزني|my weight(?: is)?|i weigh|weight) ?(?:اليوم|الحين|صار|now|today(?: is)?)? ?(\d{2,3}(?: \d)?)(?: ?(?:كيلو|كجم|كغ|kg|kilos?))?$"#).first?[1].flatMap({ Double($0.replacingOccurrences(of: " ", with: ".")) }), (25...350).contains(kg) { return .weight(kg) }
         let parser = PhraseParser(isFood: env.known)
         if !asks, said("drank", t), match(t, "(^| )(ال)?(ماء|مويه|مويا|water)( |$)") {
             let it = parser.parse(q).first { match($0.query, "ماء|مويه|موية|مويا|water") }, qty = it?.quantity ?? 1
