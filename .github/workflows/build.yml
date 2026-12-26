@@ -75,6 +75,8 @@ jobs:
 
   # The icon on the Home Screen, the launch screen and the loading sign, in light and dark, kept as a download of the run.
   icon:
+    # Only when started by hand: the pictures change with the logo, not with every push.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -103,7 +105,7 @@ jobs:
             xcrun simctl launch "$ID" "$BUNDLE" -loader; sleep 3
             for N in 1 2 3; do xcrun simctl io "$ID" screenshot "look/loader-$M-$N.png"; done
             xcrun simctl io "$ID" recordVideo --codec h264 "look/loader-$M.mp4" & V=$!
-            sleep 8; kill -INT $V; wait $V || true; xcrun simctl terminate "$ID" "$BUNDLE"
+            sleep 8; kill -INT $V; for N in 1 2 3 4 5 6 7 8 9 10; do kill -0 $V 2>/dev/null || break; sleep 1; done; kill -9 $V 2>/dev/null || true; xcrun simctl terminate "$ID" "$BUNDLE"
           done
       - uses: actions/upload-artifact@v4
         if: always()
