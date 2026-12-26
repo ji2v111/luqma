@@ -106,7 +106,7 @@ struct RecipesTab: View {
         open(c, "hero") {
             ZStack(alignment: .bottomLeading) {
                 LinearGradient(colors: [Color(hex: 0x17505C), Color(hex: 0x0B2F38)], startPoint: .top, endPoint: .bottom)
-                Plate(c.recipe.asFood, 250).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).offset(x: Lang.isEnglish ? 34 : -34, y: -34)
+                Plate(c.recipe.asFood, 250).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).offset(x: 34, y: -34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("تناسب الباقي من يومك")).font(.lq(13, .medium)).opacity(0.8)
                     Text(tr(c.recipe.name)).font(.lq(25, .bold)).multilineTextAlignment(.leading)
@@ -128,7 +128,7 @@ struct RecipesTab: View {
         return VStack(alignment: .leading, spacing: 12) {
             Heading(title, link: (L("الكل"), { animate { tag = t } }))
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 12) {
+                HStack(spacing: 12) {   // a lazy row opens at its far end in Arabic
                     ForEach(list) { c in
                         open(c, "shelf\(t.rawValue)") {
                             VStack(alignment: .leading, spacing: 2) {
@@ -160,7 +160,7 @@ struct Kitchens: View {
     init(items: [Place], pick: String? = nil, all: (() -> Void)? = nil, on: @escaping (String) -> Void) { self.items = items; self.pick = pick; self.all = all; self.on = on }
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {   // a lazy row opens at its far end in Arabic
                 ForEach(items) { k in
                     let sel = k.name == pick
                     Button { on(k.name) } label: { cell(tr(k.name), "\(k.count)", sel) { Plate(k.food, 64) } }
