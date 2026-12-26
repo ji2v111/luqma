@@ -168,5 +168,5 @@ function DataView({ nav }) {
 
 function AboutView({ nav }) {
   return html`<${Page} t=${L('عن التطبيق')} nav=${nav}><${Form}><${Section} t=${L('مصادر الأغذية')}><${Line} a=${L('%@ صنف محفوظ في الجوال.', Fmt.big(app.foods.count))} /><${Act} href="https://fdc.nal.usda.gov">${L('USDA FoodData Central (ملكية عامة)')}<//><${Act} href="https://openfoodfacts.org">${L('Open Food Facts (رخصة ODbL)')}<//><${Line} a=${L('الأطباق المعلّمة «تقديري» محسوبة من وصفات منزلية شائعة، والرقم الفعلي يختلف حسب الطبخ.')} /><//>
-    <${Section}><${Line} a=${L('لقمة تطبيق شخصي مستقل، وما له علاقة بشركة MyFitnessPal. الأرقام للمتابعة العامة وليست نصيحة طبية.')} /><${Act} href="/licenses.txt">${L('رخص المكتبات المفتوحة')}<//><${Act} href="https://github.com/ji2v111/luqma">GitHub<//><//><//><//>`;
+    <${Section}><${Line} a=${L('لقمة تطبيق شخصي مستقل. الأرقام للمتابعة العامة وليست نصيحة طبية.')} /><${Act} href="/licenses.txt">${L('رخص المكتبات المفتوحة')}<//><${Act} href="https://github.com/ji2v111/luqma">GitHub<//><//><//><//>`;
 }

@@ -461,7 +461,7 @@ struct AboutView: View {
                 Link(L("Open Food Facts (رخصة ODbL)"), destination: URL(string: "https://openfoodfacts.org")!).action()
                 Text(L("الأطباق المعلّمة «تقديري» محسوبة من وصفات منزلية شائعة، والرقم الفعلي يختلف حسب الطبخ."))
             }
-            Section { Text(L("لقمة تطبيق شخصي مستقل، وما له علاقة بشركة MyFitnessPal. الأرقام للمتابعة العامة وليست نصيحة طبية.")) }
+            Section { Text(L("لقمة تطبيق شخصي مستقل. الأرقام للمتابعة العامة وليست نصيحة طبية.")) }
         }
         .titled(L("عن التطبيق"))
     }
