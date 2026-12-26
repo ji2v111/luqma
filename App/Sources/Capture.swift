@@ -190,35 +190,86 @@ final class Dictation {
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
 
-    func start(_ locale: String) async {
-        error = nil
+    /// Ends the iOS 26 analyzer.
+    @ObservationIgnored private var finish: (() -> Void)?
+    /// Results of an earlier recording may arrive late; they are not for this one.
+    @ObservationIgnored private var run = 0
+
+    /// `names` are foods to listen for.
+    func start(_ locale: String, names: [String]) async {
+        error = nil; run += 1
         let speech = await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) } }
         let mic = await AVAudioApplication.requestRecordPermission()
         guard speech == .authorized, mic else { error = L("فعّل الميكروفون والتعرف على الكلام من إعدادات الآيفون، أو اكتب أكلك."); return }
+        if #available(iOS 26, *), await analyze(locale, run) { return }
         guard let r = SFSpeechRecognizer(locale: Locale(identifier: locale)), r.isAvailable else { error = L("التعرف على الكلام غير متاح الآن. اكتب أكلك."); return }
         do {
-            let s = AVAudioSession.sharedInstance()
-            try s.setCategory(.record, mode: .measurement, options: .duckOthers)
-            try s.setActive(true, options: .notifyOthersOnDeactivation)
-            let e = AVAudioEngine(), req = SFSpeechAudioBufferRecognitionRequest()
-            req.shouldReportPartialResults = true
+            try Self.openMicrophone()
+            let e = AVAudioEngine(), req = SFSpeechAudioBufferRecognitionRequest(), id = run
+            req.shouldReportPartialResults = true; req.contextualStrings = names
             if r.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
-            Self.tap(e, req) { [weak self] v in Task { @MainActor in self?.loudness = v } }
+            Self.tap(e, { req.append($0) }) { [weak self] v in Task { @MainActor in self?.loudness = v } }
+            engine = e; request = req
             e.prepare(); try e.start()
-            engine = e; request = req; listening = true
+            listening = true
             task = r.recognitionTask(with: req) { [weak self] res, err in
                 let t = res?.bestTranscription.formattedString, end = err != nil || res?.isFinal == true
                 Task { @MainActor in
-                    if let t, !t.isEmpty { self?.text = t }
-                    if end { self?.stop() }
+                    guard let self, self.run == id else { return }
+                    if let t, !t.isEmpty { self.text = t }
+                    if end { self.stop() }
                 }
             }
         } catch { self.error = L("تعذر تشغيل الميكروفون."); stop() }
     }
+    private static func openMicrophone() throws {
+        let s = AVAudioSession.sharedInstance()
+        try s.setCategory(.record, mode: .measurement, options: .duckOthers)
+        try s.setActive(true, options: .notifyOthersOnDeactivation)
+    }
+
+    /// Apple's newer model, on the device. False when this iPhone or language lacks it; the first time it is fetched for the next recording,
+    /// so nobody waits for a download.
+    @available(iOS 26, *)
+    private func analyze(_ locale: String, _ id: Int) async -> Bool {
+        guard SpeechTranscriber.isAvailable, let l = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: locale)) else { return false }
+        let model = SpeechTranscriber(locale: l, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
+        guard await SpeechTranscriber.installedLocales.contains(where: { $0.identifier(.bcp47) == l.identifier(.bcp47) }) else {
+            Task.detached { try? await AssetInventory.assetInstallationRequest(supporting: [model])?.downloadAndInstall() }
+            return false
+        }
+        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [model]) else { return false }
+        let analyzer = SpeechAnalyzer(modules: [model]), (input, feed) = AsyncStream<AnalyzerInput>.makeStream(), e = AVAudioEngine()
+        do {
+            try await analyzer.start(inputSequence: input)
+            try Self.openMicrophone()
+            guard let convert = Converter(from: e.inputNode.outputFormat(forBus: 0), to: format) else { throw CocoaError(.featureUnsupported) }
+            Self.tap(e, { b in if let c = convert(b) { feed.yield(AnalyzerInput(buffer: c)) } }) { [weak self] v in Task { @MainActor in self?.loudness = v } }
+            e.prepare(); try e.start()
+        } catch {
+            feed.finish(); e.inputNode.removeTap(onBus: 0); await analyzer.cancelAndFinishNow()
+            return false
+        }
+        engine = e; listening = true
+        finish = { feed.finish(); Task { try? await analyzer.finalizeAndFinishThroughEndOfInput() } }
+        Task { [weak self] in
+            var said = ""
+            do {
+                for try await r in model.results {
+                    let piece = String(r.text.characters)
+                    guard let self, self.run == id else { return }
+                    let all = said + piece
+                    if r.isFinal { said = all }
+                    if !all.isEmpty { self.text = all }
+                }
+            } catch { if let self, self.run == id { self.stop() } }
+        }
+        return true
+    }
     /// The tap runs on the audio thread, so it must not inherit the main actor.
-    nonisolated private static func tap(_ e: AVAudioEngine, _ req: SFSpeechAudioBufferRecognitionRequest, _ level: @escaping @Sendable (Double) -> Void) {
+    nonisolated private static func tap(_ e: AVAudioEngine, _ use: @escaping (AVAudioPCMBuffer) -> Void, _ level: @escaping @Sendable (Double) -> Void) {
         e.inputNode.installTap(onBus: 0, bufferSize: 1024, format: e.inputNode.outputFormat(forBus: 0)) { b, _ in
-            req.append(b)
+            use(b)
             guard let d = b.floatChannelData?[0], b.frameLength > 0 else { return }
             var sum: Float = 0
             for i in 0..<Int(b.frameLength) { sum += d[i] * d[i] }
@@ -230,7 +281,29 @@ final class Dictation {
         listening = false; loudness = 0
         engine?.stop(); engine?.inputNode.removeTap(onBus: 0); engine = nil
         request?.endAudio(); request = nil; task = nil
+        finish?(); finish = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+}
+
+/// Turns the microphone's sound into the format the speech model asks for. Used only on the audio thread.
+private final class Converter {
+    private let c: AVAudioConverter
+    init?(from a: AVAudioFormat, to b: AVAudioFormat) {
+        guard let c = AVAudioConverter(from: a, to: b) else { return nil }
+        c.primeMethod = .none; self.c = c
+    }
+    private final class Once: @unchecked Sendable {
+        var buffer: AVAudioPCMBuffer?
+        init(_ b: AVAudioPCMBuffer) { buffer = b }
+        func take() -> AVAudioPCMBuffer? { defer { buffer = nil }; return buffer }
+    }
+    func callAsFunction(_ b: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        let size = AVAudioFrameCount((Double(b.frameLength) * c.outputFormat.sampleRate / c.inputFormat.sampleRate).rounded(.up)) + 1
+        guard let out = AVAudioPCMBuffer(pcmFormat: c.outputFormat, frameCapacity: size) else { return nil }
+        let once = Once(b)
+        let status = c.convert(to: out, error: nil) { _, s in let x = once.take(); s.pointee = x == nil ? .noDataNow : .haveData; return x }
+        return status == .error || out.frameLength == 0 ? nil : out
     }
 }
 
@@ -254,7 +327,7 @@ struct VoiceView: View {
                 Chips(items: [("ar-SA", "العربية"), ("en-US", "English")], pick: $locale).disabled(d.listening)
                 TextField(L("مثال: بيضتين وكوب حليب و100 جرام رز"), text: $d.text, axis: .vertical).font(.lq(20, .medium)).lineLimit(3...8).frame(minHeight: 110, alignment: .top).card(20)
                 if let e = d.error { Notice(text: e) }
-                Button { if d.listening { d.stop() } else { Task { await d.start(locale) } } } label: {
+                Button { if d.listening { d.stop() } else { Task { await d.start(locale, names: names) } } } label: {
                     ZStack {
                         ForEach(0..<3, id: \.self) { i in
                             Circle().fill(Color.brand.opacity(0.13)).frame(width: 104, height: 104).scaleEffect(d.listening ? 1 + d.loudness * (0.35 + Double(i) * 0.4) + Double(i) * 0.1 : 1)
@@ -270,6 +343,11 @@ struct VoiceView: View {
         }
         .scrollDismissesKeyboard(.interactively).background(Color.page)
         .safeAreaInset(edge: .bottom) { Button(L("عرض الأصناف")) { analyze() }.buttonStyle(.primary).disabled(d.text.trimmingCharacters(in: .whitespaces).isEmpty).padding(.horizontal, 18).padding(.bottom, 8) }
+    }
+    /// What the user eats most, then Saudi dishes; the recognizer takes up to 100.
+    private var names: [String] {
+        let foods = model.read([Portion]()) { try $0.history(byFrequency: true, limit: 60) }.map(\.food) + model.foods.dishes(of: "سعودي")
+        return Array(foods.map { locale.hasPrefix("ar") ? $0.name : $0.nameEn ?? $0.name }.prefix(100))
     }
     private func analyze() {
         d.stop()

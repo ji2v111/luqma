@@ -218,6 +218,19 @@ test('everyday words find the plain food', async () => {
   await p.context().close();
 });
 
+test('a misheard name still finds the dish', async () => {   // the same list is in CoreTests.swift
+  const p = await open('?demo&still&nosw');
+  const want = [['كبسه دجاد', 'كبسة دجاج'], ['شاور ما دجاج', 'شاورما دجاج'], ['تميز', 'تميس'], ['شكشوكا', 'شكشوكة'], ['فول مدمص', 'فول مدمس'], ['زبادي يونانى', 'زبادي يوناني'], ['chiken kabsa', 'كبسة دجاج']];
+  const r = await p.evaluate(async said => {
+    const { parsePhrase, resolveItem } = await import('/src/logic.js'), f = luqma.foods, out = [];
+    for (const s of said) out.push([s, (await f.first(s))?.name]);
+    const items = await Promise.all(parsePhrase('تغديت صحن كبسه دجاد ونص رغيف تميز', w => f.quick(w, 1).length > 0).map(i => resolveItem(i, f)));
+    return { out, items: items.map(i => [i.food.name, i.quantity]), none: await f.first('قضيب حديد مجلفن'), brand: /nutella/i.test(JSON.stringify(await f.first('nutella'))) };
+  }, want.map(x => x[0]));
+  assert.deepEqual(r, { out: want, items: [['كبسة دجاج', 1], ['تميس', 0.5]], none: null, brand: true });
+  await p.end();
+});
+
 test('the meal is asked after confirming, and cancelling logs nothing', async () => {
   const p = await open('?still&nosw&demo'), count = () => p.evaluate(() => luqma.store.all('entry').length), n = await count();
   await p.locator('.fab').click(); await p.locator('.addmenu .grid2 button').first().click();

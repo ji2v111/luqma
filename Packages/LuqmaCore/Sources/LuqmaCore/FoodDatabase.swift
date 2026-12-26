@@ -55,14 +55,26 @@ public final class FoodDatabase {
         if words.count == 1, let n = Staples.name(words[0]), let f = named(n) { found = Array(([f] + found.filter { $0.id != f.id }).prefix(limit)) }
         return found
     }
-    private func search(_ words: [String], exact: String, limit: Int) -> [Food] {
+    private func search(_ words: [String], exact: String, limit: Int, curated: Bool = false) -> [Food] {
         let match = words.map { "\"\($0)\"*" }.joined(separator: " ")
         // Whole-name and whole-word hits first, then common foods, then short names.
         let sql = """
-        select \(Self.cols) from food join (select rowid r, rank k from food_fts where food_fts match ? limit 4000) on r=id
+        select \(Self.cols) from food join (select rowid r, rank k from food_fts where food_fts match ? limit 4000) on r=id \(curated ? "where src<2" : "")
         order by pop + (case when lower(name)=? then 700 else 0 end) - length(name)*4 - k*20 desc limit ?
         """
         return (try? db.query(sql, [match, exact, limit], food)) ?? []
+    }
+
+    private lazy var repair = NameRepair((try? db.query("select name, name_en from food where src<2 order by id") { [$0.text(0), $0.text(1)].compactMap { $0 } })?.flatMap { $0 } ?? [])
+    /// The food a spoken or typed name most likely means. A name that only a packaged product matches is corrected only when the mistake is tiny.
+    public func meant(_ text: String) -> Food? {
+        let found = search(text, limit: 1).first
+        if let f = found, f.source != .off { return f }
+        return repair.fix(text, most: found == nil ? 2 : 0.5) { q in
+            let w = TextNorm.fold(q).split(separator: " ").map { Self.stem(String($0)) }
+            if w.count == 1, let n = Staples.name(w[0]), let f = self.named(n) { return f }
+            return self.search(w, exact: q, limit: 1, curated: true).first
+        } ?? found
     }
 
     /// EAN-13 codes that start with zero are the same product as their UPC-A form.

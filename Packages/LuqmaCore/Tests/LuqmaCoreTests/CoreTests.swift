@@ -169,6 +169,13 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(p.line("½ cup oats"), .init(quantity: 0.5, unit: .cup, query: "oats"))
         XCTAssertEqual(p.parse("دجاج ورز").map(\.query), ["دجاج", "رز"])
     }
+    /// The same list is in web.test.js.
+    func testMisheardNames() {
+        for (said, want) in [("كبسه دجاد", "كبسة دجاج"), ("شاور ما دجاج", "شاورما دجاج"), ("تميز", "تميس"), ("شكشوكا", "شكشوكة"), ("فول مدمص", "فول مدمس"), ("زبادي يونانى", "زبادي يوناني"), ("chiken kabsa", "كبسة دجاج")] { XCTAssertEqual(db.meant(said)?.name, want, said) }
+        XCTAssertNil(db.meant("قضيب حديد مجلفن")); XCTAssertEqual(db.meant("nutella")?.id, db.search("nutella", limit: 1).first?.id)
+        let p = PhraseParser { !self.db.search($0, limit: 1).isEmpty }.parse("تغديت صحن كبسه دجاد ونص رغيف تميز").compactMap { $0.resolve(in: db) }
+        XCTAssertEqual(p.map(\.food.name), ["كبسة دجاج", "تميس"]); XCTAssertEqual(p.last?.quantity, 0.5)
+    }
     func testEverydayWords() {
         for (q, want) in [("بيض", "بيض مسلوق"), ("بيضة", "بيض مسلوق"), ("الرز", "رز أبيض مطبوخ"), ("دجاج", "صدر دجاج مشوي"), ("egg", "بيض مسلوق"), ("تفاحة", "تفاح"), ("بصلة", "بصل")] {
             XCTAssertEqual(db.search(q).first?.name, want, q)

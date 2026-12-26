@@ -2,6 +2,7 @@
 import { Table, unpack, row, words } from './fooddata.js';
 import { STAPLES, bulk } from './staples.js';
 import { normalizeBarcode } from './logic.js';
+import { NameRepair } from './names.js';
 
 export class Foods {
   async open() {
@@ -31,7 +32,14 @@ export class Foods {
     const more = await this.#ask('search', text, limit).catch(() => []);
     return [...this.quick(text, limit), ...more].sort((a, b) => b.score - a.score).slice(0, limit).map(h => h.food);
   }
-  async first(text) { return this.quick(text, 1)[0]?.food ?? (await this.search(text, 1))[0] ?? null; }
+  /** The food a spoken or typed name most likely means. A name that only a packaged product matches is corrected only when the mistake is tiny. */
+  async first(text) {
+    const basic = this.quick(text, 1)[0]?.food;
+    if (basic) return basic;
+    const product = (await this.search(text, 1))[0] ?? null;
+    this.repair ??= new NameRepair(this.base.lines.flatMap(l => { const c = l.split('\t', 5); return +c[4] < 2 ? [c[1], c[2]].filter(Boolean) : []; }));
+    return this.repair.fix(text, q => this.quick(q, 8).find(h => this.names.has(h.food.name))?.food ?? null, product ? 0.5 : 2) ?? product;
+  }
   /** Exact Arabic name of a curated food. */
   named(name) { const l = this.names.get(name); return l ? row(l) : null; }
   /** Every kitchen with its dishes, the fullest first. */
