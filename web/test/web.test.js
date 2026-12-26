@@ -393,3 +393,10 @@ test('the sky follows the clock', async () => {
   assert.ok(low >= 4.5, 'contrast ' + low);
   await p.end();
 });
+test('a change that arrives as the app opens is drawn', async () => {
+  const c = await browser.newContext({ locale: 'ar-SA', serviceWorkers: 'block' }), p = await c.newPage();
+  await p.addInitScript(() => { let app; Object.defineProperty(window, 'luqma', { get: () => app, set(v) { app = v; v.setLang('en'); } }); });
+  await p.goto(base + '?still&nosw&demo'); await p.waitForFunction(() => window.luqma); await p.waitForTimeout(400);
+  assert.match(await p.locator('.tabbar').innerText(), /Today/);
+  await c.close();
+});

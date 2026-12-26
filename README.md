@@ -16,7 +16,7 @@
 
 ## المحتويات
 
-[الصور](#الصور) · [الوظائف](#الوظائف) · [التشغيل والتركيب](#التشغيل-والتركيب) · [الأوفلاين والمزامنة](#الأوفلاين-والمزامنة) · [الخصوصية](#الخصوصية) · [البنية](#البنية) · [البناء والاختبار](#البناء-والاختبار) · [مصادر البيانات والرخص](#مصادر-البيانات-والرخص)
+[الصور](#الصور) · [الوظائف](#الوظائف) · [التشغيل والتركيب](#التشغيل-والتركيب) · [الأوفلاين والمزامنة](#الأوفلاين-والمزامنة) · [الخصوصية](#الخصوصية) · [الهوية](#الهوية) · [البنية](#البنية) · [البناء والاختبار](#البناء-والاختبار) · [مصادر البيانات والرخص](#مصادر-البيانات-والرخص)
 
 ## الصور
 
@@ -83,6 +83,12 @@ flowchart LR
 - على الآيفون صورة الوجبة تتحلل في الجوال. ما تنرسل لمزود أو لـ Claude إلا لما تطلب.
 - صور التقدم تبقى في جهازك، وتدخل في ملف النسخة الاحتياطية اللي تحفظه أنت.
 
+## الهوية
+
+![شعار لقمة](brand/social/link-preview.jpg)
+
+الشعار والألوان والخط والحركة وطريقة الكتابة موثقة في **[دليل الهوية (PDF)](brand/guide/Luqma-Brand-Guide.ar.pdf)**، والملفات الجاهزة في [مجلد `brand`](brand/README.md). ألوان الآيفون والويب والشعار مصدرها ملف واحد، [`brand/tokens.json`](brand/tokens.json)، ومع كل تغيير في الكود يتأكد فحص آلي أنها متطابقة.
+
 ## البنية
 
 | المجلد | المحتوى |
@@ -93,6 +99,7 @@ flowchart LR
 | `server` | المزامنة وموصل Claude على Cloudflare Workers وD1 |
 | `UITests` | اختبارات تفتح الشاشات وتصورها |
 | `Tools` | سكربت بناء قاعدة الأغذية وقيم الأطباق |
+| `brand` | الهوية: الدليل والشعار والأيقونات والألوان |
 | `design` | التصميم المعتمد: `node design/shoot.js` يعيد رسم اللوحات (يحتاج Playwright) |
 | `docs` | طريقة التركيب والنشر والصور |
 
@@ -155,7 +162,7 @@ A diary for food, water, exercise and weight, in Arabic and English. There are t
 
 ## Contents
 
-[Screenshots](#screenshots) · [Features](#features) · [Running and installing](#running-and-installing) · [Offline and sync](#offline-and-sync) · [Privacy](#privacy) · [Structure](#structure) · [Building and testing](#building-and-testing) · [Data sources and licences](#data-sources-and-licences)
+[Screenshots](#screenshots) · [Features](#features) · [Running and installing](#running-and-installing) · [Offline and sync](#offline-and-sync) · [Privacy](#privacy) · [Brand](#brand) · [Structure](#structure) · [Building and testing](#building-and-testing) · [Data sources and licences](#data-sources-and-licences)
 
 ## Screenshots
 
@@ -222,6 +229,12 @@ flowchart LR
 - On iPhone, a meal photo is analysed on the phone. It goes to a provider or to Claude only when you ask.
 - Progress photos stay on your device, and are included in the backup file you save yourself.
 
+## Brand
+
+![Luqma logo](brand/social/link-preview.jpg)
+
+The logo, colors, type, motion and writing style are documented in the **[brand guide (PDF)](brand/guide/Luqma-Brand-Guide.en.pdf)**, and the ready files are in the [`brand` folder](brand/README.md). The iPhone app, the web app and the logo take their colors from one file, [`brand/tokens.json`](brand/tokens.json), and an automatic check confirms they match on every code change.
+
 ## Structure
 
 | Folder | Contents |
@@ -232,6 +245,7 @@ flowchart LR
 | `server` | Sync and the Claude connector on Cloudflare Workers and D1 |
 | `UITests` | Tests that open the screens and photograph them |
 | `Tools` | Scripts for the food database and dish values |
+| `brand` | The brand: guide, logo, icons and colors |
 | `design` | The approved design: `node design/shoot.js` redraws the boards (needs Playwright) |
 | `docs` | Installation, deployment and images |
 

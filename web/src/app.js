@@ -1,4 +1,4 @@
-import { html, render, useState, useEffect, useRef, Icon, Sky, Btn, Dialog, Menu, cx, buzz, forward, still } from './ui.js';
+import { html, render, useState, useEffect, useLayoutEffect, useRef, Icon, Sky, Btn, Dialog, Menu, cx, buzz, forward, still } from './ui.js';
 import { L, Day, newID, portion, toRef, Lang } from './core.js';
 import { app, Nav, Cloud, Prefs, setPaint, refresh } from './state.js';
 import { Onboarding } from './onboarding.js';
@@ -64,7 +64,7 @@ function Layer({ l, leaving, top }) {
 
 function Root() {
   const [, tick] = useState(0);
-  useEffect(() => { setPaint(() => tick(n => n + 1)); }, []);
+  useLayoutEffect(() => { setPaint(() => tick(n => n + 1)); }, []);
   if (!app.journal.isSetUp) return html`<${Onboarding} />${app.dialog && html`<${Dialog} key=${app.dialog.t} d=${app.dialog} />`}`;
   const shown = app.leaving ? [...app.layers, app.leaving] : app.layers, free = !app.layers.length && !app.dialog;
   return html`<div class=${cx('tabs', app.layers.length > 0 && 'covered')} inert=${!free}>${Object.keys(TABS).map(t => (app.seen?.has(t) || t === app.tab) && ((app.seen ??= new Set()).add(t), html`<${Tab} key=${t} name=${t} on=${app.tab === t} />`))}${app.adding && html`<${AddMenu} />`}<${Bar} /></div>
