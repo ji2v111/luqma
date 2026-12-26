@@ -2,12 +2,15 @@ import Foundation
 import LuqmaCore
 
 extension AppModel {
+    /// The one running model, for a Shortcut that wakes the app without a screen.
+    static weak var current: AppModel?
     static func launch() throws -> AppModel {
         let m = try AppModel()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-demo") { try m.seedDemo() }
         else if ProcessInfo.processInfo.arguments.contains("-empty") { try m.journal.store.eraseAll(); try m.journal.reload() }
         #endif
+        current = m
         return m
     }
 

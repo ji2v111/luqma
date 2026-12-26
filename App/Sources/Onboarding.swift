@@ -81,6 +81,7 @@ struct OnboardingView: View {
             HStack { Spacer(); Plate("kabsa", 210).rise(); Spacer() }.padding(.vertical, 6)
             title(L("حياك في لقمة"), L("وش نسميك؟"))
             TextField(L("اسمك"), text: $p.name).textContentType(.givenName).font(.lq(20, .semi)).submitLabel(.next).padding(.horizontal, 22).frame(minHeight: 60).background(Color.card, in: Capsule())
+            RestoreButton(title: L("عندي نسخة محفوظة"), replacing: false).frame(maxWidth: .infinity, minHeight: 48)
         case 1:
             title(L("وش أهدافك؟"), L("اختر لين 3 أهداف"))
             ForEach(Array(Self.goals.enumerated()), id: \.1) { i, g in choice(i, tr(g), on: p.goals.contains(g)) { toggle(\.goals, g, max: 3) } }

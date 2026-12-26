@@ -1,5 +1,5 @@
 // The connector: a stateless MCP server over HTTP. Descriptions are written for Claude, so they stay in English.
-import { json, put, isDay, clampMeal } from './index.js';
+import { Refused, json, put, isDay, clampMeal } from './index.js';
 import { Store, Journal, Day, NUTRIENTS, entryNutrients, entryTitle, amountText, per100g, portion, toRef, Goal, newID } from '../../web/src/core.js';
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -167,6 +167,13 @@ async function logOther(c, a) {
     await save(c, 'exercise', { id: newID(), date: day, name: String(a.exercise_name ?? 'تمرين').slice(0, 80), isCardio: true, minutes: v, calories: a.calories, sets: 0, reps: 0, weightKg: 0 }, day).run();
   } else { const l = c.j.log(day); await save(c, 'day', a.type === 'steps' ? { ...l, steps: Math.round(v) } : { ...l, waterMl: l.waterMl + v }, day).run(); }
   return { saved: true, date: day, type: a.type, value: v };
+}
+/** Today's steps from the Health app. */
+export async function setSteps(env, owner, n) {
+  let c;
+  try { c = await open(env, owner); } catch (e) { throw e instanceof Problem ? new Refused(404, 'unknown link') : e; }
+  await save(c, 'day', { ...c.j.log(c.today), steps: n }, c.today).run();
+  return { saved: true, date: c.today, steps: n };
 }
 async function deleteEntry(c, a) {
   const e = c.j.store.get('entry', String(a.id));

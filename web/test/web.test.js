@@ -187,6 +187,21 @@ test('appearance and language are on every page, fit a small phone and keep what
   await p.end();
 });
 
+test('steps from Health: pasted from a shortcut, or sent to the linked server', async () => {
+  const p = await open('?demo&still&nosw', { permissions: ['clipboard-read', 'clipboard-write'] });
+  await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), { StepsView } = await import('/src/today.js'); Nav.open(StepsView); });
+  const copy = t => p.evaluate(x => navigator.clipboard.writeText(x), t), steps = () => p.evaluate(() => luqma.summary().log.steps), paste = () => top(p, '.line.act').first().click();
+  await copy('١٢٬٣٤٥٫٦'); await paste(); await p.waitForFunction(() => luqma.summary().log.steps === 12346);
+  await copy('موعد الساعة 9'); await paste(); await p.getByText('ما لقينا عدد خطوات').waitFor(); assert.equal(await steps(), 12346);
+  await top(p, '.line.go').first().click(); await p.getByText('أضف إجراء النسخ إلى الحافظة').waitFor();
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  await p.evaluate(async () => { const { Cloud } = await import('/src/state.js'); if (!await Cloud.connect('', 'رمز سري')) throw new Error(Cloud.error); });
+  const link = await p.evaluate(async () => (await import('/src/state.js')).Cloud.steps);
+  assert.equal((await fetch(link + '7,001')).status, 200);
+  await p.evaluate(async () => (await import('/src/state.js')).Cloud.sync()); await p.waitForFunction(() => luqma.summary().log.steps === 7001);
+  await p.end();
+});
+
 test('everyday words find the plain food', async () => {
   const swift = readFileSync(new URL('../../Packages/LuqmaCore/Sources/LuqmaCore/Staples.swift', import.meta.url), 'utf8').match(/"""\n([\s\S]*?)\n    """/)[1].replace(/^ {4}/gm, '');
   assert.equal(swift, (await import('../src/staples.js')).TABLE, 'both apps share one list');
@@ -294,16 +309,21 @@ test('recipes: short page, the full recipe for more people, cooking step by step
   await p.locator('.rcard').first().click();
   await top(p, '.intro p').waitFor(); await top(p, '.fullbtn').click(); await top(p, '.itile').first().waitFor(); await settled(p);
   const first = () => top(p, '.itile strong').first().innerText(), was = parseFloat(await first());
+  assert.equal(await top(p, '.people .stepper b').innerText(), '1', 'cooking starts with one person'); assert.ok(was < 200);
   await top(p, '.people .stepper button').last().click(); await settled(p);
-  assert.ok(parseFloat(await first()) > was, 'the ingredients grow with the people');
+  assert.ok(parseFloat(await first()) > was * 1.8, 'the ingredients grow with the people');
   await top(p, '.actions .btn').click(); await top(p, '.cookbody h2').waitFor(); await settled(p);
   const steps = await top(p, '.track3 i').count(); assert.ok(steps >= 5);
   await top(p, '.clock3').click(); await p.waitForTimeout(1300); assert.notEqual(await top(p, '.clock3 b').innerText(), '20:00', 'the timer runs');
   for (let i = 0; i < steps; i++) await top(p, 'footer button').last().click();
   assert.equal(await top(p, '.others button').count(), 1, 'and goes on in later steps');
   const n = await p.evaluate(() => luqma.summary().food.calories);
-  await top(p, '.bravo .white').click(); await top(p, '.mealtile').nth(1).click(); await settled(p); await settled(p);
-  assert.ok(await p.evaluate(() => luqma.summary().food.calories) > n);
+  await top(p, '.quick .chip').last().click();
+  const per = await p.evaluate(() => luqma.catalog.find(c => c.recipe.name === 'كبسة دجاج خفيفة').per.calories), before = await p.evaluate(() => luqma.summary().entries.length);
+  await top(p, 'footer .white').click(); await top(p, '.mealtile').nth(1).click(); await settled(p); await settled(p);
+  assert.ok(Math.abs(await p.evaluate(() => luqma.summary().food.calories) - n - 2 * per) < 1, 'cooking for two and eating it all logs two shares');
+  assert.equal(await p.evaluate(() => luqma.summary().entries.length), before + 1, 'as one meal');
+  assert.deepEqual(await p.evaluate(async () => { const { Cooking } = await import('/src/logic.js'); return [.25, .5, 1, 2].map(k => Cooking.step('أضف {4c} ماء و{1s} ملح', k)); }), ['أضف كوب ماء وربع ملعقة ملح', 'أضف كوبين ماء ونصف ملعقة ملح', 'أضف 4 أكواب ماء وملعقة ملح', 'أضف 8 أكواب ماء وملعقتين ملح']);
   await nav('KitchenView'); await settled(p);
   assert.ok(await top(p, '.kgrid button').count() > 40);
   await top(p, '.kgrid button').first().click(); await top(p, '.food .plus').first().click(); await top(p, '.mealtile').first().waitFor();

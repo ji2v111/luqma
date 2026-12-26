@@ -642,7 +642,8 @@ struct FoodRow: View {
     @Environment(AppModel.self) private var model
     var name: String, detail: String, nutrients: Nutrients
     var plate: String?? = nil
-    var add: (() -> Void)?
+    /// Logs the food, then calls back so the check shows only once it is really in the diary.
+    var add: ((@escaping () -> Void) -> Void)?
     @State private var done = false
     var body: some View {
         HStack(spacing: 12) {
@@ -654,7 +655,7 @@ struct FoodRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(model.energy(nutrients.calories)).lq(17, .semi, .ink)
             if let add {
-                Button { add(); animate(Motion.bouncy) { done = true } } label: {
+                Button { add { animate(Motion.bouncy) { done = true } } } label: {
                     Round(done ? "check" : "plus", fill: done ? .brand : .brandSoft, tint: done ? .onBrand : .brand).scaleEffect(done ? 1.06 : 1)
                 }
                 .buttonStyle(.press).sensoryFeedback(.success, trigger: done) { _, n in n }.accessibilityLabel(L("أضف \(name)"))
@@ -664,8 +665,8 @@ struct FoodRow: View {
     }
 }
 extension FoodRow {
-    init(_ p: Portion, add: (() -> Void)? = nil) {
-        self.init(name: p.food.title, detail: [p.amountText, p.food.brand ?? (p.food.source == .usda ? nil : p.food.source.label)].compactMap { $0 }.joined(separator: L("، ")), nutrients: p.nutrients, plate: .some(Dishes.kind(p.food)), add: add)
+    init(_ p: Portion, add: ((@escaping () -> Void) -> Void)? = nil) {
+        self.init(name: p.food.title, detail: [p.amountText, p.food.brand.map(tr) ?? (p.food.source == .usda ? nil : p.food.source.label)].compactMap { $0 }.joined(separator: L("، ")), nutrients: p.nutrients, plate: .some(Dishes.kind(p.food)), add: add)
     }
 }
 /// Rows in one card with hairlines between them.

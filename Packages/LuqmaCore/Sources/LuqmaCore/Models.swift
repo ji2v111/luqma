@@ -104,7 +104,7 @@ public struct DiaryEntry: Record, Hashable {
     public var title: String { portion?.food.title ?? L("إضافة سريعة") }
     public var subtitle: String {
         guard let p = portion else { return L("سعرات مباشرة") }
-        return [p.food.brand, p.amountText].compactMap { $0 }.joined(separator: L("، "))
+        return [p.food.brand.map(tr), p.amountText].compactMap { $0 }.joined(separator: L("، "))
     }
 }
 

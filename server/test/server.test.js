@@ -101,6 +101,17 @@ test('photo of a product', async () => {
   assert.deepEqual(s.captures.map(x => [x.status, x.message]), [['done', undefined], ['failed', 'الصورة مهزوزة']]);
 });
 
+test('steps from the Health app keep the rest of the day', async () => {
+  const key = newKey(), a = setUp(device(key)), today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
+  a.updateLog(today, { waterMl: 500 }); await a.sync();
+  const send = (n, k = key) => fetch(new URL(`/api/steps/${k}?n=${encodeURIComponent(n)}`, url));
+  assert.deepEqual(await (await send('8,432.6')).json(), { saved: true, date: today, steps: 8433 });
+  await a.sync(); assert.equal(a.log(today).steps, 8433); assert.equal(a.log(today).waterMl, 500);
+  await send('٩٬٠٠١٫٢'); await a.sync(); assert.equal(a.log(today).steps, 9001);
+  for (const bad of ['', 'abc', '-5', '900000']) assert.equal((await send(bad)).status, 400, bad);
+  assert.equal((await send('5', newKey())).status, 404); assert.equal((await send('5', 'short')).status, 401);
+});
+
 test('wrong numbers are refused with a reason', async () => {
   const key = newKey(), a = setUp(device(key)); await a.sync();
   const log = per => call(key, 'log_food', { meal: 0, items: [{ ...food, per_100g: { ...food.per_100g, ...per } }] });

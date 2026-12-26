@@ -22,7 +22,8 @@ import LuqmaCore
 struct BarcodeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    var meal: Int
+    var meal: Int?
+    @State private var ask: Pending?
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var found: Portion?
     @State private var missing: String?
@@ -55,12 +56,16 @@ struct BarcodeView: View {
         .task { if access == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .video); access = AVCaptureDevice.authorizationStatus(for: .video) } }
         .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
         .navigationDestination(isPresented: $photo) { PhotoView(kind: "product", meal: meal, barcode: missing ?? "") }
-        .navigationDestination(isPresented: $create) { CreateFoodView(barcode: missing ?? "") { p in model.log([p], meal: meal); dismiss() } }
+        .navigationDestination(isPresented: $create) { CreateFoodView(barcode: missing ?? "") { p in
+            let add = { (i: Int) in model.log([p], meal: i); dismiss() }
+            if let meal { add(meal) } else { ask = Pending(name: p.food.title, kcal: p.nutrients.calories, add: add) }
+        } }
+        .asksMeal($ask)
     }
     private func notFound(_ code: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(offline ? L("المنتج مو محفوظ في جوالك") : L("ما لقينا هالمنتج")).lq(18, .semi)
-            Text(offline ? L("نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت.") : L("صوّر ملصق القيم الغذائية ويقراه Claude، أو اكتبه بنفسك.")).lq(14, .regular, .mute)
+            Text(offline ? L("نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت.") : L("صوّر ملصق القيم الغذائية ونقراه لك، أو اكتبه بنفسك.")).lq(14, .regular, .mute)
             Button { photo = true } label: { HStack(spacing: 8) { Icon("camera", 20); Text(L("صوّر الملصق")) } }.buttonStyle(.primary)
             HStack(spacing: 10) {
                 Button(L("أضفه يدويًا")) { create = true }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 48))
@@ -154,16 +159,21 @@ struct BarcodeCamera: UIViewControllerRepresentable {
 struct ReviewList: View {
     @Environment(AppModel.self) private var model
     @Binding var items: [Portion]
-    @State var meal: Int
+    var meal: Int?
+    @State private var ask: Pending?
     var done: () -> Void
     var body: some View {
         LQForm {
-            Section { MacroLine(n: items.map(\.nutrients).total()).padding(.vertical, 6); MealPicker(meal: $meal) }
+            Section { MacroLine(n: items.map(\.nutrients).total()).padding(.vertical, 6) }
             PortionsSection(title: L("راجع الأصناف والكميات"), items: $items)
         }
         .safeAreaInset(edge: .bottom) {
-            Button(L("تسجيل \(items.count) أصناف")) { model.log(items, meal: meal); done() }.buttonStyle(.primary).disabled(items.isEmpty).padding(.horizontal, 18).padding(.bottom, 8)
+            Button(L("تسجيل \(items.count) أصناف")) {
+                let list = items, add = { (i: Int) in model.log(list, meal: i); done() }
+                if let meal { add(meal) } else { ask = Pending(name: list.prefix(3).map(\.food.title).joined(separator: L("، ")), kcal: list.map(\.nutrients).total().calories, add: add) }
+            }.buttonStyle(.primary).disabled(items.isEmpty).padding(.horizontal, 18).padding(.bottom, 8)
         }
+        .asksMeal($ask)
     }
 }
 
@@ -227,7 +237,7 @@ final class Dictation {
 struct VoiceView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    var meal: Int
+    var meal: Int?
     @State private var d = Dictation()
     @State private var items: [Portion]?
     @AppStorage("voiceLocale") private var locale = Lang.isEnglish ? "en-US" : "ar-SA"
@@ -276,12 +286,12 @@ struct VoiceView: View {
 // MARK: Photos
 
 /// A photo of a meal or of a product's label. A barcode in the picture is looked up first.
-/// After that the photo goes to Claude: through the user's connector, or directly with their own API key.
+/// The rest needs an AI service with the user's own key, or the linked Claude.
 struct PhotoView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var kind: String
-    @State var meal: Int
+    var meal: Int?
     var barcode = ""
     @State private var pick: PhotosPickerItem?
     @State private var camera = false
@@ -293,6 +303,8 @@ struct PhotoView: View {
     @State private var busy = false
     @State private var sent = false
     @State private var error: String?
+    @State private var failure: AIFailure?
+    @State private var ask: Pending?
     private var product: Bool { kind == "product" }
 
     var body: some View {
@@ -305,10 +317,11 @@ struct PhotoView: View {
         .fullScreenCover(isPresented: $camera) { CameraPicker { take($0) }.ignoresSafeArea() }
         .onChange(of: pick) { _, p in Task { if let d = try? await p?.loadTransferable(type: Data.self), let i = UIImage(data: d) { take(i) } } }
         .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
+        .asksMeal($ask)
     }
 
     private var shoot: some View {
-        let key = Keychain.get(), linked = model.cloud.link != nil
+        let key = model.ai.active, linked = model.cloud.link != nil
         return ScrollView {
             VStack(spacing: 14) {
                 ZStack {
@@ -322,11 +335,11 @@ struct PhotoView: View {
                     if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { HStack(spacing: 8) { Icon("camera", 20); Text(image == nil ? L("التقط صورة") : L("صورة ثانية")) } }.buttonStyle(Primary(fill: image == nil ? .brand : .brandSoft, text: image == nil ? .onBrand : .brand, height: 52)) }
                     PhotosPicker(selection: $pick, matching: .images) { HStack(spacing: 8) { Icon("image", 20); Text(L("من الصور")) } }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 52))
                 }
-                MealChips(meal: $meal)
                 if linked || key != nil { TextField(product ? L("كم أكلت؟ مثل: نص علبة (اختياري)") : L("ملاحظة تساعد التقدير (اختياري)"), text: $note, axis: .vertical).padding(.horizontal, 20).frame(minHeight: 54).background(Color.card, in: RoundedRectangle(cornerRadius: 27, style: .continuous)) }
+                if let failure, let key { AINotice(e: failure, account: key) { Task { await scan(key) } } }
                 if let error { Notice(text: error) }
-                Text(explain(key != nil, linked)).lq(13, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
-                if !linked, product || key == nil { NavigationLink { AdvancedView() } label: { HStack(spacing: 8) { Icon("link", 18); Text(L("اربط Claude من الإعدادات المتقدمة")) } }.buttonStyle(.soft) }
+                Text(explain(key, linked)).lq(13, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
+                if !linked, key == nil { NavigationLink { AIView() } label: { HStack(spacing: 8) { Icon("sparkle", 18); Text(L("أضف مزود ذكاء اصطناعي")) } }.buttonStyle(.soft) }
             }
             .padding(18)
         }
@@ -335,16 +348,16 @@ struct PhotoView: View {
             if image != nil {
                 VStack(spacing: 8) {
                     if linked { Button { send() } label: { HStack(spacing: 8) { Icon("sparkle", 19); Text(L("أرسلها إلى Claude")) } }.buttonStyle(.primary) }
-                    if !product { Button(key != nil ? L("حلّلها الآن بمفتاحي") : L("تعرّف عليها في الجوال")) { Task { await scan(key) } }.buttonStyle(linked ? .soft : .primary) }
+                    if key != nil || !product { Button(key.map { L("اقرأها الآن مع \($0.title)") } ?? L("تعرّف عليها في الجوال")) { Task { await scan(key) } }.buttonStyle(linked ? .soft : .primary) }
                 }
                 .disabled(busy).padding(.horizontal, 18).padding(.vertical, 8).transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
     }
-    private func explain(_ key: Bool, _ linked: Bool) -> String {
+    private func explain(_ key: AIAccount?, _ linked: Bool) -> String {
+        if let key { return L("تُرسل الصورة من جهازك إلى \(key.title) لما تضغط. النتيجة تقديرية وتقدر تعدلها.") }
         if linked { return L("تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى.") }
-        if product { return L("إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج ربط Claude.") }
-        return key ? L("تُرسل الصورة إلى Claude لتقدير الكميات. النتيجة تقديرية وتقدر تعدلها.") : L("بدون ربط Claude يتعرف الجوال على نوع الأكل فقط، والكمية تحددها أنت.")
+        return product ? L("إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج مزود ذكاء اصطناعي.") : L("بدون مزود ذكاء اصطناعي يتعرف الجوال على نوع الأكل فقط، والكمية تحددها أنت.")
     }
     private var sentPage: some View {
         VStack(spacing: 16) {
@@ -360,7 +373,7 @@ struct PhotoView: View {
     }
 
     private func take(_ i: UIImage) {
-        animate { image = i }; error = nil
+        animate { image = i }; error = nil; failure = nil
         Task {
             // The camera may already see a barcode we know.
             guard let c = await Self.barcode(i) else { return }
@@ -370,26 +383,30 @@ struct PhotoView: View {
         }
     }
     private func send() {
+        let hint = note.trimmingCharacters(in: .whitespaces)
+        if let meal { send(to: meal) } else { ask = Pending(name: hint.isEmpty ? product ? L("منتج") : L("وجبة") : hint, kcal: 0) { send(to: $0) } }
+    }
+    private func send(to meal: Int) {
         guard let image else { return }
         if model.cloud.send(image, kind: kind, day: model.day, meal: meal, note: note.trimmingCharacters(in: .whitespaces), barcode: code.isEmpty ? barcode : code) { animate { sent = true } }
         else { error = L("ما قدرنا نحفظ الصورة.") }
     }
-    private func scan(_ key: String?) async {
+    private func scan(_ key: AIAccount?) async {
         guard let image else { return }
-        busy = true; error = nil
+        busy = true; error = nil; failure = nil
         defer { busy = false }
         let small = image.resized(min(1, 1280 / max(image.size.width, image.size.height)))
         do {
             let foods: [Food]
             if let key, let jpeg = small.jpegData(compressionQuality: 0.8) {
-                let (d, r) = try await URLSession.shared.data(for: Claude.mealScan(key: key, jpeg: jpeg, hint: note))
-                foods = try Claude.meal(d, status: (r as? HTTPURLResponse)?.statusCode ?? 0)
+                let r = try await AIStore.send(key, AI.photo(key, jpeg: jpeg, label: product, hint: note.trimmingCharacters(in: .whitespaces)))
+                foods = try AI.foods(key, r.data, status: r.status, after: r.after)
             } else {
                 var seen = Set<String>()
                 foods = try await Self.labels(small).compactMap { FoodLabels.food($0, model.foods) }.filter { seen.insert($0.id).inserted }
             }
-            if foods.isEmpty { error = L("ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.") } else { animate { items = foods.map { Portion(food: $0) } } }
-        } catch let e as Claude.Failure { error = e.message } catch { self.error = L("تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.") }
+            if foods.isEmpty { error = product ? L("ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة.") : L("ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.") } else { animate { items = foods.map { Portion(food: $0) } } }
+        } catch let e as AIFailure { animate { failure = e } } catch is CancellationError {} catch { self.error = L("تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.") }
     }
 
     nonisolated private static func labels(_ image: UIImage) async throws -> [String] {

@@ -22,10 +22,11 @@ struct CoachView: View {
     @State private var turns: [(user: Bool, text: String)] = []
     @State private var text = ""
     @State private var busy = false
-    @State private var error: String?
-    @State private var key = Keychain.get()
+    @State private var error: AIFailure?
+    @State private var eat: CatalogRecipe?
     @FocusState private var typing: Bool
     var body: some View {
+        let key = model.ai.active
         NavigationStack {
             ScrollViewReader { proxy in
                 SkyScroll(kind: .coach) {
@@ -46,8 +47,8 @@ struct CoachView: View {
                                 .transition(.scale(scale: 0.9, anchor: t.user ? .bottomTrailing : .bottomLeading).combined(with: .opacity))
                         }
                         if busy { CoachOrb(size: 46, busy: true).id("busy").transition(.scale.combined(with: .opacity)) }
-                        if let error { Notice(text: error) }
-                        if key != nil, turns.isEmpty { ideas }
+                        if let error, let key { AINotice(e: error, account: key) { Task { await ask(key) } } }
+                        if key != nil, turns.isEmpty { ideas(key!) }
                         if !turns.isEmpty { Button(L("محادثة جديدة")) { animate { turns = []; error = nil } }.buttonStyle(Pill()) }
                         if key == nil { offer }
                     }
@@ -58,7 +59,7 @@ struct CoachView: View {
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .bottom) { if let key { askBar(key).padding(.horizontal, 18).padding(.bottom, typing ? 10 : 92) } }
             .animation(Motion.on ? Motion.spring : nil, value: typing)
-            .onAppear { key = Keychain.get() }
+            .popup(item: $eat) { EatSheet(item: $0).feedback() }
         }
     }
     private var headline: String {
@@ -90,48 +91,50 @@ struct CoachView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.press)
-                    Button { model.day = Day.key(); model.log([Portion(food: c.recipe.asFood)], meal: model.mealNow) } label: { Round("plus") }.buttonStyle(Press(scale: 0.86)).accessibilityLabel(L("سجّل \(tr(c.recipe.name))"))
+                    Button { eat = c } label: { Round("plus") }.buttonStyle(Press(scale: 0.86)).accessibilityLabel(L("سجّل \(tr(c.recipe.name))"))
                 }
             }
         }
     }
-    private var ideas: some View {
+    private func ideas(_ key: AIAccount) -> some View {
         let q = [L("كيف أزيد البروتين؟"), L("وش أتعشى الليلة؟"), L("ليش وزني ثابت؟"), L("سناك أقل من 150 سعرة")]
         return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) { ForEach(q, id: \.self) { x in Button { text = x; if let key { Task { await ask(key) } } } label: { Text(x).lq(14, .medium, .brand).padding(.horizontal, 16).frame(minHeight: 42).background(Color.brandSoft, in: Capsule()) }.buttonStyle(.press) } }
+            HStack(spacing: 8) { ForEach(q, id: \.self) { x in Button { text = x; Task { await ask(key) } } label: { Text(x).lq(14, .medium, .brand).padding(.horizontal, 16).frame(minHeight: 42).background(Color.brandSoft, in: Capsule()) }.buttonStyle(.press) } }
         }
         .scrollClipDisabled()
     }
     private var offer: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("تبي تسأله أي شي؟")).lq(17, .semi)
-            Text(L("التحليل والاقتراحات فوق تشتغل بدون إنترنت. للسؤال الحر اربط Claude بيومياتك، أو أضف مفتاح Claude API.")).lq(14, .regular, .mute)
-            NavigationLink { AdvancedView().covers() } label: { Text(L("إعدادات متقدمة")) }.buttonStyle(.soft)
+            Text(L("التحليل والاقتراحات فوق تشتغل بدون إنترنت. للسؤال الحر أضف مفتاحك من ChatGPT أو Gemini أو Claude أو غيرهم، أو اربط Claude بيومياتك.")).lq(14, .regular, .mute)
+            HStack(spacing: 10) {
+                NavigationLink { AIView().covers() } label: { Text(L("أضف مزودًا")) }.buttonStyle(Primary(height: 52))
+                NavigationLink { AdvancedView().covers() } label: { Text(L("ربط Claude")) }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 52))
+            }
         }
         .card()
     }
-    private func askBar(_ key: String) -> some View {
+    private func askBar(_ key: AIAccount) -> some View {
         let empty = text.trimmingCharacters(in: .whitespaces).isEmpty
         return HStack(alignment: .bottom, spacing: 8) {
-            TextField(L("اسأل المدرب"), text: $text, axis: .vertical).lineLimit(1...4).focused($typing).padding(.vertical, 17).padding(.leading, 20)
+            TextField(L("اسأل \(key.title)"), text: $text, axis: .vertical).lineLimit(1...4).focused($typing).padding(.vertical, 17).padding(.leading, 20)
             Button { Task { await ask(key) } } label: { Round("arrow-up", 44, fill: empty || busy ? .line : .brand, tint: empty || busy ? .mute : .onBrand) }.buttonStyle(.press).disabled(busy || empty).accessibilityLabel(L("إرسال")).padding(6)
         }
         .background { RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color.card).shadow(color: .black.opacity(0.12), radius: 14, y: 6) }
     }
-    private func ask(_ key: String) async {
+    private func ask(_ key: AIAccount) async {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !busy else { return }
         typing = false
         animate { turns.append((true, q)); text = ""; busy = true; error = nil }
         defer { animate { busy = false } }
         do {
-            let r = try Claude.coach(key: key, context: Coach.context(model.journal), turns: turns)
-            let (d, resp) = try await URLSession.shared.data(for: r)
-            let answer = try Claude.text(d, status: (resp as? HTTPURLResponse)?.statusCode ?? 0)
+            let r = try await AIStore.send(key, AI.coach(key, context: Coach.context(model.journal), turns: turns))
+            let answer = try AI.text(key, r.data, status: r.status, after: r.after)
             animate { turns.append((false, answer)) }
         } catch {
             turns.removeLast(); text = q
-            self.error = (error as? Claude.Failure)?.message ?? L("تعذر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.")
+            if !(error is CancellationError) { self.error = AIFailure(any: error, key) }
         }
     }
 }

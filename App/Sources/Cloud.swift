@@ -115,6 +115,14 @@ final class Cloud {
         return ok
     }
 
+    /// Forgets the server, waiting photos and all sync state on this phone.
+    func wipe() async -> Bool {
+        let ok = await disconnect()
+        soon?.cancel(); jobs = []; again = false
+        try? FileManager.default.removeItem(at: Self.folder)
+        return ok
+    }
+
     // MARK: Syncing
 
     func sync() async {

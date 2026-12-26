@@ -1,6 +1,6 @@
 import { html, Look, useState, useEffect, useRef, useShown, Icon, Plate, Round, Sky, Orb, Num, Bar, Waves, Card, Heading, Rows, Rise, Btn, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, Ring, Page, Chips, NumberField, RulerField, When, menu, ask, tell, cx, when, dayTitle, clock, hm, localStamp, buzz, forward, fit, still, portionDetail } from './ui.js';
 import { L, tr, Lang, Fmt, Day, NUTRIENTS, LIMITS, netCarbs, entryNutrients, entryTitle, amountText, fromRef, macros4, newID } from './core.js';
-import { foodKind } from './logic.js';
+import { foodKind, stepsIn } from './logic.js';
 import { app, Nav, Cloud, Prefs, refresh } from './state.js';
 import { SearchView, FoodDetail, intoMeal } from './food.js';
 import { FastingCard, GLP1Card, WaterView, ExerciseView } from './habits.js';
@@ -92,11 +92,30 @@ function WaterTile({ ml }) {
       <button onClick=${e => { e.stopPropagation(); buzz(14); app.change(null, j => j.updateLog(app.day, { waterMl: ml + app.settings.cupMl })); }}>${L('+ كوب')}</button></span></div></div>`;
 }
 
-/** A browser cannot read the phone's step counter, so the steps are typed. */
+/** The iPhone's Shortcuts app is the one way a web page gets anything from Health: copied, or sent to the user's own server. */
+function HealthGuide({ nav }) {
+  const linked = !!Cloud.link, sheet = (n, a, b) => html`<div class="line"><span class="stepno">${n}</span><span class="grow">${a}${b && html`<small><bdi>${b}</bdi></small>`}</span></div>`;
+  const copy = async () => { try { await navigator.clipboard.writeText(Cloud.steps); app.show(L('انتسخ الرابط')); } catch { ask({ title: L('رابط الخطوات'), input: Cloud.steps, cancel: null }); } };
+  return html`<${Page} t=${L('الخطوات من صحتي')} nav=${nav}><${Form}>
+    <${Section} t=${L('اختصار تسويه مرة وحدة')} foot=${L('إذا تلبس ساعة، خلّ المصدر الساعة فقط عشان ما تنحسب الخطوات مرتين.')}>
+      ${sheet(1, L('افتح تطبيق الاختصارات وأنشئ اختصارًا جديدًا'), 'Shortcuts')}
+      ${sheet(2, L('أضف إجراء البحث عن عينات صحية، واختر الخطوات وتاريخ البدء اليوم'), 'Find Health Samples: Steps, Start Date is today')}
+      ${sheet(3, L('أضف إجراء حساب الإحصائيات واختر المجموع'), 'Calculate Statistics: Sum')}
+      ${linked ? sheet(4, L('أضف إجراء جلب محتويات الرابط: الصق رابطك، وبعده مباشرة نتيجة المجموع'), 'Get Contents of URL') : sheet(4, L('أضف إجراء النسخ إلى الحافظة'), 'Copy to Clipboard')}
+      ${linked && html`<${Act} icon="copy" on=${copy}>${L('انسخ رابطك')}<//>`}<//>
+    <p class="mute s padx">${linked ? L('بعدها من تبويب الأتمتة شغّله كل يوم بدون سؤال، مثلًا 11:50 مساءً. الرابط سري مثل رابط الكونيكتور.') : L('شغّله من شاشتك الرئيسية، وارجع هنا واضغط لصق. وإذا ربطت سيرفرك من الإعدادات المتقدمة توصل الخطوات لحالها.')}</p><//><//>`;
+}
+/** A browser cannot read the phone's step counter: the steps come from a Shortcut, or are typed. */
 export function StepsView({ nav }) {
   const s = app.summary();
+  const paste = async () => {
+    let n = null;
+    try { n = stepsIn(await navigator.clipboard.readText()); } catch { return app.show(L('المتصفح ما سمح باللصق. اكتب الرقم.')); }
+    n == null ? app.show(L('ما لقينا عدد خطوات في المنسوخ. شغّل الاختصار أول.')) : app.change(L('%@ خطوة انضافت', Fmt.big(n)), j => j.updateLog(Day.key(), { steps: n }));
+  };
   return html`<${Page} t=${L('الخطوات')} nav=${nav}><${Form}>
-    <${Section} t=${dayTitle(app.day)} foot=${L('المتصفح ما يقدر يقرأ عداد الخطوات من جوالك. اكتبها من تطبيق الصحة.')}><${NumberField} a=${L('الخطوات')} v=${s.log.steps} on=${v => v <= 200000 && app.change(null, j => j.updateLog(app.day, { steps: Math.round(v) }))} /><//>
+    <${Section} t=${L('من تطبيق صحتي')} foot=${L('المتصفح ما يقدر يقرأ صحتي بنفسه، فيوصّلها اختصار بسيط على الآيفون.')}><${Act} icon="copy" on=${paste}>${L('الصق خطوات اليوم')}<//><${Go} a=${L('طريقة تجهيز الاختصار')} icon="heart" on=${() => nav.page(HealthGuide)} /><//>
+    <${Section} t=${dayTitle(app.day)} ><${NumberField} a=${L('الخطوات')} v=${s.log.steps} on=${v => v <= 200000 && app.change(null, j => j.updateLog(app.day, { steps: Math.round(v) }))} /><//>
     <${Section}><${NumberField} a=${L('هدف الخطوات')} v=${app.settings.stepGoal} on=${v => v >= 100 && v <= 100000 && app.set({ stepGoal: Math.round(v) })} /><//>
     <${Section} t=${L('آخر 7 أيام')}>${Day.last(7).reverse().map(d => html`<${Line} a=${dayTitle(d)} b=${Fmt.big(app.journal.log(d).steps)} />`)}<//><//><//>`;
 }

@@ -1,5 +1,6 @@
 // One small server for everyone who uses the app:
 //   /api/sync, /api/capture   the app (iPhone or web) sends the last week and photos of products
+//   /api/steps/<key>?n=8000    a Shortcut on the iPhone sends today's steps from the Health app
 //   /mcp/<key>                Claude reads and writes the same data as a custom connector
 //   everything else           the web app itself, served as static files
 //
@@ -7,7 +8,7 @@
 // no new key is accepted at all. The web app itself is open to everyone; it needs no server.
 // There are no accounts. Each device makes a random key; rows are stored under its SHA-256, so the database
 // never holds a usable key. The database is a relay, not an archive: see KEEP below.
-import { handleMcp } from './mcp.js';
+import { handleMcp, setSteps } from './mcp.js';
 import { SYNC_KINDS } from '../../web/src/core.js';
 
 const DAY = 864e5;
@@ -26,6 +27,7 @@ export default {
       if (p === '/api/sync' && request.method === 'POST') return await api(request, env, sync);
       if (p === '/api/capture' && request.method === 'POST') return await api(request, env, capture);
       if (p === '/api/erase' && request.method === 'POST') return await api(request, env, erase);
+      if (p.startsWith('/api/steps/')) return await steps(env, p.slice(11), url.searchParams.get('n'));
       if (p.startsWith('/mcp/')) return await mcp(request, env, p.slice(5).split('/')[0]);
       return json({ error: 'not found' }, 404);
     } catch (e) {
@@ -159,6 +161,17 @@ export const clampMeal = m => (Number.isInteger(m) && m >= 0 && m <= 11 ? m : 3)
 async function erase(env, owner) {
   await env.DB.batch(['record', 'capture'].map(t => env.DB.prepare(`delete from ${t} where owner=?`).bind(owner)).concat(env.DB.prepare('delete from owner where id=?').bind(owner)));
   return { ok: true };
+}
+
+// ── Health ──
+async function steps(env, key, text) {
+  const owner = await ownerOf(key);
+  await limit(env.LIMIT, 'steps' + owner);
+  await db(env);
+  // A Shortcut writes numbers the way the phone's region does: ٨٬٤٣٢٫٥ or 8,432.5
+  const n = +(text ?? '').replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/٫/g, '.').replace(/[٬,\s](?=\d{3})/g, '').trim();
+  if (!text?.trim() || !(n >= 0 && n <= 200000)) throw new Refused(400, 'n must be the number of steps');
+  return json(await setSteps(env, owner, Math.round(n)));
 }
 
 // ── Claude ──

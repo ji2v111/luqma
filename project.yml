@@ -15,7 +15,7 @@ targets:
   Luqma:
     type: application
     platform: iOS
-    sources: [App/Sources, App/Resources, App/Assets.xcassets, App/ar.lproj/InfoPlist.strings, App/en.lproj/InfoPlist.strings]
+    sources: [App/Sources, App/Resources, App/Assets.xcassets, App/ar.lproj/InfoPlist.strings, App/en.lproj/InfoPlist.strings, App/ar.lproj/Localizable.strings, App/en.lproj/Localizable.strings]
     dependencies: [{ package: LuqmaCore }]
     settings:
       base:

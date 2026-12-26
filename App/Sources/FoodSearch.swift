@@ -4,7 +4,8 @@ import LuqmaCore
 struct FoodSearchView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State var meal: Int
+    /// Set when the user started from a meal; otherwise they are asked once a food is confirmed.
+    @State var meal: Int? = nil
     /// When set, picking a food returns it (for meals and recipes) instead of logging it.
     var onPick: ((Portion) -> Void)?
 
@@ -21,6 +22,8 @@ struct FoodSearchView: View {
     @State private var detail: Portion?
     @State private var added = 0
     @State private var editFood: Food?
+    @State private var ask: Pending?
+    @State private var kitchen: KitchenView.Route?
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -43,6 +46,8 @@ struct FoodSearchView: View {
             if !Task.isCancelled { let r = model.foods.search(text); animate(.easeOut(duration: 0.18)) { results = r } }
         }
         .navigationDestination(item: $editFood) { CreateFoodView(editing: $0) }
+        .navigationDestination(item: $kitchen) { k in KitchenView(start: k.name, meal: meal, onPick: onPick.map { f in { p in f(p); dismiss() } }, onLogged: { added += 1 }) }
+        .asksMeal($ask)
         .navigationDestination(for: Tool.self) { t in
             switch t {
             case .barcode: BarcodeView(meal: meal)
@@ -61,9 +66,10 @@ struct FoodSearchView: View {
         HStack {
             Button { dismiss() } label: { Round("x", fill: .card, tint: .ink) }.buttonStyle(.press).accessibilityLabel(L("إغلاق"))
             Spacer()
-            if onPick == nil {
-                Menu { MealPicker(meal: $meal) } label: { HStack(spacing: 6) { Text(model.mealName(meal)).lq(18, .semi, .ink); Icon("caret-down", 16).foregroundStyle(Color.ink) }.frame(minHeight: 44) }
-            } else { Text(L("اختر مكونًا")).lq(18, .semi, .ink) }
+            if onPick != nil { Text(L("اختر مكونًا")).lq(18, .semi, .ink) }
+            else if let m = meal {
+                Menu { MealPicker(meal: Binding(get: { m }, set: { meal = $0 })) } label: { HStack(spacing: 6) { Text(model.mealName(m)).lq(18, .semi, .ink); Icon("caret-down", 16).foregroundStyle(Color.ink) }.frame(minHeight: 44) }
+            } else { Text(L("إضافة أكل")).lq(18, .semi, .ink) }
             Spacer()
             if added > 0 {
                 Button(L("تم، \(added)")) { dismiss() }.buttonStyle(Pill()).contentTransition(.numericText()).transition(.scale.combined(with: .opacity))
@@ -85,11 +91,15 @@ struct FoodSearchView: View {
     }
 
     private func matches(_ s: String...) -> Bool { text.isEmpty || s.contains { TextNorm.fold($0).contains(TextNorm.fold(text)) } }
-    private func quick(_ p: Portion) {
-        if let onPick { onPick(p); dismiss() } else { model.log([p], meal: meal); added += 1 }
+    private func quick(_ p: Portion, _ mark: @escaping () -> Void) {
+        if let onPick { onPick(p); dismiss() } else { log([p], p.food.title, mark) }
+    }
+    private func log(_ items: [Portion], _ name: String, _ mark: @escaping () -> Void) {
+        let add = { (i: Int) in model.log(items, meal: i); added += 1; mark() }
+        if let meal { add(meal) } else { typing = false; ask = Pending(name: name, kcal: items.map(\.nutrients).total().calories, add: add) }
     }
     private func row(_ p: Portion) -> some View {
-        Button { typing = false; detail = p } label: { FoodRow(p) { quick(p) } }.buttonStyle(Press(scale: 0.98))
+        Button { typing = false; detail = p } label: { FoodRow(p) { quick(p, $0) } }.buttonStyle(Press(scale: 0.98))
     }
     private func link(_ t: String, _ icon: String) -> some View {
         HStack(spacing: 12) { Round(icon, 40); Text(t).lq(15, .semi, .ink).multilineTextAlignment(.leading); Spacer(); Icon(Icon.forward, 15).foregroundStyle(Color.mute) }.padding(.vertical, 8).contentShape(Rectangle())
@@ -106,6 +116,8 @@ struct FoodSearchView: View {
                 }
                 .rise()
             }
+            Heading(L("مطابخ العالم"), link: (L("الكل"), { kitchen = .init() }))
+            Kitchens(items: Array(model.places.prefix(14)), all: { kitchen = .init() }) { kitchen = .init(name: $0) }
             let fav = model.read([Favorite]()) { try $0.store.all(Favorite.self) }
             if !fav.isEmpty { Heading(L("المفضلة")); Rows(fav) { row(Portion(food: $0.food)) } }
             let h = model.read([Portion]()) { try $0.history(byFrequency: frequent) }
@@ -143,7 +155,7 @@ struct FoodSearchView: View {
         if !list.isEmpty {
             Rows(list) { m in
                 NavigationLink { SavedMealEditor(meal: m) } label: {
-                    FoodRow(name: m.name, detail: m.items.map(\.food.title).joined(separator: L("، ")), nutrients: m.nutrients, plate: .some(m.items.first.flatMap { Dishes.kind($0.food) })) { model.log(m.items, meal: meal); added += 1 }
+                    FoodRow(name: m.name, detail: m.items.map(\.food.title).joined(separator: L("، ")), nutrients: m.nutrients, plate: .some(m.items.first.flatMap { Dishes.kind($0.food) })) { log(m.items, m.name, $0) }
                 }
                 .buttonStyle(Press(scale: 0.98)).contextMenu { delete { model.change { try $0.store.delete(m) } } }
             }
@@ -158,7 +170,7 @@ struct FoodSearchView: View {
         }
         if !list.isEmpty {
             Rows(list) { r in
-                NavigationLink { RecipeEditor(recipe: r) } label: { FoodRow(Portion(food: r.asFood)) { quick(Portion(food: r.asFood)) } }
+                NavigationLink { RecipeEditor(recipe: r) } label: { FoodRow(Portion(food: r.asFood)) { quick(Portion(food: r.asFood), $0) } }
                     .buttonStyle(Press(scale: 0.98)).contextMenu { delete { model.change { try $0.store.delete(r) } } }
             }
         }
@@ -194,7 +206,8 @@ struct FoodDetailView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State var portion: Portion
-    @State var meal: Int
+    /// Without one, the user is asked after confirming the amount.
+    @State var meal: Int? = nil
     var entry: DiaryEntry?
     var onPick: ((Portion) -> Void)?
     var onLogged: (() -> Void)?
@@ -203,6 +216,7 @@ struct FoodDetailView: View {
     @State private var landed = Motion.still
     @State private var typing = false
     @State private var typed = ""
+    @State private var ask: Pending?
 
     var body: some View {
         let n = portion.nutrients, f = portion.food, kind = Dishes.kind(f), tall: CGFloat = kind == nil ? 190 : 330
@@ -220,7 +234,7 @@ struct FoodDetailView: View {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(f.title).lq(25, .bold).fixedSize(horizontal: false, vertical: true)
-                            Text([f.brand, f.source.label].compactMap { $0 }.joined(separator: L("، "))).lq(13, .regular, .mute)
+                            Text([f.brand.map(tr), f.source.label].compactMap { $0 }.joined(separator: L("، "))).lq(13, .regular, .mute)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 0) {
@@ -231,7 +245,7 @@ struct FoodDetailView: View {
                     macros(n)
                     amount(f)
                     if onPick == nil {
-                        MealChips(meal: $meal)
+                        if entry != nil, let m = meal { MealChips(meal: Binding(get: { m }, set: { meal = $0 })) }
                         DatePicker(L("الوقت"), selection: $time, displayedComponents: .hourAndMinute).font(.lq(16, .semi)).card(14)
                     }
                     facts(n)
@@ -245,13 +259,14 @@ struct FoodDetailView: View {
         }
         .overlay(alignment: .top) { topBar(f) }
         .overlay(alignment: .bottom) {
-            Button(action: save) { Text(onPick != nil ? L("أضف المكون") : entry == nil ? L("أضف إلى \(model.mealName(meal))") : L("حفظ التعديل")) }.buttonStyle(.primary).disabled(portion.quantity <= 0)
+            Button(action: save) { Text(onPick != nil ? L("أضف المكون") : entry != nil ? L("حفظ التعديل") : meal.map { L("أضف إلى \(model.mealName($0))") } ?? L("إضافة")) }.buttonStyle(.primary).disabled(portion.quantity <= 0)
                 .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 8)
                 .background { LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45)).ignoresSafeArea() }
         }
         .animation(Motion.on ? .snappy(duration: 0.2) : nil, value: portion)
         .presentationCornerRadius(38).presentationBackground(Color.page).font(.lq(16)).foregroundStyle(Color.ink)
         .onAppear { if let entry { time = entry.loggedAt }; if !landed { animate(.spring(response: 0.7, dampingFraction: 0.72)) { landed = true } } }
+        .asksMeal($ask)
         .alert(L("عدد الحصص"), isPresented: $typing) {
             TextField("1", text: $typed).keyboardType(.decimalPad)
             Button(L("تم")) { if let v = Fmt.parse(typed), v > 0, v <= 5000 { portion.quantity = v } }
@@ -330,10 +345,13 @@ struct FoodDetailView: View {
         let base = Day.date(entry?.date ?? model.day), hm = Calendar.current.dateComponents([.hour, .minute], from: time)
         let at = Day.calendar.date(bySettingHour: hm.hour ?? 12, minute: hm.minute ?? 0, second: 0, of: base) ?? time
         if var e = entry {
-            e.portion = portion; e.meal = meal; e.loggedAt = at
+            e.portion = portion; e.meal = meal ?? e.meal; e.loggedAt = at
             let new = e
             if model.change(L("انحفظ التعديل"), { try $0.store.save(new) }) { dismiss() }
-        } else { model.log([portion], meal: meal, at: at); onLogged?(); dismiss() }
+        } else {
+            let p = portion, add = { (i: Int) in model.log([p], meal: i, at: at); onLogged?(); dismiss() }
+            if let meal { add(meal) } else { ask = Pending(name: p.food.title, kcal: p.nutrients.calories, add: add) }
+        }
     }
 }
 

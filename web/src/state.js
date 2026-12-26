@@ -192,6 +192,8 @@ export const Cloud = {
   refresh() { Cloud.pending = (Cloud.link ? app.store.pending() : 0) + Cloud.jobs.filter(j => j.state === 'waiting').length; },
   get last() { return app.store.meta.lastSync ?? null; },
   get connector() { return `${Cloud.link.base}/mcp/${Cloud.link.key}`; },
+  /** What a Shortcut on the iPhone opens, with today's steps written after it. */
+  get steps() { return `${Cloud.link.base}/api/steps/${Cloud.link.key}?n=`; },
   changed() { Cloud.refresh(); if (Cloud.link) Cloud.soon(3); },
   soon(s) { clearTimeout(Cloud.timer); Cloud.timer = setTimeout(() => Cloud.sync(), s * 1000); },
   keepJobs() { Prefs.set('jobs', Cloud.jobs); Cloud.refresh(); refresh(); },

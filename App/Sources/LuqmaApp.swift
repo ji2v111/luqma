@@ -159,19 +159,16 @@ struct FloatingBar: View {
 }
 
 struct AddMenu: View {
-    @Environment(AppModel.self) private var model
     var pick: (Sheet) -> Void
     @State private var open = Motion.still
     var body: some View {
-        let m = model.mealNow
         let main: [(String, String, UInt32, UInt32, Sheet)] = [
-            ("magnifying-glass", L("بحث"), 0xFFFFFF, 0x0C5B45, .logFood(meal: m)), ("camera", L("صوّر وجبتك"), 0xFFC45C, 0x4A2C00, .mealScan(meal: m)),
-            ("barcode", L("باركود"), 0xFFB3A0, 0x5D1A10, .barcode(meal: m)), ("microphone", L("قلها بصوتك"), 0xBDEBD3, 0x0A4131, .voice(meal: m))]
-        let more: [(String, String, Sheet)] = [("lightning", L("سريعة"), .quickAdd(meal: m)), ("drop", L("ماء"), .water), ("scales", L("وزن"), .weight), ("person-simple-run", L("تمرين"), .exercise), ("timer", L("صيام"), .fasting)]
+            ("magnifying-glass", L("بحث"), 0xFFFFFF, 0x0C5B45, .logFood(meal: nil)), ("camera", L("صوّر وجبتك"), 0xFFC45C, 0x4A2C00, .mealScan(meal: nil)),
+            ("barcode", L("باركود"), 0xFFB3A0, 0x5D1A10, .barcode(meal: nil)), ("microphone", L("قلها بصوتك"), 0xBDEBD3, 0x0A4131, .voice(meal: nil))]
+        let more: [(String, String, Sheet)] = [("lightning", L("سريعة"), .quickAdd(meal: nil)), ("drop", L("ماء"), .water), ("scales", L("وزن"), .weight), ("person-simple-run", L("تمرين"), .exercise), ("timer", L("صيام"), .fasting)]
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 0)
-            Text(L("وش تبي تسجل؟")).lq(30, .bold, .white).minimumScaleFactor(0.7).lineLimit(1).step(open, 0)
-            Text(L("يروح على \(model.mealName(m))، وتقدر تغيّرها")).lq(15, .regular, Color(hex: 0xCFE3DA)).padding(.bottom, 24).step(open, 1)
+            Text(L("وش تبي تسجل؟")).lq(30, .bold, .white).minimumScaleFactor(0.7).lineLimit(1).padding(.bottom, 24).step(open, 0)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                 ForEach(main.indices, id: \.self) { i in
                     let t = main[i]
@@ -183,7 +180,7 @@ struct AddMenu: View {
                     .buttonStyle(.press).accessibilityLabel(t.1).step(open, i + 2)
                 }
             }
-            Button { pick(.productPhoto(meal: m, barcode: "")) } label: {
+            Button { pick(.productPhoto(meal: nil, barcode: "")) } label: {
                 HStack(spacing: 12) {
                     Icon("image", 24)
                     Text(L("صوّر ملصق منتج ويقراه Claude")).font(.lq(15, .semi)).lineLimit(1).minimumScaleFactor(0.7)
