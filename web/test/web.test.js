@@ -192,6 +192,7 @@ test('steps from Health: pasted from a shortcut, or sent to the linked server', 
   await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), { StepsView } = await import('/src/today.js'); Nav.open(StepsView); });
   const copy = t => p.evaluate(x => navigator.clipboard.writeText(x), t), steps = () => p.evaluate(() => luqma.summary().log.steps), paste = () => top(p, '.line.act').first().click();
   await copy('١٢٬٣٤٥٫٦'); await paste(); await p.waitForFunction(() => luqma.summary().log.steps === 12346);
+  await p.locator('.tilepaste').waitFor({ state: 'attached' });
   await copy('موعد الساعة 9'); await paste(); await p.getByText('ما لقينا عدد خطوات').waitFor(); assert.equal(await steps(), 12346);
   await top(p, '.line.go').first().click(); await p.getByText('أضف إجراء النسخ إلى الحافظة').waitFor();
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });

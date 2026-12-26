@@ -40,7 +40,7 @@ export function Today() {
       })}</div><//>
       <${Heading} t=${L('عاداتك')} />
       <${Rise} i=${3}><div class="habits"><${WaterTile} ml=${s.log.waterMl} />
-        <button class="card tile" onClick=${() => Nav.open(StepsView)}><span class="row sp"><b>${L('الخطوات')}</b><span style="color:var(--carbs)"><${Icon} n="sneaker-move" s=${21} /></span></span><span><strong>${Fmt.big(s.log.steps)}</strong><${Bar} v=${s.log.steps} goal=${app.settings.stepGoal} color="var(--carbs)" /></span></button>
+        <div class="tilebox"><button class="card tile" onClick=${() => Nav.open(StepsView)}><span class="row sp"><b>${L('الخطوات')}</b><span style="color:var(--carbs)"><${Icon} n="sneaker-move" s=${21} /></span></span><span><strong>${Fmt.big(s.log.steps)}</strong><${Bar} v=${s.log.steps} goal=${app.settings.stepGoal} color="var(--carbs)" /></span></button>${!Cloud.link && app.day === Day.key() && Prefs.get('pasteSteps', false) && html`<button class="tilepaste" onClick=${pasteSteps}>${L('تحديث')}</button>`}</div>
         <button class="card tile" onClick=${() => Nav.open(ExerciseView)}><span class="row sp"><b>${L('التمرين')}</b><span style="color:var(--protein)"><${Icon} n="person-simple-run" s=${21} /></span></span><span><strong>${Fmt.int(mins)} <small>${L('دقيقة')}</small></strong><span class="one mute s">${ex ? tr(ex.name) + (ex.isCardio ? L('، ') + app.energy(ex.calories) : '') : L('سجّل تمرين')}</span></span></button></div><//>
       ${(app.settings.showFasting || j.activeFast()) && html`<${FastingCard} />`}
       ${app.settings.showGLP1 && html`<${GLP1Card} />`}
@@ -92,6 +92,14 @@ function WaterTile({ ml }) {
       <button onClick=${e => { e.stopPropagation(); buzz(14); app.change(null, j => j.updateLog(app.day, { waterMl: ml + app.settings.cupMl })); }}>${L('+ كوب')}</button></span></div></div>`;
 }
 
+/** Safari lets a page read what was copied only at a tap, so this always sits behind a button. */
+async function pasteSteps() {
+  let n = null;
+  try { n = stepsIn(await navigator.clipboard.readText()); } catch { return app.show(L('المتصفح ما سمح باللصق. اكتب الرقم.')); }
+  if (n == null) return app.show(L('ما لقينا عدد خطوات في المنسوخ. شغّل الاختصار أول.'));
+  Prefs.set('pasteSteps', true);   // from now on the button is on Today as well
+  app.change(L('%@ خطوة انضافت', Fmt.big(n)), j => j.updateLog(Day.key(), { steps: n }));
+}
 /** The iPhone's Shortcuts app is the one way a web page gets anything from Health: copied, or sent to the user's own server. */
 function HealthGuide({ nav }) {
   const linked = !!Cloud.link, sheet = (n, a, b) => html`<div class="line"><span class="stepno">${n}</span><span class="grow">${a}${b && html`<small><bdi>${b}</bdi></small>`}</span></div>`;
@@ -102,19 +110,15 @@ function HealthGuide({ nav }) {
       ${sheet(2, L('أضف إجراء البحث عن عينات صحية، واختر الخطوات وتاريخ البدء اليوم'), 'Find Health Samples: Steps, Start Date is today')}
       ${sheet(3, L('أضف إجراء حساب الإحصائيات واختر المجموع'), 'Calculate Statistics: Sum')}
       ${linked ? sheet(4, L('أضف إجراء جلب محتويات الرابط: الصق رابطك، وبعده مباشرة نتيجة المجموع'), 'Get Contents of URL') : sheet(4, L('أضف إجراء النسخ إلى الحافظة'), 'Copy to Clipboard')}
+      ${sheet(5, L('من تبويب الأتمتة: تطبيق، ثم عند فتحه، واختر لقمة، وشغّله فورًا بدون سؤال'), 'Automation: App, Is Opened, Run Immediately')}
       ${linked && html`<${Act} icon="copy" on=${copy}>${L('انسخ رابطك')}<//>`}<//>
-    <p class="mute s padx">${linked ? L('بعدها من تبويب الأتمتة شغّله كل يوم بدون سؤال، مثلًا 11:50 مساءً. الرابط سري مثل رابط الكونيكتور.') : L('شغّله من شاشتك الرئيسية، وارجع هنا واضغط لصق. وإذا ربطت سيرفرك من الإعدادات المتقدمة توصل الخطوات لحالها.')}</p><//><//>`;
+    <p class="mute s padx">${linked ? L('إذا ما لقيت لقمة في القائمة، خلّ الأتمتة على وقت، مثلًا 11:50 مساءً. الرابط سري مثل رابط الكونيكتور.') : L('كل ما فتحت لقمة تنتسخ خطواتك، واضغط تحديث في بطاقة الخطوات. إذا طلعت لك فقاعة لصق صغيرة اضغطها. وإذا ما لقيت لقمة في القائمة، حط الاختصار على شاشتك الرئيسية واضغطه قبل. وإذا ربطت سيرفرك من الإعدادات المتقدمة تتحدث الخطوات لحالها.')}</p><//><//>`;
 }
 /** A browser cannot read the phone's step counter: the steps come from a Shortcut, or are typed. */
 export function StepsView({ nav }) {
   const s = app.summary();
-  const paste = async () => {
-    let n = null;
-    try { n = stepsIn(await navigator.clipboard.readText()); } catch { return app.show(L('المتصفح ما سمح باللصق. اكتب الرقم.')); }
-    n == null ? app.show(L('ما لقينا عدد خطوات في المنسوخ. شغّل الاختصار أول.')) : app.change(L('%@ خطوة انضافت', Fmt.big(n)), j => j.updateLog(Day.key(), { steps: n }));
-  };
   return html`<${Page} t=${L('الخطوات')} nav=${nav}><${Form}>
-    <${Section} t=${L('من تطبيق صحتي')} foot=${L('المتصفح ما يقدر يقرأ صحتي بنفسه، فيوصّلها اختصار بسيط على الآيفون.')}><${Act} icon="copy" on=${paste}>${L('الصق خطوات اليوم')}<//><${Go} a=${L('طريقة تجهيز الاختصار')} icon="heart" on=${() => nav.page(HealthGuide)} /><//>
+    <${Section} t=${L('من تطبيق صحتي')} foot=${L('المتصفح ما يقدر يقرأ صحتي بنفسه، فيوصّلها اختصار بسيط على الآيفون.')}><${Act} icon="arrows-clockwise" on=${pasteSteps}>${L('تحديث خطوات اليوم')}<//><${Go} a=${L('طريقة تجهيز الاختصار')} icon="heart" on=${() => nav.page(HealthGuide)} /><//>
     <${Section} t=${dayTitle(app.day)} ><${NumberField} a=${L('الخطوات')} v=${s.log.steps} on=${v => v <= 200000 && app.change(null, j => j.updateLog(app.day, { steps: Math.round(v) }))} /><//>
     <${Section}><${NumberField} a=${L('هدف الخطوات')} v=${app.settings.stepGoal} on=${v => v >= 100 && v <= 100000 && app.set({ stepGoal: Math.round(v) })} /><//>
     <${Section} t=${L('آخر 7 أيام')}>${Day.last(7).reverse().map(d => html`<${Line} a=${dayTitle(d)} b=${Fmt.big(app.journal.log(d).steps)} />`)}<//><//><//>`;

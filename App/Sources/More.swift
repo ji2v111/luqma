@@ -198,7 +198,8 @@ struct StepsView: View {
                 guide(1, L("افتح تطبيق الاختصارات وأنشئ اختصارًا جديدًا"), "Shortcuts")
                 guide(2, L("أضف إجراء البحث عن عينات صحية، واختر الخطوات وتاريخ البدء اليوم"), "Find Health Samples: Steps, Start Date is today")
                 guide(3, L("أضف إجراء حساب الإحصائيات واختر المجموع"), "Calculate Statistics: Sum")
-                guide(4, L("أضف إجراء تسجيل الخطوات من لقمة، وشغّله يوميًا من تبويب الأتمتة"), "Luqma: Log steps")
+                guide(4, L("أضف إجراء تسجيل الخطوات من لقمة، وحط فيه نتيجة المجموع"), "Luqma: Log steps")
+                guide(5, L("من تبويب الأتمتة: تطبيق، ثم عند فتحه، واختر لقمة، وشغّله فورًا بدون سؤال"), "Automation: App, Is Opened, Run Immediately")
             } header: { Text(L("خطوات الساعة من صحتي")) } footer: { Text(L("خطوات الآيفون تنقرأ لحالها. إذا تلبس ساعة سوّ هالاختصار مرة وحدة، وخلّ المصدر الساعة فقط عشان ما تنحسب الخطوات مرتين.")).font(.lq(13)) }
             Section(L("آخر 7 أيام")) { ForEach(Day.last(7).reversed(), id: \.self) { d in LabeledContent(dayTitle(d), value: "\(model.summary(d).log.steps)") } }
         }

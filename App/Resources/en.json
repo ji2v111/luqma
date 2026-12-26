@@ -2682,7 +2682,7 @@
   "%@ خطوة انضافت": "%@ steps added",
   "من تطبيق صحتي": "From the Health app",
   "المتصفح ما يقدر يقرأ صحتي بنفسه، فيوصّلها اختصار بسيط على الآيفون.": "A browser cannot read Health itself, so a small iPhone shortcut brings the steps over.",
-  "الصق خطوات اليوم": "Paste today's steps",
+  "تحديث خطوات اليوم": "Update today's steps",
   "طريقة تجهيز الاختصار": "How to make the shortcut",
   "أضف إجراء تسجيل الخطوات من لقمة، وشغّله يوميًا من تبويب الأتمتة": "Add Luqma's Log steps action, and run it daily from the Automation tab",
   "خطوات الساعة من صحتي": "Watch steps from Health",
@@ -2690,5 +2690,10 @@
   "يحط خطوات اليوم في يومياتك.": "Puts today's steps in your diary.",
   "عدد الخطوات": "Steps",
   "سجّل %@ خطوة اليوم": "Log %@ steps today",
-  "تسجيل الخطوات": "Log steps"
+  "تسجيل الخطوات": "Log steps",
+  "تحديث": "Update",
+  "من تبويب الأتمتة: تطبيق، ثم عند فتحه، واختر لقمة، وشغّله فورًا بدون سؤال": "In the Automation tab: App, then Is Opened, choose Luqma, and run it immediately without asking",
+  "إذا ما لقيت لقمة في القائمة، خلّ الأتمتة على وقت، مثلًا 11:50 مساءً. الرابط سري مثل رابط الكونيكتور.": "If Luqma is not in the list, set the automation to a time instead, for example 11:50 pm. The link is secret, like the connector link.",
+  "كل ما فتحت لقمة تنتسخ خطواتك، واضغط تحديث في بطاقة الخطوات. إذا طلعت لك فقاعة لصق صغيرة اضغطها. وإذا ما لقيت لقمة في القائمة، حط الاختصار على شاشتك الرئيسية واضغطه قبل. وإذا ربطت سيرفرك من الإعدادات المتقدمة تتحدث الخطوات لحالها.": "Each time you open Luqma your steps are copied; tap Update on the steps card. If a small Paste bubble appears, tap it. If Luqma is not in the list, put the shortcut on your Home Screen and tap it first. If you link your server in Advanced settings, steps update by themselves.",
+  "أضف إجراء تسجيل الخطوات من لقمة، وحط فيه نتيجة المجموع": "Add Luqma's Log steps action and give it the sum"
 }
