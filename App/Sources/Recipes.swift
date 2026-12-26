@@ -105,14 +105,14 @@ struct RecipesTab: View {
     private func heroCard(_ c: CatalogRecipe, _ fav: Bool) -> some View {
         open(c, "hero") {
             ZStack(alignment: .bottomLeading) {
-                LinearGradient(colors: [Color(hex: 0x17505C), Color(hex: 0x0B2F38)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Color.lagoon, Color.night], startPoint: .top, endPoint: .bottom)
                 Plate(c.recipe.asFood, 250).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).offset(x: 34, y: -34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("تناسب الباقي من يومك")).font(.lq(13, .medium)).opacity(0.8)
                     Text(tr(c.recipe.name)).font(.lq(25, .bold)).multilineTextAlignment(.leading).padding(.vertical, 4)
                     Text(facts(c, model)).font(.lq(14)).opacity(0.85)
                     HStack(spacing: 10) {
-                        Button { eat = c } label: { Text(L("أضفها ليومك")).lq(15, .semi, Color(hex: 0x0B2F38)).padding(.horizontal, 22).frame(minHeight: 48).background(.white, in: Capsule()) }.buttonStyle(.press)
+                        Button { eat = c } label: { Text(L("أضفها ليومك")).lq(15, .semi, Color.night).padding(.horizontal, 22).frame(minHeight: 48).background(.white, in: Capsule()) }.buttonStyle(.press)
                         Button { model.favourite(c.recipe.asFood, fav) } label: { Icon(fav ? "heart-fill" : "heart", 21).frame(width: 48, height: 48).background(.white.opacity(0.16), in: Circle()) }.buttonStyle(.press).accessibilityLabel(fav ? L("إزالة من المفضلة") : L("إضافة للمفضلة"))
                     }
                     .padding(.top, 14)
@@ -289,7 +289,7 @@ struct DishPage<Top: View, Content: View, Foot: View>: View {
                 Button { dismiss() } label: { Icon(Icon.back, 20).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("رجوع"))
                 Spacer()
                 LookButtons()
-                Button { model.favourite(food, fav) } label: { Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color(hex: 0xC01F3F) : .ink).frame(width: 44, height: 44).glass(Circle()) }
+                Button { model.favourite(food, fav) } label: { Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color.berry : .ink).frame(width: 44, height: 44).glass(Circle()) }
                     .buttonStyle(.press).sensoryFeedback(.impact(weight: .light), trigger: fav).accessibilityLabel(fav ? L("إزالة من المفضلة") : L("إضافة للمفضلة"))
             }
             .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 14)
@@ -409,7 +409,7 @@ struct RecipeDetail: View {
         let r = item.recipe
         DishPage(food: r.asFood, height: 380) {
             ZStack {
-                LinearGradient(colors: [Color(hex: 0x17505C), Color(hex: 0x0B2F38)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Color.lagoon, Color.night], startPoint: .top, endPoint: .bottom)
                 Plate(r.asFood, 262).padding(.top, 50).rise()
             }
         } content: {
@@ -444,8 +444,8 @@ struct RecipeDetail: View {
             Icon(Icon.forward, 18)
         }
         .foregroundStyle(.white).padding(.horizontal, 18).padding(.vertical, 14)
-        .background(LinearGradient(colors: [Color(hex: 0x0F6B51), Color(hex: 0x073A2C)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .shadow(color: Color(hex: 0x073A2C).opacity(0.24), radius: 13, y: 12)
+        .background(LinearGradient(colors: [Color.leaf, Color.forest], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: Color.forest.opacity(0.24), radius: 13, y: 12)
     }
     private var hair: some View { Color.line.frame(width: 1, height: 44) }
     private func fact(_ icon: String, _ a: String, _ b: String) -> some View {
@@ -526,7 +526,7 @@ struct RecipeFull: View {
                     HStack(spacing: 4) {
                         ForEach(use.prefix(5)) { Plate($0.food, 38) }
                         Spacer(minLength: 0)
-                        if let min { Button { cook = Start(step: i, run: true) } label: { HStack(spacing: 6) { Icon("timer", 16); Text(L("\(min) دقيقة")).font(.lq(14, .semi)) }.foregroundStyle(Color(hex: 0x3A2600)).padding(.horizontal, 14).frame(minHeight: 38).background(Color(hex: 0xFFC45C), in: Capsule()) }.buttonStyle(.press) }
+                        if let min { Button { cook = Start(step: i, run: true) } label: { HStack(spacing: 6) { Icon("timer", 16); Text(L("\(min) دقيقة")).font(.lq(14, .semi)) }.foregroundStyle(Color.onSaffron).padding(.horizontal, 14).frame(minHeight: 38).background(Color.saffron, in: Capsule()) }.buttonStyle(.press) }
                     }
                 }
             }
@@ -588,7 +588,7 @@ struct CookMode: View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 Button { dismiss() } label: { Icon("x", 20).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.14), in: Circle()) }.buttonStyle(.press).accessibilityLabel(L("إغلاق"))
-                HStack(spacing: 5) { ForEach(steps.indices, id: \.self) { n in Capsule().fill(n < i ? Color(hex: 0x5FD3A8) : n == i ? Color(hex: 0xFFC45C) : .white.opacity(0.2)).frame(height: 5) } }
+                HStack(spacing: 5) { ForEach(steps.indices, id: \.self) { n in Capsule().fill(n < i ? Color(hex: 0x5FD3A8) : n == i ? Color.saffron : .white.opacity(0.2)).frame(height: 5) } }
                     .accessibilityElement().accessibilityLabel(L("الخطوة \(min(i + 1, steps.count)) من \(steps.count)"))
                 LookButtons(draft: true).foregroundStyle(.white)
             }
@@ -596,7 +596,7 @@ struct CookMode: View {
             if !others.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(others, id: \.self) { n in
-                        Button { go(to: n) } label: { HStack(spacing: 6) { Icon("timer", 15); Text(L("الخطوة \(n + 1)")).font(.lq(13)); Text(clock(left(n))).font(.lq(13, .bold)).monospacedDigit() }.foregroundStyle(Color(hex: 0xFFD98A)).padding(.horizontal, 12).frame(minHeight: 36).background(Color(hex: 0xFFC45C).opacity(0.2), in: Capsule()) }.buttonStyle(.press)
+                        Button { go(to: n) } label: { HStack(spacing: 6) { Icon("timer", 15); Text(L("الخطوة \(n + 1)")).font(.lq(13)); Text(clock(left(n))).font(.lq(13, .bold)).monospacedDigit() }.foregroundStyle(Color(hex: 0xFFD98A)).padding(.horizontal, 12).frame(minHeight: 36).background(Color.saffron.opacity(0.2), in: Capsule()) }.buttonStyle(.press)
                     }
                 }
                 .transition(.move(edge: .top).combined(with: .opacity))
@@ -608,12 +608,12 @@ struct CookMode: View {
             .id(i).transition(.asymmetric(insertion: .move(edge: ahead ? .trailing : .leading).combined(with: .opacity), removal: .move(edge: ahead ? .leading : .trailing).combined(with: .opacity)))
             HStack(spacing: 12) {
                 Button(end ? L("رجوع للوصفة") : L("السابق")) { if end { dismiss() } else { go(to: i - 1) } }.buttonStyle(Primary(fill: .white.opacity(0.14), text: .white, height: 58)).disabled(i == 0).frame(maxWidth: 140)
-                Button(end ? L("سجّل اللي أكلته") : i == steps.count - 1 ? L("خلصت") : L("التالي")) { if end { ask = Pending(item, ate, model: model) { dismiss() } } else { go(to: i + 1) } }.buttonStyle(Primary(fill: .white, text: Color(hex: 0x0B2F38), height: 58))
+                Button(end ? L("سجّل اللي أكلته") : i == steps.count - 1 ? L("خلصت") : L("التالي")) { if end { ask = Pending(item, ate, model: model) { dismiss() } } else { go(to: i + 1) } }.buttonStyle(Primary(fill: .white, text: Color.night, height: 58))
             }
             .padding(.horizontal, 20).padding(.vertical, 10)
         }
         .foregroundStyle(.white)
-        .background { RadialGradient(colors: [Color(hex: 0x1C6A62), Color(hex: 0x0B2F38)], center: UnitPoint(x: 0.5, y: 0.34), startRadius: 0, endRadius: 520).ignoresSafeArea() }
+        .background { RadialGradient(colors: [Color(hex: 0x1C6A62), Color.night], center: UnitPoint(x: 0.5, y: 0.34), startRadius: 0, endRadius: 520).ignoresSafeArea() }
         .contentShape(Rectangle())
         .simultaneousGesture(DragGesture(minimumDistance: 30, coordinateSpace: .global).onEnded { g in
             let x = g.translation.width
@@ -644,7 +644,7 @@ struct CookMode: View {
         }
     }
     private func dial(_ min: Int) -> some View {
-        let l = left(i), on = running(i), over = clocks[i] != nil && l <= 0, gold = Color(hex: 0xFFC45C)
+        let l = left(i), on = running(i), over = clocks[i] != nil && l <= 0, gold = Color.saffron
         return Button(action: toggle) {
             ZStack {
                 Circle().stroke(.white.opacity(0.16), lineWidth: 8)

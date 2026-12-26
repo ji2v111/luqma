@@ -16,7 +16,7 @@ struct MoreView: View {
                             VStack(alignment: .leading, spacing: 1) { Text(model.profile.name).font(.lq(22, .bold)).lineLimit(1); Text(L("الهدف \(model.weight(model.profile.goalWeightKg))")).font(.lq(14)).opacity(0.85) }
                             Spacer(); Icon(Icon.forward, 18)
                         }
-                        .foregroundStyle(.white).padding(20).background(LinearGradient(colors: [Color(hex: 0x0F6B51), Color(hex: 0x073A2C)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+                        .foregroundStyle(.white).padding(20).background(LinearGradient(colors: [Color.leaf, Color.forest], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
                     }
                     .buttonStyle(.press).rise()
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
@@ -454,6 +454,8 @@ struct AboutView: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         LQForm {
+            VStack(spacing: 10) { Image("Logo").resizable().frame(width: 128, height: 128).accessibilityHidden(true); Text(L("يوميات أكلك، لقمة لقمة")).lq(19, .semi) }
+                .frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden)
             Section(L("مصادر الأغذية")) {
                 Text(L("\(model.foods.count) صنف محفوظ في الجوال."))
                 Link(L("USDA FoodData Central (ملكية عامة)"), destination: URL(string: "https://fdc.nal.usda.gov")!).action()

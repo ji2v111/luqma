@@ -263,7 +263,7 @@ struct FoodDetailView: View {
         let n = portion.nutrients, f = portion.food, kind = Dishes.kind(f), tall: CGFloat = kind == nil ? 190 : 330
         ZStack(alignment: .top) {
             Color.page.ignoresSafeArea()
-            RadialGradient(colors: [Color(hex: 0xFFC45C), Color(hex: 0xF08A3C), Color(hex: 0xD9632E)], center: UnitPoint(x: 0.5, y: 0.52), startRadius: 0, endRadius: 330)
+            RadialGradient(colors: [Color.saffron, Color(hex: 0xF08A3C), Color(hex: 0xD9632E)], center: UnitPoint(x: 0.5, y: 0.52), startRadius: 0, endRadius: 330)
                 .frame(height: tall + 90 + max(0, scroll)).ignoresSafeArea()
             Group {
                 if kind != nil { Plate(kind, 272) } else { Icon("fork-knife", 74).foregroundStyle(.white.opacity(0.9)).frame(height: 130) }
@@ -322,7 +322,7 @@ struct FoodDetailView: View {
             Spacer()
             LookButtons(draft: true)
             Button { model.change { try fav ? $0.store.delete(Favorite(food: f)) : $0.store.save(Favorite(food: f)) } } label: {
-                Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color(hex: 0xC01F3F) : .ink).scaleEffect(fav ? 1.12 : 1).frame(width: 44, height: 44).glass(Circle())
+                Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color.berry : .ink).scaleEffect(fav ? 1.12 : 1).frame(width: 44, height: 44).glass(Circle())
             }
             .buttonStyle(.press).animation(Motion.on ? Motion.bouncy : nil, value: fav).sensoryFeedback(.impact(weight: .light), trigger: fav).accessibilityLabel(fav ? L("إزالة من المفضلة") : L("إضافة للمفضلة"))
         }

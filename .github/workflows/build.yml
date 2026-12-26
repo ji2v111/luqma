@@ -1,6 +1,6 @@
 name: build
 on:
-  push: { branches: [main], paths-ignore: ["**.md", "design/**", "docs/**"] }
+  push: { branches: [main], paths-ignore: ["**.md", "design/**", "docs/**", "brand/guide/**", "brand/social/**"] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: build, cancel-in-progress: false }
@@ -14,6 +14,8 @@ jobs:
         with: { node-version: 22 }
       - name: Every text has English
         run: python3 Tools/strings.py
+      - name: One set of brand colors
+        run: python3 Tools/brand.py
       - name: Server tests
         run: npm ci && npm test
       - name: Web app in a browser

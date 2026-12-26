@@ -29,7 +29,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [ar, en]
         UIAppFonts: [LuqmaAlexandria-Regular.ttf, LuqmaAlexandria-Medium.ttf, LuqmaAlexandria-SemiBold.ttf, LuqmaAlexandria-Bold.ttf]
-        UILaunchScreen: { UIColorName: LaunchBackground }
+        UILaunchScreen: { UIColorName: LaunchBackground, UIImageName: Logo }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: نستخدم الكاميرا لقراءة باركود المنتجات وتصوير وجبتك.

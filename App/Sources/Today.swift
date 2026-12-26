@@ -53,7 +53,7 @@ struct TodayView: View {
           HStack(spacing: 8) {
             Button { showMore = true } label: { Icon("user", 22).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("المزيد"))
             CloudButton()
-            HStack(spacing: 5) { Icon("flame", 19).foregroundStyle(Color(light: 0xE2541F, dark: 0xFF8A4C)); Text("\(n)").lq(15, .bold).contentTransition(.numericText()) }
+            HStack(spacing: 5) { Icon("flame", 19).foregroundStyle(Color.flame); Text("\(n)").lq(15, .bold).contentTransition(.numericText()) }
                 .padding(.horizontal, 12).frame(height: 44).glass(Capsule()).accessibilityElement(children: .ignore).accessibilityLabel(L("سلسلة التسجيل \(n) يوم"))
             Spacer(minLength: 4)
             LookButtons()

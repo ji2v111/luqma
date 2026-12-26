@@ -7,7 +7,7 @@ struct CoachOrb: View {
     @State private var turn = false
     var body: some View {
         ZStack {
-            Circle().fill(AngularGradient(colors: [Color(hex: 0x0C5B45), Color(hex: 0x6FD3A6), Color(hex: 0xFFD36E), Color(hex: 0xF58F6C), Color(hex: 0x0C5B45)], center: .center)).rotationEffect(.degrees(turn ? 360 : 0)).blur(radius: size * 0.1)
+            Circle().fill(AngularGradient(colors: [Color(hex: 0x0C5B45), Color(hex: 0x5FD3A8), Color.saffron, Color(hex: 0xF4708A), Color(hex: 0x0C5B45)], center: .center)).rotationEffect(.degrees(turn ? 360 : 0)).blur(radius: size * 0.1)
             Circle().fill(RadialGradient(colors: [.white.opacity(0.75), .white.opacity(0)], center: UnitPoint(x: 0.34, y: 0.26), startRadius: 0, endRadius: size * 0.42))
             Icon("sparkle", size * 0.34).foregroundStyle(.white)
         }

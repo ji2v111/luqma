@@ -39,7 +39,7 @@ struct ProgressTab: View {
         let all = model.read([BodyMeasure]()) { try $0.measures(kind) }
         let from = Day.add(Day.key(), -range), shown = range == 0 ? all : all.filter { $0.date >= from }
         let f: (Double) -> Double = { kind == .weight ? model.weightValue($0) : $0 }
-        let unit = kind == .weight ? model.weightUnit : kind.unit, sun = Color(hex: 0xFFC45C)
+        let unit = kind == .weight ? model.weightUnit : kind.unit, sun = Color.saffron
         let near = touched.flatMap { t in shown.min { abs(Day.date($0.date).timeIntervalSince(t)) < abs(Day.date($1.date).timeIntervalSince(t)) } } ?? shown.last
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
@@ -50,7 +50,7 @@ struct ProgressTab: View {
                 Spacer()
                 if let a = shown.first, let b = shown.last, a.id != b.id {
                     let c = f(b.value) - f(a.value)
-                    Text(abs(c) < 0.05 ? L("ثابت") : c < 0 ? L("نزل \(Fmt.num(-c)) \(unit)") : L("زاد \(Fmt.num(c)) \(unit)")).font(.lq(14, .semi)).foregroundStyle(Color(hex: 0x3A2600)).padding(.horizontal, 14).frame(minHeight: 34).background(sun, in: Capsule())
+                    Text(abs(c) < 0.05 ? L("ثابت") : c < 0 ? L("نزل \(Fmt.num(-c)) \(unit)") : L("زاد \(Fmt.num(c)) \(unit)")).font(.lq(14, .semi)).foregroundStyle(Color.onSaffron).padding(.horizontal, 14).frame(minHeight: 34).background(sun, in: Capsule())
                 }
             }
             if shown.isEmpty { Text(L("ما فيه قياسات في هالمدة.")).font(.lq(15)).opacity(0.85).frame(maxWidth: .infinity, minHeight: 130) }
@@ -73,12 +73,12 @@ struct ProgressTab: View {
                 if kind == .weight { Text(L("الخط المتقطع هدفك، \(model.weight(model.profile.goalWeightKg))")).font(.lq(13)).opacity(0.8) }
             }
             HStack(spacing: 10) {
-                Button { logging = true } label: { HStack(spacing: 8) { Icon("plus", 18); Text(L("سجّل قياس")).lineLimit(1).minimumScaleFactor(0.7) }.padding(.horizontal, 10).font(.lq(15, .semi)).foregroundStyle(Color(hex: 0x073A2C)).frame(maxWidth: .infinity, minHeight: 48).background(.white, in: Capsule()) }.buttonStyle(.press)
+                Button { logging = true } label: { HStack(spacing: 8) { Icon("plus", 18); Text(L("سجّل قياس")).lineLimit(1).minimumScaleFactor(0.7) }.padding(.horizontal, 10).font(.lq(15, .semi)).foregroundStyle(Color.forest).frame(maxWidth: .infinity, minHeight: 48).background(.white, in: Capsule()) }.buttonStyle(.press)
                 if !all.isEmpty { NavigationLink { MeasureList(kind: kind).covers() } label: { Text(L("كل السجلات")).font(.lq(15, .semi)).frame(maxWidth: .infinity, minHeight: 48).background(.white.opacity(0.16), in: Capsule()) }.buttonStyle(.press) }
             }
         }
         .foregroundStyle(.white).padding(22)
-        .background(LinearGradient(colors: [Color(hex: 0x0F6B51), Color(hex: 0x073A2C)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .background(LinearGradient(colors: [Color.leaf, Color.forest], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
         .animation(Motion.on ? Motion.spring : nil, value: kind).animation(Motion.on ? Motion.spring : nil, value: range)
     }
 

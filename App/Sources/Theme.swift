@@ -20,7 +20,17 @@ extension Color {
     static let protein = Color(light: 0xD93A58, dark: 0xF4708A)
     static let fat = Color(light: 0x5E9E34, dark: 0x97D065)
     static let water = Color(light: 0x2391CF, dark: 0x5BBCF0)
+    static let flame = Color(light: 0xC7521E, dark: 0xFFA94D)
     static let over = protein
+    // The same in both looks. brand/tokens.json holds every color, and Tools/brand.py checks this list against it.
+    static let saffron = Color(hex: 0xFFC45C)
+    static let cream = Color(hex: 0xFFF8E2)
+    static let leaf = Color(hex: 0x0F6B51)
+    static let forest = Color(hex: 0x073A2C)
+    static let lagoon = Color(hex: 0x17505C)
+    static let night = Color(hex: 0x0B2F38)
+    static let berry = Color(hex: 0xC6283F)
+    static let onSaffron = Color(hex: 0x3A2600)
 }
 extension UIColor {
     convenience init(hex h: UInt32) {

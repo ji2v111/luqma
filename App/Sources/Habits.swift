@@ -160,7 +160,7 @@ struct FastRing: View {
             let r = (min(g.size.width, g.size.height) - width) / 2, a = Angle.degrees(f * 360 - 90).radians
             ZStack {
                 Circle().stroke(.white.opacity(0.1), lineWidth: width).padding(width / 2)
-                Circle().trim(from: 0, to: f).stroke(AngularGradient(colors: [Color(hex: 0xFFC45C), Color(hex: 0x5FD3A8)], center: .center, startAngle: .zero, endAngle: .degrees(360 * f)), style: StrokeStyle(lineWidth: width, lineCap: .round)).rotationEffect(.degrees(-90)).padding(width / 2)
+                Circle().trim(from: 0, to: f).stroke(AngularGradient(colors: [Color.saffron, Color(hex: 0x5FD3A8)], center: .center, startAngle: .zero, endAngle: .degrees(360 * f)), style: StrokeStyle(lineWidth: width, lineCap: .round)).rotationEffect(.degrees(-90)).padding(width / 2)
                 Circle().fill(.white).frame(width: width * 1.5, height: width * 1.5).shadow(color: .black.opacity(0.25), radius: 4).position(x: g.size.width / 2 + cos(a) * r, y: g.size.height / 2 + sin(a) * r)
             }
         }
@@ -186,7 +186,7 @@ struct FastingCard: View {
                 }
                 Spacer(); Icon(Icon.forward, 16)
             }
-            .foregroundStyle(.white).padding(18).background(LinearGradient(colors: [Color(hex: 0x17505C), Color(hex: 0x0B2F38)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .foregroundStyle(.white).padding(18).background(LinearGradient(colors: [Color.lagoon, Color.night], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .buttonStyle(.press)
     }

@@ -2799,5 +2799,6 @@
   "الصق رابط الموصل حقه في خانة العنوان، وتطلع نفس اليوميات على الجهازين. ينتقل آخر 7 أيام.": "Paste its connector link into the address field, and both devices show the same diary. The last 7 days are carried over.",
   "اختصار ثاني يرسل خطوات اليوم لسيرفرك كل ما فتحت تطبيقًا تختاره، مثل واتساب. وزر تحديث يبقى شغّالًا معه.": "A second shortcut sends today's steps to your server each time you open an app you choose, such as WhatsApp. The Update button keeps working alongside it.",
   "جهّز الإرسال التلقائي": "Set up automatic sending",
-  "ما وصلنا للسيرفر. تأكد من العنوان، وإن نسخة سيرفرك محدّثة.": "The server did not answer. Check the address, and that your copy of the server is up to date."
+  "ما وصلنا للسيرفر. تأكد من العنوان، وإن نسخة سيرفرك محدّثة.": "The server did not answer. Check the address, and that your copy of the server is up to date.",
+  "يوميات أكلك، لقمة لقمة": "Your food diary, bite by bite"
 }
