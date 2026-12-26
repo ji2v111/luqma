@@ -99,8 +99,9 @@ final class ScreensTests: XCTestCase {
         launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
         tab("الخطة"); wait(app.buttons["أضفها ليومك"], "hero"); app.buttons["أضفها ليومك"].tap()
         wait(has("كم أكلت منها؟"), "how much"); shot("24-how-much"); app.buttons["إضافة"].firstMatch.tap(); pick("العشاء", "25-which-meal")
-        wait(app.buttons["مطابخ العالم"].firstMatch, "kitchens")
-        has("تناسب الباقي من يومك").tap(); wait(app.buttons["الوصفة بالتفصيل"], "recipe"); sleep(1); shot("26-recipe"); app.swipeUp(); shot("27-recipe-lower")
+        wait(app.buttons["أمريكي"].firstMatch, "kitchens")
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(app.buttons["أمريكي"].firstMatch.frame), "the row opens at the largest kitchens")
+        has("تناسب الباقي من يومك").tap(); wait(app.buttons["الوصفة بالتفصيل"], "recipe"); sleep(1); shot("26-recipe"); app.swipeUp(); shot("27-recipe-lower"); app.swipeDown(velocity: .fast); sleep(1)
         tap("الوصفة بالتفصيل"); wait(app.buttons["ابدأ الطبخ"], "full recipe"); shot("28-full"); app.swipeUp(); shot("29-full-steps")
         app.buttons["ابدأ الطبخ"].tap(); sleep(1); shot("29b-cook")
         for _ in 0..<12 where !app.buttons["سجّل اللي أكلته"].exists { (app.buttons["التالي"].exists ? app.buttons["التالي"] : app.buttons["خلصت"]).firstMatch.tap(); usleep(400_000) }
