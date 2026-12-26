@@ -42,7 +42,7 @@ export function Onboarding() {
     }
   };
   const ok = step === 0 ? p.name.trim() : step === 1 ? p.goals.length : true;
-  return html`<div class="onboard"><${Sky} kind=${step === LAST ? 'coach' : 'morning'} />
+  return html`<div class="onboard"><${Sky} hour=${6.4 + step * .55} />
     <div class="steps"><button class="ic" style=${{ visibility: step ? 'visible' : 'hidden' }} aria-label=${L('رجوع')} onClick=${() => move(-1)}><${Icon} n=${back()} s=${20} /></button><span role="img" aria-label=${L('خطوة %@ من %@', step + 1, LAST + 1)}>${Array.from({ length: LAST + 1 }, (_, i) => html`<i class=${i <= step ? 'on' : ''}></i>`)}</span>
       <${Look} /></div>
     <div class="scroll" ref=${box}><div key=${step} class=${cx('step', ahead ? 'fwd' : 'bwd')}>${page()}</div></div>

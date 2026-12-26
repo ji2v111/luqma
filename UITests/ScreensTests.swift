@@ -5,8 +5,8 @@ final class ScreensTests: XCTestCase {
     let app = XCUIApplication()
     override func setUp() { continueAfterFailure = true }
 
-    private func launch(_ args: String..., lang: String = "ar", theme: String = "1") {
-        app.launchArguments = ["-lang", lang, "-theme", theme] + args
+    private func launch(_ args: String..., lang: String = "ar", theme: String = "1", hour: String = "9") {
+        app.launchArguments = ["-lang", lang, "-theme", theme, "-hour", hour] + args
         // A slow machine may show a permission question after its test has moved on, and it would cover every later test.
         for _ in 0..<3 where permission.exists { permission.tap(); sleep(1) }
         app.launch()
@@ -137,7 +137,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testEnglishDark() {
-        launch("-demo", "-still", lang: "en", theme: "2")
+        launch("-demo", "-still", lang: "en", theme: "2", hour: "22.8")
         wait(has("Your meals"), "today", 20); shot("90-en-today"); app.swipeUp(); shot("91-en-today-lower"); app.swipeDown(velocity: .fast)
         tab("Plan"); wait(has("All types"), "plan"); shot("92-en-plan")
         tab("Progress"); wait(has("Current"), "progress"); shot("93-en-progress")

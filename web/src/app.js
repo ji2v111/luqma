@@ -15,7 +15,7 @@ const TABS = { today: [Today, 'sun-horizon', () => L('اليوم')], plan: [Plan
 function Tab({ name, on }) {
   const box = useRef(), sky = useRef(), shade = useRef(), View = TABS[name][0];
   const scroll = e => { const y = e.currentTarget.scrollTop; shade.current.classList.toggle('on', y > 6); if (!still()) sky.current.style.transform = `translateY(${-y * 0.55}px)`; };
-  return html`<main class=${cx('tab', on && 'on')} inert=${!on}><div class="skywrap" ref=${sky}><${Sky} kind=${name === 'coach' ? 'coach' : undefined} /></div><div class="shade" ref=${shade}></div>
+  return html`<main class=${cx('tab', on && 'on')} inert=${!on}><div class="skywrap" ref=${sky}><${Sky} /></div><div class="shade" ref=${shade}></div>
     <div class="scroll" ref=${box} onScroll=${scroll}><div class="wrap"><${View} /></div></div></main>`;
 }
 function Bar() {

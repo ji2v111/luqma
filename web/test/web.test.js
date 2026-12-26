@@ -375,3 +375,21 @@ test('adding to breakfast starts with breakfast foods, and what the user made si
   for (const w of await top(p, '.line').evaluateAll(l => l.map(e => e.offsetWidth))) assert.ok(w > 250, 'a row is squeezed: ' + w);
   await p.end();
 });
+
+test('the sky follows the clock', async () => {
+  const p = await open('?still&nosw&demo');
+  const at = await p.evaluate(async () => { const { skyAt } = await import('/src/sky.js'); return [0, 6, 12, 17.9, 18, 23.99, 24].map(skyAt); });
+  assert.deepEqual(at.map(s => [s.sun.up, s.moon.up]), [[false, true], [true, false], [true, false], [true, false], [true, false], [false, true], [false, true]]);
+  assert.ok(at[2].sun.y < 80 && at[1].sun.y > 300, 'high at noon, on the horizon at sunrise');
+  assert.ok(at[2].stars === 0 && at[0].stars === 1);
+  for (const [a, b] of [[3, 4], [5, 6]]) for (const m of ['light', 'dark']) at[a][m].forEach((c, i) => c.forEach((v, k) => assert.ok(Math.abs(v - at[b][m][i][k]) < 8, 'no jump')));
+  // Text stays readable on the sky at every hour.
+  const low = await p.evaluate(async () => {
+    const { skyAt } = await import('/src/sky.js'), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), lum = c => c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+    const text = { light: ['#14231D', '#43524B'], dark: ['#EEF5F1', '#BBCAC3'] }; let min = 99;
+    for (let h = 0; h < 24; h += .25) for (const m in text) for (const t of text[m]) skyAt(h)[m].forEach((c, i) => { if (i === 3) return; const [a, b] = [lum(rgb(t)), lum(c)].sort((x, y) => y - x); min = Math.min(min, (a + .05) / (b + .05)); });
+    return min;
+  });
+  assert.ok(low >= 4.5, 'contrast ' + low);
+  await p.end();
+});

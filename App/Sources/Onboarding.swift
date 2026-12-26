@@ -20,7 +20,7 @@ struct OnboardingView: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.page.ignoresSafeArea()
-            Sky(kind: step == last ? .coach : .morning).ignoresSafeArea()
+            Sky(hour: 6.4 + Double(step) * 0.55).ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Button { move(-1) } label: { Icon(Icon.back, 20).frame(width: 44, height: 44) }.buttonStyle(.press).opacity(step > 0 ? 1 : 0).disabled(step == 0).accessibilityLabel(L("رجوع"))

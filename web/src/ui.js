@@ -35,9 +35,7 @@ export const Plate = ({ kind, food, s, cls }) => {
 };
 export const Round = ({ n, s = 44, bg = 'var(--soft)', fg = 'var(--brand)' }) => html`<span class="round" style=${{ width: s + 'px', height: s + 'px', background: bg, color: fg }}><${Icon} n=${n} s=${s * 0.46} /></span>`;
 
-/** The soft gradient behind a screen. It follows the time of day. */
-export function skyNow() { const h = new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'noon' : 'evening'; }
-export const Sky = ({ kind }) => html`<div class=${'sky ' + (kind ?? skyNow())} aria-hidden="true"><i></i><i></i><i></i></div>`;
+export { Sky } from './sky.js';
 
 /** False on the first frame, then true: what depends on it grows in. */
 export function useShown() {

@@ -201,7 +201,7 @@ struct FastingView: View {
         let past = Array(model.read([Fast]()) { try $0.store.all(Fast.self) }.filter { $0.end != nil }.reversed())
         ZStack(alignment: .top) {
             Color(hex: 0x0C1514).ignoresSafeArea()
-            Sky(kind: .night).ignoresSafeArea()
+            Sky(hour: 23).ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 14) {
                     HStack {

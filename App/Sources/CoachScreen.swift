@@ -29,7 +29,7 @@ struct CoachView: View {
         let key = model.ai.active
         NavigationStack {
             ScrollViewReader { proxy in
-                SkyScroll(kind: .coach) {
+                SkyScroll {
                     VStack(alignment: .leading, spacing: 14) {
                         TabTitle(L("المدرب"), L("يحلل يومياتك في جوالك"))
                         if turns.isEmpty {

@@ -11,7 +11,7 @@ extension Color {
     static let page = Color(light: 0xF1F4F0, dark: 0x0C1514)
     static let card = Color(light: 0xFFFFFF, dark: 0x16221F)
     static let ink = Color(light: 0x14231D, dark: 0xEEF5F1)
-    static let mute = Color(light: 0x5E6E67, dark: 0x9BADA5)
+    static let mute = Color(light: 0x43524B, dark: 0xBBCAC3)
     static let line = Color(light: 0xE3E9E4, dark: 0x24332F)
     static let brand = Color(light: 0x0C5B45, dark: 0x5FD3A8)
     static let brandSoft = Color(light: 0xDCECE4, dark: 0x1C3A31)
@@ -198,53 +198,8 @@ struct Plate: View {
 
 // MARK: Sky
 
-/// The soft gradient behind a screen. It follows the time of day.
-struct Sky: View {
-    enum Kind { case now, morning, noon, night, evening, coach }
-    var kind = Kind.now
-    @Environment(\.colorScheme) private var scheme
-    @State private var drift = false
-
-    static func at(_ h: Int = Calendar.current.component(.hour, from: Date()), dark: Bool) -> Kind { h >= 5 && h < 11 ? .morning : h >= 11 && h < 17 ? .noon : dark ? .night : .evening }
-    private var colors: [UInt32] {
-        let dark = scheme == .dark
-        switch (kind == .now ? Self.at(dark: dark) : kind, dark) {
-        case (.morning, false): return [0xBFE6E2, 0xFFE1A8, 0xFFB89A, 0xE6F5E6]
-        case (.morning, true): return [0x12434A, 0x4A3A14, 0x4C2A20, 0x0C1514]
-        case (.noon, true): return [0x6B4312, 0x6A2A18, 0x5C1D3A, 0x0C1514]
-        case (.evening, false): return [0xC9D2F2, 0xF3C6D8, 0xBFE3DC, 0xE6E9F7]
-        case (.night, _), (.evening, true): return [0x123B46, 0x3B2A63, 0x0F5B52, 0x0C1514]
-        case (.coach, false): return [0xBDEBD3, 0xFFE3A6, 0xA9DCF2, 0xEEFAF1]
-        case (.coach, true): return [0x0F4A38, 0x4B3A12, 0x123F55, 0x0C1514]
-        default: return [0xFFD98A, 0xFF9E6B, 0xF7768A, 0xFFE9B8]
-        }
-    }
-    private func blob(_ h: UInt32, _ w: CGFloat, _ t: CGFloat) -> some View {
-        let c = Color(hex: h)
-        return EllipticalGradient(stops: [.init(color: c, location: 0), .init(color: c.opacity(0.92), location: 0.4), .init(color: c.opacity(0.45), location: 0.7), .init(color: c.opacity(0), location: 1)])
-            .frame(width: w + 150, height: t + 150)
-    }
-    var body: some View {
-        let c = colors
-        GeometryReader { g in
-            let w = g.size.width
-            ZStack {
-                Color(hex: c[3])
-                blob(c[0], 330, 330).position(x: w - 75 + (drift ? -34 : 10), y: 55 + (drift ? 26 : 0))
-                blob(c[1], 340, 300).position(x: 60 + (drift ? 30 : -8), y: 120 + (drift ? -18 : 16))
-                blob(c[2], 300, 240).opacity(0.75).position(x: w - 160 + (drift ? -46 : 24), y: 330 + (drift ? 18 : -14))
-            }
-        }
-        .frame(height: 530).clipped()
-        .mask(LinearGradient(stops: [.init(color: .black, location: 0.62), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-        .environment(\.layoutDirection, .leftToRight).allowsHitTesting(false).accessibilityHidden(true)
-        .onAppear { if Motion.on { withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) { drift = true } } }
-    }
-}
-
 /// A scrolling page over a sky that moves slower than the content and stretches when pulled.
 struct SkyScroll<Content: View>: View {
-    var kind = Sky.Kind.now
     @ViewBuilder var content: Content
     @State private var y: CGFloat = 0
     var body: some View {
@@ -254,7 +209,7 @@ struct SkyScroll<Content: View>: View {
         .background(alignment: .top) {
             ZStack(alignment: .top) {
                 Color.page
-                Sky(kind: kind).scaleEffect(y > 0 ? 1 + y / 420 : 1, anchor: .top).offset(y: min(0, y) * 0.55)
+                Sky().scaleEffect(y > 0 ? 1 + y / 420 : 1, anchor: .top).offset(y: min(0, y) * 0.55)
             }
             .ignoresSafeArea()
         }
