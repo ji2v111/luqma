@@ -1,10 +1,14 @@
+<a id="arabic"></a>
+
+**العربية** · [English](#english)
+
 <div dir="rtl">
 
 # <img src="App/Assets.xcassets/AppIcon.appiconset/icon.png" width="44" align="center" alt=""> لقمة
 
 يوميات أكل وماء وتمارين ووزن بالعربي والإنجليزي. نسختان بنفس التصميم والوظائف: **تطبيق آيفون** بـ Swift وSwiftUI، و**تطبيق ويب** يتثبت على أي جهاز ويشتغل كاملًا بدون إنترنت. بياناتك في جهازك، والتسجيل ما يحتاج حساب.
 
-![اليوم والعادات والبحث وتفاصيل الصنف](docs/images/app-main.jpg)
+![اليوم وإضافة الفطور والبحث وتفاصيل الصنف](docs/images/ar-log.jpg)
 
 > **حالة المشروع:** نسخة الويب جاهزة ومختبرة في متصفح Chromium. تطبيق الآيفون ينبني على ماك، وتشغيله على محاكي iOS جزء من اختبارات كل رفع. ما تجرب بعد على جوال فعلي. الصور هنا لقطات حقيقية من نسخة الويب ببيانات تجريبية.
 
@@ -14,20 +18,20 @@
 
 ## الصور
 
-### التقدم والمدرب والماء والكونيكتور
-![التقدم والمدرب والماء والإعدادات المتقدمة](docs/images/app-more.jpg)
+### الوصفات: الخطة، الوصفة المختصرة، والوصفة بالتفصيل
+![الوصفات](docs/images/ar-recipes.jpg)
+
+### المتابعة: الوجبات والعادات، التقدم، المدرب، والأهداف
+![المتابعة](docs/images/ar-follow.jpg)
 
 ### الوضع الداكن
-![الوضع الداكن](docs/images/app-dark.jpg)
-
-### الإنجليزية
-![الواجهة الإنجليزية](docs/images/app-english.jpg)
+![الوضع الداكن](docs/images/ar-dark.jpg)
 
 ## الوظائف
 
 | القسم | وش فيه |
 |---|---|
-| **تسجيل الأكل** | بحث في 133 ألف صنف داخل الجهاز (منها 1795 طبقًا وصنفًا بأسماء عربية محددة من 44 مطبخًا)، باركود، كتابة أو صوت ("بيضتين و100 جرام رز")، تصوير الوجبة أو ملصق المنتج، إضافة سريعة |
+| **تسجيل الأكل** | بحث في 133 ألف صنف داخل الجهاز (منها 1795 طبقًا وصنفًا بأسماء عربية محددة من 44 مطبخًا)، باركود، كتابة أو صوت ("بيضتين و100 جرام رز") مع تصحيح أسماء الأكل («كبسه دجاد» تنفهم كبسة دجاج)، اقتراحات تناسب الوجبة، تصوير الوجبة أو ملصق المنتج، إضافة سريعة |
 | **اليوميات** | 4 إلى 6 وجبات، نسخ بين الأيام، حفظ كوجبة، ملاحظات، إكمال اليوم مع توقع الوزن |
 | **الأهداف** | حساب السعرات من بياناتك ثم تصحيحها كل أسبوع من سجلك ووزنك، بروتين حسب الوزن مع تمارين المقاومة، توقع وزن يراعي بطء النزول، ماكروز، هدف لكل يوم ولكل وجبة، 16 عنصرًا غذائيًا |
 | **الوصفات والخطة** | 185 وصفة بوصف مختصر وصفحة تفصيلية ووضع طبخ خطوة خطوة، المقادير لشخص واحد وتكبّرها، وتحدد كم أكلت منها. وصفاتك، استيراد وصفة، خطة 7 أيام على هدفك، قائمة مقاضي |
@@ -65,7 +69,7 @@ flowchart LR
 - كل شاشة تقرأ من الجوال مباشرة، وما تنتظر الشبكة.
 - إذا تعدّل نفس السجل في الجوال وعلى السيرفر، نسخة الجوال هي اللي تبقى.
 - نسخة الويب تنزّل كل ملفاتها (18 ميجا) أول مرة، وبعدها تفتح وتبحث وتقرأ الباركود المحفوظ بدون إنترنت.
-- اللي يحتاج إنترنت: المزامنة، البحث في Open Food Facts، استيراد وصفة من رابط، والمزايا اللي تستخدم الذكاء الاصطناعي. وتحويل الصوت إلى نص قد يمر على خوادم Apple أو صانع المتصفح.
+- اللي يحتاج إنترنت: المزامنة، البحث في Open Food Facts، استيراد وصفة من رابط، والمزايا اللي تستخدم الذكاء الاصطناعي. وتحويل الصوت إلى نص يصير داخل الآيفون إذا كان يدعمه، وفي الويب قد يمر على خوادم صانع المتصفح.
 
 ## الخصوصية
 
@@ -86,7 +90,7 @@ flowchart LR
 | `UITests` | اختبارات تفتح الشاشات وتصورها |
 | `Tools` | سكربت بناء قاعدة الأغذية وقيم الأطباق |
 | `design` | التصميم المعتمد: `node design/shoot.js` يعيد رسم اللوحات (يحتاج Playwright) |
-| `docs` | الدراسة وطريقة التركيب والصور |
+| `docs` | طريقة التركيب والنشر والصور |
 
 التقنيات: Swift، SwiftUI، Swift Charts، Vision، Speech، Core Motion، وSQLite مع بحث نصي FTS5، بدون مكتبات خارجية. الويب: JavaScript بدون أداة تجميع، Preact وhtm، ZXing لقراءة الباركود، IndexedDB وService Worker.
 
@@ -131,4 +135,133 @@ swift test --package-path Packages/LuqmaCore
 
 ---
 
-**English:** Luqma is an offline-first food diary in Arabic and English: a native SwiftUI iPhone app, and an installable web app with the same design that works fully offline. An optional Cloudflare Worker connects it to Claude over MCP; it keeps records for 7 days and photos for 24 hours at most. The images are the running web app with sample data. The iPhone app builds in CI and is exercised on the simulator on every push; it has not been tried on a physical device yet. See [deploying on Cloudflare](docs/DEPLOY-CLOUDFLARE.md) and [installing from Windows](docs/INSTALL-WINDOWS.md) (Arabic).
+<a id="english"></a>
+
+[العربية](#arabic) · **English**
+
+# <img src="App/Assets.xcassets/AppIcon.appiconset/icon.png" width="44" align="center" alt=""> Luqma
+
+A diary for food, water, exercise and weight, in Arabic and English. There are two versions with the same design and features: an **iPhone app** in Swift and SwiftUI, and a **web app** that installs on any device and works fully offline. Your data stays on your device, and logging needs no account.
+
+![Today, adding breakfast, search and food details](docs/images/en-log.jpg)
+
+> **Project status:** the web app is ready and tested in Chromium. The iPhone app is built on a Mac, and every push runs it on the iOS simulator. It has not been tried on a physical iPhone yet. The images are real captures of the web app with sample data.
+
+## Contents
+
+[Screenshots](#screenshots) · [Features](#features) · [Running and installing](#running-and-installing) · [Offline and sync](#offline-and-sync) · [Privacy](#privacy) · [Structure](#structure) · [Building and testing](#building-and-testing) · [Data sources and licences](#data-sources-and-licences)
+
+## Screenshots
+
+### Recipes: plan, short recipe and full recipe
+![Recipes](docs/images/en-recipes.jpg)
+
+### Following up: meals and habits, progress, coach and goals
+![Following up](docs/images/en-follow.jpg)
+
+### Dark mode
+![Dark mode](docs/images/en-dark.jpg)
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Logging food** | Search 133,000 foods on the device (1,795 of them dishes and foods with specific Arabic names, from 44 cuisines), barcodes, typing or voice ("two eggs and 100 g rice") with food names corrected when misheard or misspelt, suggestions that suit the meal, photos of a meal or a product label, quick add |
+| **Diary** | 4 to 6 meals, copy between days, save as a meal, notes, complete the day with a weight forecast |
+| **Goals** | Calories worked out from your details, then corrected every week from your diary and weight; protein by body weight with resistance training; a forecast that allows for weight loss slowing down; macros; goals per day and per meal; 16 nutrients |
+| **Recipes and plan** | 185 recipes, each with a short description, a detailed page and a step-by-step cooking mode. Amounts start at one person and scale up, and you say how much of it you ate. Your own recipes, recipe import, a 7-day plan for your goal, a grocery list |
+| **Habits** | Water, steps, cardio, strength and routines, intermittent fasting, GLP-1 tracking |
+| **Progress** | Weight, measurements and photos, charts and a weekly report, CSV export, a backup that opens in both versions, and permanent deletion of your data from the device |
+| **Coach** | Reads your week and suggests a meal offline. Free questions use your own key from an AI provider: Claude, ChatGPT, Gemini and others (optional) |
+| **Claude connector** | Claude reads your day, logs for you, reads product photos and returns the amounts. In Settings → Advanced settings |
+
+| Difference | iPhone | Web |
+|---|---|---|
+| Steps | Read from the phone automatically; watch steps come from Health through an iOS shortcut that runs when Luqma opens | An iOS shortcut copies them from Health and one tap updates them, or they arrive by themselves if you linked your own server |
+| Estimating a meal from a photo | On the phone, or with a more accurate AI provider | Needs an AI provider or the Claude connector |
+| Reminders | Notifications | Added to your calendar |
+| Importing a recipe from a link | Yes | Most sites block it, so you paste the ingredients |
+
+**Not included:** community and friends, linking devices and watches, grocery delivery, a watch app and widgets.
+
+## Running and installing
+
+- **Web app and connector:** [deploy on Cloudflare](docs/DEPLOY-CLOUDFLARE.en.md) from the browser, with no commands.
+- **iPhone app from Windows:** [AltStore steps](docs/INSTALL-WINDOWS.en.md). A free Apple account needs renewing every 7 days; a paid one ($99 a year) lasts a year.
+
+## Offline and sync
+
+```mermaid
+flowchart LR
+  A[Log in the app] --> B[(Data on your device)]
+  B --> C[Queue]
+  C -->|when online| D[Your server: last 7 days]
+  D --> E[Claude connector]
+  E -->|new entry| D
+  D --> B
+```
+
+- Every screen reads from the device and never waits for the network.
+- If the same record changes on the device and on the server, the device's copy wins.
+- The web app downloads all its files (18 MB) the first time. After that it opens, searches and reads saved barcodes offline.
+- These need the internet: sync, searching Open Food Facts, importing a recipe from a link, and the AI features. Speech becomes text on the iPhone itself where it supports that; on the web it may pass through the browser maker's servers.
+
+## Privacy
+
+- No ads and no trackers.
+- The server is optional and yours. Photos are deleted from it once read or after 24 hours, and everything else after 7 days. [Details](docs/DEPLOY-CLOUDFLARE.en.md#what-the-server-keeps-and-for-how-long)
+- AI keys, if you add any, are kept in the Keychain on iPhone and in the browser on the web. Each key is sent only to its own provider and is left out of backups.
+- On iPhone, a meal photo is analysed on the phone. It goes to a provider or to Claude only when you ask.
+- Progress photos stay on your device, and are included in the backup file you save yourself.
+
+## Structure
+
+| Folder | Contents |
+|---|---|
+| `Packages/LuqmaCore` | All the logic: calculations, storage, sync, search, phrase parsing, planner, coach |
+| `App` | The SwiftUI interface, font, English texts and food database |
+| `web` | The web app: `src` code, `build.js` build, `test` browser tests |
+| `server` | Sync and the Claude connector on Cloudflare Workers and D1 |
+| `UITests` | Tests that open the screens and photograph them |
+| `Tools` | Scripts for the food database and dish values |
+| `design` | The approved design: `node design/shoot.js` redraws the boards (needs Playwright) |
+| `docs` | Installation, deployment and images |
+
+Built with Swift, SwiftUI, Swift Charts, Vision, Speech, Core Motion and SQLite with FTS5 text search, with no third-party libraries. The web app is JavaScript without a bundler, with Preact and htm, ZXing for barcodes, IndexedDB and a service worker.
+
+## Building and testing
+
+Every push to `main` runs [GitHub Actions](.github/workflows/build.yml): the server and web tests, then on a Mac the logic tests, an unsigned `Luqma.ipa` build, and the interface tests with screenshots.
+
+Web and server (Node 22 or later):
+
+```sh
+npm ci
+npm run dev
+npm test
+```
+
+iPhone app on a Mac with Xcode:
+
+```sh
+brew install xcodegen
+xcodegen generate
+open Luqma.xcodeproj
+```
+
+Logic tests on macOS or Linux (Linux needs `libsqlite3-dev`):
+
+```sh
+swift test --package-path Packages/LuqmaCore
+```
+
+## Data sources and licences
+
+- [USDA FoodData Central](https://fdc.nal.usda.gov): public domain.
+- [Open Food Facts](https://openfoodfacts.org): [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `foods.sqlite` is derived from it and available under the same licence.
+- The dishes in `Tools/dishes_estimated.tsv` and `Tools/dishes_world.tsv` have **estimated** values from common recipes, not laboratory measurements.
+- Web libraries: [Preact](https://preactjs.com) (MIT), [htm](https://github.com/developit/htm) (Apache-2.0), [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT). [Full texts](web/public/licenses.txt).
+- [Alexandria](https://fonts.google.com/specimen/Alexandria) font: [OFL](App/Resources/Fonts/OFL.txt).
+- Icons from [Phosphor](https://phosphoricons.com): [MIT](design/PHOSPHOR-LICENSE.txt).
+
+Figures are for general tracking and are not medical advice. Luqma is an independent personal project.

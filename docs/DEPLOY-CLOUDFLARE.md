@@ -1,3 +1,5 @@
+[English](DEPLOY-CLOUDFLARE.en.md)
+
 <div dir="rtl">
 
 # نشر لقمة على Cloudflare
