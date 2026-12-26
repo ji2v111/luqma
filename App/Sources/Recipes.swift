@@ -109,7 +109,7 @@ struct RecipesTab: View {
                 Plate(c.recipe.asFood, 250).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).offset(x: 34, y: -34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("تناسب الباقي من يومك")).font(.lq(13, .medium)).opacity(0.8)
-                    Text(tr(c.recipe.name)).font(.lq(25, .bold)).multilineTextAlignment(.leading)
+                    Text(tr(c.recipe.name)).font(.lq(25, .bold)).multilineTextAlignment(.leading).padding(.vertical, 4)
                     Text(facts(c, model)).font(.lq(14)).opacity(0.85)
                     HStack(spacing: 10) {
                         Button { eat = c } label: { Text(L("أضفها ليومك")).lq(15, .semi, Color(hex: 0x0B2F38)).padding(.horizontal, 22).frame(minHeight: 48).background(.white, in: Capsule()) }.buttonStyle(.press)
