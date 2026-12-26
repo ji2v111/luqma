@@ -1,8 +1,9 @@
 import SwiftUI
 import LuqmaCore
 
+/// Without a meal, the user picks one after confirming.
 enum Sheet: Identifiable, Equatable {
-    case logFood(meal: Int), barcode(meal: Int), voice(meal: Int), mealScan(meal: Int), productPhoto(meal: Int, barcode: String), quickAdd(meal: Int)
+    case logFood(meal: Int?), barcode(meal: Int?), voice(meal: Int?), mealScan(meal: Int?), productPhoto(meal: Int?, barcode: String), quickAdd(meal: Int?)
     case water, weight, exercise, fasting, glp1, sync, advanced
     var id: String { "\(self)" }
 }
@@ -20,6 +21,10 @@ final class AppModel {
     /// Pages pushed over a tab hide the floating bar.
     var covered = 0
     let cloud = Cloud()
+    let ai = AIStore()
+    @ObservationIgnored private(set) lazy var places = loadPlaces()
+    @ObservationIgnored private(set) lazy var recipeKitchens = loadRecipeKitchens()
+    @ObservationIgnored private(set) lazy var recipeWords = loadRecipeWords()
     private(set) var revision = 0
 
     init() throws {
@@ -96,6 +101,38 @@ final class AppModel {
             try data.write(to: Self.photoFolder.appending(path: name), options: [.atomic, .completeFileProtection])
             return name
         } catch { alert = L("ما قدرنا نحفظ الصورة."); return nil }
+    }
+
+    // MARK: the user's own copy
+
+    /// One file that this app opens again, here or on the web.
+    func backup() throws -> Data {
+        let names = try journal.store.all(BodyMeasure.self).compactMap(\.photo)
+        return try journal.store.backup(photos: Dictionary(names.compactMap { n in (try? Data(contentsOf: Self.photoFolder.appending(path: n))).map { (n, $0) } }, uniquingKeysWith: { a, _ in a }))
+    }
+    @discardableResult func restore(_ d: Data) -> Bool {
+        do {
+            let photos = try journal.store.restore(d)
+            try journal.reload(); revision += 1
+            try? FileManager.default.removeItem(at: Self.photoFolder)
+            try FileManager.default.createDirectory(at: Self.photoFolder, withIntermediateDirectories: true)
+            for (n, p) in photos where !n.isEmpty && !n.contains("/") && !n.hasPrefix(".") { try p.write(to: Self.photoFolder.appending(path: n), options: [.atomic, .completeFileProtection]) }
+            Reminders.schedule(settings.reminders); cloud.changed(); show(L("رجعت بياناتك"))
+            return true
+        } catch { alert = error is Store.NotBackup ? L("هذا الملف مو نسخة من لقمة.") : L("ما قدرنا نرجّع كل النسخة.") + " " + error.localizedDescription; return false }
+    }
+    /// Leaves nothing of the user's on this phone.
+    func eraseEverything() async {
+        let told = await cloud.wipe()
+        let fm = FileManager.default
+        for u in [Self.photoFolder] + ((try? fm.contentsOfDirectory(at: .temporaryDirectory, includingPropertiesForKeys: nil)) ?? []) { try? fm.removeItem(at: u) }
+        ai.clear(); URLCache.shared.removeAllCachedResponses()
+        Reminders.schedule([]); Reminders.fast(endsAt: nil)
+        let d = UserDefaults.standard
+        for k in d.dictionaryRepresentation().keys where ["planVeg", "planQuick", "groceriesDone", "voiceLocale", "device"].contains(k) { d.removeObject(forKey: k) }
+        do { try journal.store.wipe(); try journal.reload() } catch { alert = L("ما قدرنا نحذف كل شي.") + " " + error.localizedDescription; return }
+        sheet = nil; day = Day.key(); revision += 1
+        if !told { alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.") }
     }
     func photo(_ name: String) -> UIImage? { UIImage(contentsOfFile: Self.photoFolder.appending(path: name).path(percentEncoded: false)) }
 }

@@ -144,7 +144,8 @@ struct NoteField: View {
 struct QuickAddView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State var meal: Int
+    var meal: Int?
+    @State private var ask: Pending?
     @State private var kcal = 200.0
     @State private var c = 0.0
     @State private var p = 0.0
@@ -153,7 +154,6 @@ struct QuickAddView: View {
         let calc = c * 4 + p * 4 + f * 9
         ScrollView {
             VStack(spacing: 20) {
-                MealChips(meal: $meal)
                 RulerField(value: $kcal, range: 0...5000, step: 10, unit: L("سعرة"), label: L("السعرات"), places: 0).padding(.vertical, 12)
                 VStack(spacing: 14) {
                     NumberField(title: L("الكربوهيدرات"), value: $c, unit: L("غ")); Color.line.frame(height: 1)
@@ -167,12 +167,14 @@ struct QuickAddView: View {
         }
         .scrollDismissesKeyboard(.interactively).background(Color.page)
         .safeAreaInset(edge: .bottom) {
-            Button(L("أضف إلى \(model.mealName(meal))")) {
-                let n = Nutrients(calories: kcal, carbs: c, fat: f, protein: p), d = model.day, m = meal
-                if model.change(L("انضافت السعرات"), { try $0.store.save(DiaryEntry(date: d, meal: m, quick: n)) }) { dismiss() }
+            Button(meal.map { L("أضف إلى \(model.mealName($0))") } ?? L("إضافة")) {
+                let n = Nutrients(calories: kcal, carbs: c, fat: f, protein: p), d = model.day
+                let add = { (m: Int) in if model.change(L("انضافت السعرات"), { try $0.store.save(DiaryEntry(date: d, meal: m, quick: n)) }) { dismiss() } }
+                if let meal { add(meal) } else { ask = Pending(name: L("إضافة سريعة"), kcal: kcal, add: add) }
             }
             .buttonStyle(.primary).disabled(kcal <= 0).padding(.horizontal, 18).padding(.bottom, 8)
         }
+        .asksMeal($ask)
         .titled(L("إضافة سريعة"), draft: true).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
     }
 }

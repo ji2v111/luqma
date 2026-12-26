@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import LuqmaCore
 
 final class CoreTests: XCTestCase {
@@ -193,15 +196,62 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(RecipeImporter.parse(html: h), .init(name: "Rice & Egg", servings: 4, ingredients: ["1 cup rice", "2 eggs"], steps: ["Cook it"]))
         XCTAssertNil(RecipeImporter.parse(html: "<p>hi</p>"))
     }
-    func testClaudeFormats() throws {
-        let r = try Claude.mealScan(key: "k", jpeg: Data([1, 2]), hint: "")
-        let b = try XCTUnwrap(JSONSerialization.jsonObject(with: r.httpBody!) as? [String: Any])
-        XCTAssertEqual(b["model"] as? String, "claude-opus-5-6")
+    func testAIFormats() throws {
+        let c = AIAccount(id: "claude", key: "k", model: "claude-opus-5-6"), o = AIAccount(id: "openai", key: "k", model: "gpt-5.1")
+        func body(_ r: URLRequest) throws -> [String: Any] { try XCTUnwrap(JSONSerialization.jsonObject(with: r.httpBody!) as? [String: Any]) }
+        let r = try AI.photo(c, jpeg: Data([1, 2]), label: false, hint: ""), b = try body(r)
+        XCTAssertEqual(b["model"] as? String, "claude-opus-5-6"); XCTAssertEqual(r.value(forHTTPHeaderField: "x-api-key"), "k"); XCTAssertNotNil(b["output_config"])
+        let q = try AI.coach(o, context: "x", turns: [(true, "hi")])
+        XCTAssertEqual(q.url?.absoluteString, "https://api.openai.com/v1/chat/completions"); XCTAssertEqual(q.value(forHTTPHeaderField: "Authorization"), "Bearer k")
+        XCTAssertEqual((try body(q)["messages"] as? [[String: Any]])?.count, 2)
         let inner = #"{\"items\":[{\"name\":\"رز\",\"grams\":200,\"calories\":260,\"protein\":5,\"carbs\":56,\"fat\":0.6}]}"#
-        let f = try Claude.meal(Data("{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\"},{\"type\":\"text\",\"text\":\"\(inner)\"}]}".utf8), status: 200)
-        XCTAssertEqual(f[0].nutrients.calories, 130); XCTAssertEqual(f[0].nutrients(serving: 0, quantity: 1).calories, 260)
-        XCTAssertThrowsError(try Claude.text(Data("{\"stop_reason\":\"refusal\",\"content\":[]}".utf8), status: 200))
-        XCTAssertThrowsError(try Claude.text(Data(), status: 401))
+        let f = try AI.foods(c, Data("{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\"},{\"type\":\"text\",\"text\":\"\(inner)\"}]}".utf8), status: 200)
+        XCTAssertEqual(f[0].nutrients.calories, 130, accuracy: 1e-9); XCTAssertEqual(f[0].nutrients(serving: 0, quantity: 1).calories, 260, accuracy: 1e-9)
+        XCTAssertEqual(try AI.foods(o, Data("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"```json\\n\(inner)\\n```\"}}]}".utf8), status: 200).count, 1)
+        XCTAssertThrowsError(try AI.text(c, Data("{\"stop_reason\":\"refusal\",\"content\":[]}".utf8), status: 200)) { XCTAssertEqual(($0 as? AIFailure)?.kind, .refuse) }
+        XCTAssertThrowsError(try AI.models(AIAccount(id: "custom", key: "", base: "http://x"))) { XCTAssertEqual(($0 as? AIFailure)?.kind, .blocked) }
+        for p in AIProvider.all where p.id != "custom" { XCTAssertEqual(try AI.models(AIAccount(id: p.id, key: "k")).url?.scheme, "https", p.id) }
+    }
+    func testAIErrors() {
+        let o = AIAccount(id: "openai", key: "k", model: "m")
+        func kind(_ status: Int, _ body: String, _ after: String? = nil) -> (AIFailure.Kind?, Double?) {
+            do { _ = try AI.text(o, Data(body.utf8), status: status, after: after); return (nil, nil) } catch { let e = error as? AIFailure; return (e?.kind, e?.wait) }
+        }
+        XCTAssertEqual(kind(429, #"{"error":{"message":"You exceeded your current quota","code":"insufficient_quota"}}"#).0, .credit)
+        let l = kind(429, #"{"error":{"message":"Rate limit reached. Please try again in 1m20s."}}"#); XCTAssertEqual(l.0, .limit); XCTAssertEqual(l.1, 80)
+        XCTAssertEqual(kind(429, "{}", "12").1, 12)
+        XCTAssertEqual(kind(429, #"{"error":{"message":"limit per day"}}"#).0, .daily)
+        XCTAssertEqual(kind(401, "").0, .key); XCTAssertEqual(kind(403, "").0, .denied); XCTAssertEqual(kind(404, "").0, .model)
+        XCTAssertEqual(kind(413, "").0, .long); XCTAssertEqual(kind(503, "").0, .busy); XCTAssertEqual(kind(418, "").0, .other)
+    }
+    func testAIModels() throws {
+        let o = AIAccount(id: "openai", key: "k")
+        let list = try AI.models(o, Data(#"{"data":[{"id":"gpt-4.1","created":1},{"id":"gpt-5.1","created":3},{"id":"gpt-5.1-mini","created":2},{"id":"whisper-1","created":9},{"id":"text-embedding-3","created":9}]}"#.utf8), status: 200)
+        XCTAssertEqual(list, ["gpt-5.1", "gpt-5.1-mini", "gpt-4.1"]); XCTAssertEqual(AI.suggested(o, list), "gpt-5.1")
+    }
+
+    // MARK: cooking
+    func testStepAmountsFollowThePeople() {
+        let s = "أضف {4c} ماء و{1s} ملح"
+        XCTAssertEqual([0.25, 0.5, 1, 2].map { Cooking.step(s, $0) }, ["أضف كوب ماء وربع ملعقة ملح", "أضف كوبين ماء ونصف ملعقة ملح", "أضف 4 أكواب ماء وملعقة ملح", "أضف 8 أكواب ماء وملعقتين ملح"])
+        XCTAssertEqual(Cooking.step("مع {0.5c} ماء", 0.25), "مع ملعقتين كبيرة ماء"); XCTAssertEqual(Cooking.step("و{1s} خل", 0.05), "ورشة خل"); XCTAssertEqual(Cooking.step("و{5c} ماء", 0.25), "و1¼ كوب ماء")
+        XCTAssertEqual(Cooking.step("بدون { قوس"), "بدون { قوس")
+        for c in Catalog.load(db) { for x in c.recipe.steps { XCTAssertFalse(Cooking.step(x, 1 / c.recipe.servings).contains("{"), x) } }
+    }
+    func testKitchens() {
+        let k = db.kitchens(), names = Set(k.map(\.name))
+        XCTAssertGreaterThan(k.count, 40); XCTAssertEqual(k[0].count, db.dishes(of: k[0].name).count)
+        for (place, dish) in FoodDatabase.faces { XCTAssertTrue(names.contains(place), place); XCTAssertNotNil(db.named(dish), dish) }
+        for c in Catalog.load(db) { XCTAssertFalse(c.about.isEmpty); XCTAssertFalse(c.kitchen.isEmpty) }
+    }
+    func testBackupWithPhotosAndWipe() throws {
+        let a = try journal(); try a.setUp(person()); try a.add([Portion(food: food(), quantity: 2)], day: "2026-01-05", meal: 0)
+        let d = try a.store.backup(photos: ["x.jpg": Data([1, 2, 3])]), b = try journal()
+        XCTAssertEqual(try b.store.restore(d), ["x.jpg": Data([1, 2, 3])]); try b.reload()
+        XCTAssertTrue(b.isSetUp); XCTAssertEqual(try b.summary("2026-01-05").entries.count, 1)
+        XCTAssertThrowsError(try b.store.restore(Data("{}".utf8))); XCTAssertEqual(try b.summary("2026-01-05").entries.count, 1, "a wrong file changes nothing")
+        try b.store.wipe(); try b.reload()
+        XCTAssertFalse(b.isSetUp); XCTAssertEqual(try b.store.pendingCount(), 0); XCTAssertNil(b.store.lastSync)
     }
 
     // MARK: plan and coach

@@ -5,7 +5,7 @@ import { AI, AIKeys, titleOf } from './ai.js';
 import { AIView, AISetup, AINotice } from './aiview.js';
 import { app, Nav, refresh } from './state.js';
 import { TabTitle } from './today.js';
-import { openRecipe, logRecipe } from './recipes.js';
+import { openRecipe, eatRecipe } from './recipes.js';
 import { left } from './plan.js';
 import { AdvancedView } from './more.js';
 
@@ -27,7 +27,7 @@ export function CoachTab() {
   const tone = { good: ['var(--brand)', 'check'], warn: ['var(--carbs)', 'target'], info: ['var(--water)', 'info'] };
   return html`<${TabTitle} t=${L('المدرب')} sub=${L('يحلل يومياتك في جوالك')} /><div class=${cx('stack', key && 'talk')}>
     ${!turns.length && html`<${Rise} cls="coachhead"><${CoachOrb} s=${104} busy=${busy} /><h2>${headline}</h2><//>
-      <${Rise} i=${1}><${Card} title=${L('وش آكل الحين؟')}><p class="mute s">${list.length ? L('باقي لك %@ %@ و%@ غ بروتين.', app.energy(l.calories), app.energyUnit, Fmt.int(l.protein)) : L('وصلت هدفك اليوم. إذا جعت خذ شي خفيف.')}</p>${list.map(c => html`<div class="food" key=${c.id}><button class="main" onClick=${() => openRecipe(c)}><${Plate} food=${c.food} s=${58} /><span class="grow"><b class="two">${tr(c.recipe.name)}</b><span class="mute s">${app.energy(c.per.calories)} ${app.energyUnit}${L('، ')}${L('بروتين %@ غ', Fmt.int(c.per.protein))}</span></span></button><button class="plus" aria-label=${L('سجّل %@', tr(c.recipe.name))} onClick=${() => logRecipe(c)}><${Round} n="plus" /></button></div>`)}<//><//>
+      <${Rise} i=${1}><${Card} title=${L('وش آكل الحين؟')}><p class="mute s">${list.length ? L('باقي لك %@ %@ و%@ غ بروتين.', app.energy(l.calories), app.energyUnit, Fmt.int(l.protein)) : L('وصلت هدفك اليوم. إذا جعت خذ شي خفيف.')}</p>${list.map(c => html`<div class="food" key=${c.id}><button class="main" onClick=${() => openRecipe(c)}><${Plate} food=${c.food} s=${58} /><span class="grow"><b class="two">${tr(c.recipe.name)}</b><span class="mute s">${app.energy(c.per.calories)} ${app.energyUnit}${L('، ')}${L('بروتين %@ غ', Fmt.int(c.per.protein))}</span></span></button><button class="plus" aria-label=${L('سجّل %@', tr(c.recipe.name))} onClick=${() => eatRecipe(c)}><${Round} n="plus" /></button></div>`)}<//><//>
       <${Heading} t=${L('تحليل أسبوعك')} />${Coach.week(app.journal).map((x, i) => html`<${Rise} key=${x.title} i=${2 + i}><section class="card insight"><${Round} n=${tone[x.tone][1]} s=${42} bg=${`color-mix(in srgb,${tone[x.tone][0]} 15%,transparent)`} fg=${tone[x.tone][0]} /><div><b>${x.title}</b><p class="mute">${x.body}</p></div></section><//>`)}`}
     <div class="turns" aria-live="polite">${turns.map((t, i) => html`<p key=${i} class=${cx('bubble', t.user && 'me')} dir="auto">${rich(t.text)}</p>`)}</div>
     ${busy && html`<${CoachOrb} s=${46} busy />`}${error && (error.kind ? html`<${AINotice} e=${error} retry=${() => send(text)} fix=${() => Nav.open(AISetup, { id: key.id })} />` : html`<${Notice} text=${error} />`)}

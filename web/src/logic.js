@@ -141,7 +141,23 @@ export const loadCatalog = (source, foods) => source.map(line => {
 /** What the cooking pages work out from a recipe's own text. Must stay in step with Cooking.swift. */
 const PLAIN = new Set(['صدر', 'فخذ', 'حب', 'جاف', 'كامل', 'قليل', 'الدسم', 'زيتون', 'عربي', 'دوار']);
 const said = s => new Set(fold(s).split(' ').flatMap(w => [w, ...['وال', 'بال', 'لل', 'ال', 'و', 'ب'].filter(p => w.startsWith(p) && w.length > p.length + 1).map(p => w.slice(p.length))]));
+const measure = (v, cup) => {
+  const en = Lang.en;
+  // A thin slice of a cup is easier to measure with a spoon, and less than a quarter of a spoon is a pinch.
+  if (cup && v < 0.2) { const n = Math.max(1, Math.round(v * 16)); return en ? `${n} tbsp of` : n === 1 ? 'ملعقة كبيرة' : n === 2 ? 'ملعقتين كبيرة' : `${n} ملاعق كبيرة`; }
+  const q = Math.round(v * 4) / 4, whole = Math.floor(q), part = ['', '¼', '½', '¾'][(q - whole) * 4], one = cup ? 'كوب' : 'ملعقة';
+  if (q < 0.25) return en ? 'a pinch of' : 'رشة';
+  if (en) return `${whole || ''}${part} ${cup ? 'cup' : 'spoon'}${q > 1 ? 's' : ''} of`;
+  return { 0.25: 'ربع ' + one, 0.5: 'نصف ' + one, 1: one, 2: cup ? 'كوبين' : 'ملعقتين' }[q] ?? (!part && whole <= 10 ? `${whole} ${cup ? 'أكواب' : 'ملاعق'}` : `${whole || ''}${part} ${one}`);
+};
+/** The number of steps in copied text, in any region's digits: "8,432.5", "٨٬٤٣٢ خطوة". Null for anything else. */
+export function stepsIn(text) {
+  const t = text.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/٫/g, '.').replace(/[٬,](?=\d{3})/g, '').trim(), m = t.match(/^(\d+(?:\.\d+)?)(?: *(?:steps?|count|خطوة|خطوات))?$/i);
+  return m && +m[1] <= 200000 ? Math.round(+m[1]) : null;
+}
 export const Cooking = {
+  /** "أضف {4c} ماء" is written for the whole recipe: cups (c) and spoons (s) follow the number of people. */
+  step: (text, k = 1) => tr(text).replace(/\{([\d.]+)([cs])\}/g, (_, v, u) => measure(v * k, u === 'c')),
   minutes: step => { const m = step.match(/(\d+) (?:دقيق|دقائق)/); return m ? +m[1] : null; },
   used(step, all) {
     const w = said(step);

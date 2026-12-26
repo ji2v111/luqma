@@ -114,21 +114,31 @@ public final class Store {
         struct Item: Codable { var kind, id: String; var day: String?; var json: String }
         var format = "luqma-backup", version = 1
         var items: [Item]
+        /// Progress photos by name, as base64 JPEG. The web app writes the same.
+        var photos: [String: Data]?
     }
-    public func backup() throws -> Data {
+    public func backup(photos: [String: Data] = [:]) throws -> Data {
         let items = try db.query("select kind,id,day,json from record order by seq") {
             Dump.Item(kind: $0.text(0)!, id: $0.text(1)!, day: $0.text(2), json: $0.text(3)!)
         }
-        return try enc.encode(Dump(items: items))
+        return try enc.encode(Dump(items: items, photos: photos.isEmpty ? nil : photos))
     }
-    /// Replaces everything. The old data stays if the file is not a valid backup.
-    public func restore(_ data: Data) throws {
-        let d = try dec.decode(Dump.self, from: data)
-        guard d.format == "luqma-backup", d.version == 1 else { throw SQLiteError(description: "ملف غير معروف") }
+    /// Replaces everything and returns the photos of the file. The old data stays if the file is not a valid backup.
+    @discardableResult public func restore(_ data: Data) throws -> [String: Data] {
+        guard let d = try? dec.decode(Dump.self, from: data), d.format == "luqma-backup", d.version == 1,
+              d.items.allSatisfy({ i in (try? JSONSerialization.jsonObject(with: Data(i.json.utf8)) as? [String: Any])?["id"] as? String == i.id })
+        else { throw NotBackup() }
         try db.transaction {
             try db.run("delete from record")
             for i in d.items { try db.run("insert into record(kind,id,day,json) values(?,?,?,?)", [i.kind, i.id, i.day, i.json]) }
         }
+        return d.photos ?? [:]
     }
+    public struct NotBackup: LocalizedError { public var errorDescription: String? { L("ملف غير معروف") } }
     public func eraseAll() throws { try db.run("delete from record") }
+    /// Leaves nothing behind: no records, nothing waiting to sync, and no traces in the file's free pages.
+    public func wipe() throws {
+        try db.transaction { for t in ["record", "outbox", "meta"] { try db.run("delete from \(t)") } }
+        try db.run("vacuum")
+    }
 }

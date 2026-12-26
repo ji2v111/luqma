@@ -83,12 +83,33 @@ final class ScreensTests: XCTestCase {
         let field = app.textViews.firstMatch.waitForExistence(timeout: 3) ? app.textViews.firstMatch : app.textFields.firstMatch
         field.tap(); field.typeText("بيضتين و100 جرام رز")
         tap("عرض الأصناف"); wait(app.buttons["تسجيل 2 أصناف"], "two foods parsed"); shot("70-review")
-        app.buttons["تسجيل 2 أصناف"].tap()
+        app.buttons["تسجيل 2 أصناف"].tap(); pick("الغداء", "71-which-meal")
         XCTAssertFalse(app.buttons["تسجيل 2 أصناف"].waitForExistence(timeout: 2))
     }
 
-    func testMoreAndSync() {
+    /// The meal is asked last, on a sheet over whatever was open.
+    private func pick(_ meal: String, _ name: String) {
+        wait(has("وين تضيفها؟"), "meal sheet"); sleep(1); shot(name)
+        let all = app.buttons.matching(NSPredicate(format: "label == %@", meal)).allElementsBoundByIndex
+        all.last { $0.isHittable }?.tap(); sleep(1)
+    }
+
+    /// A recipe: the short page, the full one, and cooking to the end for one person.
+    func testRecipe() {
         launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
+        tab("الخطة"); wait(app.buttons["أضفها ليومك"], "hero"); app.buttons["أضفها ليومك"].tap()
+        wait(has("كم أكلت منها؟"), "how much"); shot("24-how-much"); app.buttons["إضافة"].firstMatch.tap(); pick("العشاء", "25-which-meal")
+        wait(app.buttons["مطابخ العالم"].firstMatch, "kitchens")
+        has("تناسب الباقي من يومك").tap(); wait(app.buttons["الوصفة بالتفصيل"], "recipe"); sleep(1); shot("26-recipe"); app.swipeUp(); shot("27-recipe-lower")
+        tap("الوصفة بالتفصيل"); wait(app.buttons["ابدأ الطبخ"], "full recipe"); shot("28-full"); app.swipeUp(); shot("29-full-steps")
+        app.buttons["ابدأ الطبخ"].tap(); sleep(1); shot("29b-cook")
+        for _ in 0..<12 where !app.buttons["سجّل اللي أكلته"].exists { (app.buttons["التالي"].exists ? app.buttons["التالي"] : app.buttons["خلصت"]).firstMatch.tap(); usleep(400_000) }
+        wait(app.buttons["سجّل اللي أكلته"], "end of cooking"); shot("29c-cooked")
+    }
+
+    func testMoreAndSync() {
+        // Without the launch switches for look and language: they would win over the buttons this test presses.
+        app.launchArguments = ["-demo", "-still", "-AppleLanguages", "(ar)"]; app.launch(); wait(has("وجباتك"), "today", 20)
         app.buttons["متصل بالإنترنت"].firstMatch.tap(); wait(has("كل شي محفوظ"), "sync sheet"); shot("80-sync"); app.swipeDown(velocity: .fast); sleep(1)
         app.buttons["المزيد"].firstMatch.tap()
         for (i, t) in ["الأهداف", "التغذية", "مكتبتي", "التقرير الأسبوعي", "التذكيرات", "الإعدادات", "التصدير والنسخ الاحتياطي", "عن التطبيق ومصادر البيانات"].enumerated() {

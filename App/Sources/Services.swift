@@ -1,3 +1,4 @@
+import AppIntents
 import CoreMotion
 import Security
 import UserNotifications
@@ -18,7 +19,22 @@ enum Keychain {
     }
 }
 
-/// Steps from the iPhone's motion chip. Unlike HealthKit this needs no entitlement, so it works with a free Apple ID.
+/// "Log steps" in the Shortcuts app. Reading Health directly needs an entitlement that AltStore drops when it signs the app,
+/// and a Shortcut may read Health for us: it adds up today's steps, the watch's too, and hands them over, even with the app closed.
+struct LogStepsIntent: AppIntent {
+    static let title: LocalizedStringResource = "تسجيل الخطوات"
+    static let description = IntentDescription("يحط خطوات اليوم في يومياتك.")
+    @Parameter(title: "عدد الخطوات") var steps: Double
+    static var parameterSummary: some ParameterSummary { Summary("سجّل \(\.$steps) خطوة اليوم") }
+    @MainActor func perform() async throws -> some IntentResult {
+        guard let m = AppModel.current, m.isSetUp, (0...200_000).contains(steps) else { throw $steps.needsValueError() }
+        let n = Int(steps.rounded()), d = Day.key()
+        m.change { try $0.updateLog(d) { $0.steps = n } }
+        return .result()
+    }
+}
+
+/// Steps from the iPhone's motion chip, the same count Health shows for the phone itself. It needs no entitlement.
 @MainActor
 final class Steps {
     static let shared = Steps()

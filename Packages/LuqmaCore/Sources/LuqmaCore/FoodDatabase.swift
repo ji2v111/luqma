@@ -81,6 +81,13 @@ public final class FoodDatabase {
     public func named(_ name: String) -> Food? {
         try? db.query("select \(Self.cols) from food where name=? and src<2 limit 1", [name], food).first
     }
+    /// A kitchen is shown by the dish that says it best; the rest by their first.
+    public static let faces = ["سعودي": "كبسة لحم", "يمني": "سلتة", "إماراتي": "بلاليط", "كويتي وبحريني وقطري": "مجبوس روبيان", "عماني": "شواء عماني", "عراقي": "دولمة عراقية", "سوري": "كباب حلبي", "لبناني": "تبولة", "فلسطيني وأردني": "منسف لحم", "مصري": "كشري", "مغربي": "كسكس بسبع خضار", "جزائري وتونسي وليبي": "عجة مرقاز", "تركي": "سيميت", "هندي": "دال تادكا", "صيني": "لو مين خضار", "ياباني": "سوشي رول", "كوري": "بيبيمباب", "إيطالي": "بيتزا نابوليتانا", "فرنسي": "كرواسون سادة", "أمريكي": "برجر سماش دبل", "مكسيكي": "تاكو لحم", "يوناني": "سلطة يونانية", "صحي ونباتي": "بوكي بول سلمون", "مشروبات وحلويات مقاهي": "لاتيه", "إسباني وبرتغالي": "باييلا مأكولات بحرية", "بريطاني وإيرلندي": "فطور إنجليزي حلال", "ألماني ونمساوي وسويسري": "بريتزل ألماني", "تايلندي": "توم يوم روبيان", "إيراني": "جوجه كباب", "شرق أوروبي": "بورش"]
+    /// The kitchens of the prepared dishes, largest first.
+    public func kitchens() -> [(name: String, count: Int)] {
+        (try? db.query("select brand, count(*) from food where src=1 and brand is not null group by brand order by 2 desc, 1") { ($0.text(0) ?? "", $0.int(1)) }) ?? []
+    }
+    public func dishes(of kitchen: String) -> [Food] { (try? db.query("select \(Self.cols) from food where src=1 and brand=? order by id", [kitchen], food)) ?? [] }
     /// Names of the foods curated in Arabic.
     public func curatedNames() throws -> [String] { try db.query("select name from food where src<2 order by id") { $0.text(0) ?? "" } }
     public var count: Int { (try? db.query("select count(*) from food") { $0.int(0) }.first) ?? 0 }

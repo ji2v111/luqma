@@ -194,9 +194,22 @@ struct StepsView: View {
         LQForm {
             NumberField(title: L("هدف الخطوات"), value: Binding(get: { Double(model.settings.stepGoal) }, set: { v in if (100...100000).contains(v) { model.set { $0.stepGoal = Int(v) } } }))
             if Steps.shared.denied { Text(L("الوصول للحركة مقفل. فعّله من إعدادات الآيفون ثم لقمة.")).foregroundStyle(Color.over) }
+            Section {
+                guide(1, L("افتح تطبيق الاختصارات وأنشئ اختصارًا جديدًا"), "Shortcuts")
+                guide(2, L("أضف إجراء البحث عن عينات صحية، واختر الخطوات وتاريخ البدء اليوم"), "Find Health Samples: Steps, Start Date is today")
+                guide(3, L("أضف إجراء حساب الإحصائيات واختر المجموع"), "Calculate Statistics: Sum")
+                guide(4, L("أضف إجراء تسجيل الخطوات من لقمة، وشغّله يوميًا من تبويب الأتمتة"), "Luqma: Log steps")
+            } header: { Text(L("خطوات الساعة من صحتي")) } footer: { Text(L("خطوات الآيفون تنقرأ لحالها. إذا تلبس ساعة سوّ هالاختصار مرة وحدة، وخلّ المصدر الساعة فقط عشان ما تنحسب الخطوات مرتين.")).font(.lq(13)) }
             Section(L("آخر 7 أيام")) { ForEach(Day.last(7).reversed(), id: \.self) { d in LabeledContent(dayTitle(d), value: "\(model.summary(d).log.steps)") } }
         }
         .titled(L("الخطوات")).refreshable { await Steps.shared.sync(model) }
+    }
+    private func guide(_ n: Int, _ a: String, _ b: String) -> some View {
+        HStack(spacing: 12) {
+            Text("\(n)").lq(15, .bold, .brand).frame(width: 30, height: 30).background(Color.brandSoft, in: Circle())
+            VStack(alignment: .leading, spacing: 1) { Text(a).lq(15, .medium); Text(verbatim: b).lq(12, .regular, .mute) }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -250,7 +263,7 @@ struct SettingsView: View {
             Section(L("الماء")) { number(L("الهدف اليومي"), \.waterGoalMl, 250...10000); number(L("حجم الكوب"), \.cupMl, 50...2000) }
             Section(L("الوحدات")) { toggle(L("الوزن بالرطل"), \.usePounds); toggle(L("الطاقة بالكيلوجول"), \.useKilojoules) }
             Section {
-                NavigationLink { AdvancedView() } label: { HStack(spacing: 12) { Round("link", 38); VStack(alignment: .leading, spacing: 1) { Text(L("إعدادات متقدمة")).font(.lq(16, .semi)); Text(L("ربط Claude والسيرفر ومفتاح API")).lq(13, .regular, .mute) } } }
+                NavigationLink { AdvancedView() } label: { HStack(spacing: 12) { Round("link", 38); VStack(alignment: .leading, spacing: 1) { Text(L("إعدادات متقدمة")).font(.lq(16, .semi)); Text(L("ربط Claude ومزودو الذكاء الاصطناعي")).lq(13, .regular, .mute) } } }
             }
         }
         .titled(L("الإعدادات"))
@@ -269,13 +282,11 @@ struct SettingsView: View {
     }
 }
 
-/// The connector, the server and the API key: everything that leaves the phone starts here.
+/// The connector, the server and the AI services: everything that leaves the phone starts here.
 struct AdvancedView: View {
     @Environment(AppModel.self) private var model
     @State private var address = ""
     @State private var busy = false
-    @State private var key = ""
-    @State private var hasKey = Keychain.get() != nil
     @State private var leaving = false
     @State private var asking = false
     @State private var code = ""
@@ -304,9 +315,13 @@ struct AdvancedView: View {
                 Section { Link(L("خطوات تجهيز السيرفر"), destination: URL(string: "https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE.md")!).action() }
             }
             Section {
-                if hasKey { LabeledContent(L("مفتاح Claude"), value: L("محفوظ")); Button(L("حذف المفتاح"), role: .destructive) { Keychain.set(nil); hasKey = false }.action(.over) }
-                else { SecureField(L("مفتاح Claude API"), text: $key); Button(L("حفظ المفتاح")) { if Keychain.set(key.trimmingCharacters(in: .whitespacesAndNewlines)) { key = ""; hasKey = true } else { model.alert = L("ما قدرنا نحفظ المفتاح.") } }.action().disabled(key.isEmpty) }
-            } header: { Text(L("مفتاح API (اختياري)")) } footer: { Text(L("بديل فوري للكونيكتور: يشغّل تقدير الوجبة من الصورة وسؤال المدرب داخل التطبيق. الاستخدام مدفوع على حسابك في Anthropic، ولا يُرسل شي إلا لما تطلب أنت.")).font(.lq(13)) }
+                NavigationLink { AIView() } label: {
+                    HStack(spacing: 12) {
+                        if let a = model.ai.active { AIBadge(id: a.id, size: 38) } else { Round("sparkle", 38) }
+                        VStack(alignment: .leading, spacing: 1) { Text(L("مزودو الذكاء الاصطناعي")).font(.lq(16, .semi)); Text(model.ai.active?.title ?? L("لا يوجد")).lq(13, .regular, .mute) }
+                    }
+                }
+            } header: { Text(L("الذكاء الاصطناعي داخل التطبيق")) } footer: { Text(L("يشغّل سؤال المدرب وقراءة صور الوجبات والملصقات فورًا، بمفتاحك من أي مزود.")).font(.lq(13)) }
         }
         .titled(L("إعدادات متقدمة")).navigationBarTitleDisplayMode(.inline)
         .alert(L("اكتب رمز السيرفر"), isPresented: $asking) {
@@ -328,40 +343,96 @@ struct AdvancedView: View {
     private func fact(_ icon: String, _ t: String) -> some View { HStack(spacing: 12) { Icon(icon, 20).foregroundStyle(Color.brand); Text(t).font(.lq(14)) } }
 }
 
+/// Opens a saved copy. Used in the settings and on the first screen of a new install.
+struct RestoreButton: View {
+    @Environment(AppModel.self) private var model
+    var title: String
+    /// There is data here already, so ask before replacing it.
+    var replacing = true
+    @State private var importing = false
+    @State private var pending: Data?
+    var body: some View {
+        Button { importing = true } label: { HStack { Icon("arrows-clockwise", 19); Text(title).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
+                guard let u = try? r.get() else { return }
+                let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+                guard let d = try? Data(contentsOf: u) else { model.alert = L("ما قدرنا نفتح الملف."); return }
+                if replacing { pending = d } else { model.restore(d) }
+            }
+            .confirmationDialog(L("الاستعادة تستبدل كل بياناتك الحالية"), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible, presenting: pending) { d in
+                Button(L("استبدال"), role: .destructive) { model.restore(d) }
+            }
+    }
+}
+/// Makes the copy, then hands it to the share sheet, where Files is one of the choices.
+struct BackupButton: View {
+    @Environment(AppModel.self) private var model
+    var done: () -> Void = {}
+    @State private var file: URL?
+    @State private var saving = false
+    @State private var saved = false
+    var body: some View {
+        Button {
+            let u = URL.temporaryDirectory.appending(path: "luqma-\(Day.key()).json")
+            do { try model.backup().write(to: u, options: .atomic); file = u; saving = true } catch { model.alert = L("ما قدرنا نجهز الملف.") + " " + error.localizedDescription }
+        } label: { HStack { Icon(saved ? "check" : "export", 19); Text(saved ? L("انحفظت النسخة") : L("حفظ النسخة")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
+            .fileMover(isPresented: $saving, file: file) { r in if case .success = r { saved = true; done() } }
+    }
+}
+
 struct DataView: View {
     @Environment(AppModel.self) private var model
     @State private var from = Day.date(Day.add(Day.key(), -30))
     @State private var to = Date()
     @State private var files: [URL] = []
-    @State private var backup: URL?
-    @State private var importing = false
-    @State private var pending: Data?
-    @State private var erase = false
     var body: some View {
         LQForm {
-            Section(L("تصدير CSV")) { DatePicker(L("من"), selection: $from, displayedComponents: .date); DatePicker(L("إلى"), selection: $to, displayedComponents: .date)
+            Section { BackupButton(); RestoreButton(title: L("استعادة من نسخة")) } header: { Text(L("نسخة احتياطية")) }
+                footer: { Text(L("ملف واحد فيه كل بياناتك وصور تقدمك، يفتح في لقمة على الويب وعلى الآيفون. احفظه في iCloud Drive قبل ما تحذف التطبيق.")).font(.lq(13)) }
+            Section {
+                DatePicker(L("من"), selection: $from, displayedComponents: .date); DatePicker(L("إلى"), selection: $to, displayedComponents: .date)
                 Button(L("تجهيز الملفات")) { files = write((try? model.journal.csv(from: Day.key(from), to: Day.key(to))) ?? []) }.action()
-                if !files.isEmpty { ShareLink(L("مشاركة الملفات"), items: files).action() } }
-            Section { Button(L("تجهيز نسخة احتياطية")) { backup = (try? model.journal.store.backup()).flatMap { d in put("luqma-\(Day.key()).json", d) } }.action()
-                if let backup { ShareLink(L("حفظ النسخة"), item: backup).action() }
-                Button(L("استعادة من نسخة")) { importing = true }.action() } header: { Text(L("نسخة احتياطية")) }
-                footer: { Text(L("النسخة فيها كل بياناتك ما عدا صور التقدم ومفتاح Claude. احفظها في iCloud Drive قبل ما تحذف التطبيق.")) }
-            Button(L("حذف كل البيانات"), role: .destructive) { erase = true }.action(.over)
+                if !files.isEmpty { ShareLink(L("مشاركة الملفات"), items: files).action() }
+            } header: { Text(L("تصدير CSV")) } footer: { Text(L("جداول تفتح في Excel. للعرض فقط، ما ترجع للتطبيق.")).font(.lq(13)) }
+            Section { NavigationLink { EraseView() } label: { HStack { Icon("trash", 19); Text(L("حذف بياناتك من الجهاز")).font(.lq(16, .semi)) }.foregroundStyle(Color.over) } }
         }
         .titled(L("بياناتك"))
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
-            guard let u = try? r.get() else { return }
-            let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-            pending = try? Data(contentsOf: u)
-        }
-        .confirmationDialog(L("الاستعادة تستبدل كل بياناتك الحالية"), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible, presenting: pending) { d in
-            Button(L("استبدال"), role: .destructive) { model.change(L("رجعت بياناتك")) { try $0.store.restore(d); try $0.reload() }; Reminders.schedule(model.settings.reminders) } }
-        .confirmationDialog(L("ينحذف كل شي نهائيًا"), isPresented: $erase, titleVisibility: .visible) { Button(L("حذف الكل"), role: .destructive) {
-            try? FileManager.default.removeItem(at: AppModel.photoFolder); Keychain.set(nil); Reminders.schedule([]); Reminders.fast(endsAt: nil)
-            model.change { try $0.store.eraseAll(); try $0.reload() } } }
     }
-    private func put(_ n: String, _ d: Data) -> URL? { let u = URL.temporaryDirectory.appending(path: n); do { try d.write(to: u); return u } catch { model.alert = L("ما قدرنا نجهز الملف."); return nil } }
-    private func write(_ f: [(name: String, text: String)]) -> [URL] { f.compactMap { put($0.name, Data($0.text.utf8)) } }
+    private func write(_ f: [(name: String, text: String)]) -> [URL] {
+        f.compactMap { f in let u = URL.temporaryDirectory.appending(path: f.name); do { try Data(f.text.utf8).write(to: u); return u } catch { model.alert = L("ما قدرنا نجهز الملف."); return nil } }
+    }
+}
+
+/// Save a copy, then delete everything from this phone.
+struct EraseView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var saved = false
+    @State private var asking = false
+    @State private var busy = false
+    var body: some View {
+        let e = model.read([DiaryEntry]()) { try $0.store.all(DiaryEntry.self) }, m = model.read([BodyMeasure]()) { try $0.store.all(BodyMeasure.self) }
+        let own = model.read(0) { try $0.store.all(Recipe.self).count + $0.store.all(SavedMeal.self).count + $0.store.all(CustomFood.self).count }
+        LQForm {
+            Section(L("وش ينحذف")) {
+                line("fork-knife", L("الأكل المسجل"), L("\(Fmt.int(Double(e.count))) تسجيل في \(Fmt.int(Double(Set(e.map(\.date)).count))) يوم"))
+                line("scales", L("القياسات وصور التقدم"), L("\(Fmt.int(Double(m.count))) قياس و\(Fmt.int(Double(m.filter { $0.photo != nil }.count))) صورة"))
+                line("book-open", L("وصفاتك ووجباتك وأصنافك"), "\(own)")
+                HStack(spacing: 14) { Round("link", 40); Text(L("المفاتيح والربط والإعدادات")).lq(15, .semi) }
+            }
+            Section { BackupButton { saved = true } } header: { Text(L("1. احفظ نسخة")) } footer: { Text(L("ملف واحد فيه كل شي ما عدا مفاتيح الذكاء الاصطناعي. لقمة تقرأه وترجّع لك بياناتك على أي جهاز.")).font(.lq(13)) }
+            Section { Button { asking = true } label: { HStack { if busy { ProgressView() } else { Icon("trash", 19) }; Text(L("حذف نهائي")).font(.lq(16, .semi)) }.foregroundStyle(Color.over) }.disabled(busy) }
+                header: { Text(L("2. احذف من الجهاز")) } footer: { Text(L("التطبيق نفسه يبقى، ويرجع كأنه جديد.")).font(.lq(13)) }
+        }
+        .titled(L("حذف بياناتك")).navigationBarTitleDisplayMode(.inline)
+        .alert(L("ينحذف كل شي من هالجهاز نهائيًا"), isPresented: $asking) {
+            Button(L("حذف نهائي"), role: .destructive) { busy = true; Task { await model.eraseEverything(); busy = false } }
+            Button(L("إلغاء"), role: .cancel) {}
+        } message: { Text(saved ? L("ترجعه بأي وقت من ملف النسخة اللي حفظته.") : L("ما حفظت نسخة. بعد الحذف ما نقدر نرجع شي.")) }
+    }
+    private func line(_ icon: String, _ a: String, _ b: String) -> some View {
+        HStack(spacing: 14) { Round(icon, 40); VStack(alignment: .leading, spacing: 1) { Text(a).lq(15, .semi); Text(b).lq(13, .regular, .mute) } }.accessibilityElement(children: .combine)
+    }
 }
 
 struct AboutView: View {
