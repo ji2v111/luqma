@@ -330,3 +330,15 @@ test('recipes: short page, the full recipe for more people, cooking step by step
   await top(p, '.kgrid button').first().click(); await top(p, '.food .plus').first().click(); await top(p, '.mealtile').first().waitFor();
   await p.end();
 });
+test('adding to breakfast starts with breakfast foods, and what the user made sits behind one row', async () => {
+  const p = await open('?still&nosw&demo'), n = await p.evaluate(() => luqma.store.all('entry').length);
+  await p.locator('button[aria-label="سجّل الفطور"]').click(); await settled(p);
+  assert.equal(await top(p, '.askfood').innerText(), 'وش أكلت في الفطور؟'); assert.equal(await top(p, '.chip').count(), 0);
+  assert.match(await top(p, '.results .food').first().innerText(), /بيض مسلوق/); assert.equal(await top(p, '.tools button').count(), 3);
+  await top(p, '.linkrow').click(); await top(p, '.chip').nth(2).waitFor(); await top(p, 'header button[aria-label="رجوع"]').click();
+  await top(p, '.results .food button[aria-label^="أضف"]').first().click();
+  await p.waitForFunction(n => luqma.store.all('entry').length === n + 1, n); assert.equal(await p.evaluate(() => luqma.store.all('entry').at(-1).meal), 0);
+  await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), { GoalsView } = await import('/src/more.js'); Nav.open(GoalsView); }); await settled(p);
+  for (const w of await top(p, '.line').evaluateAll(l => l.map(e => e.offsetWidth))) assert.ok(w > 250, 'a row is squeezed: ' + w);
+  await p.end();
+});

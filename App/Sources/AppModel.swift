@@ -82,6 +82,14 @@ final class AppModel {
         change(L("انضاف إلى \(mealName(meal))")) { try $0.add(portions, day: d, meal: meal, at: at) }
     }
 
+    /// Once a week the goal follows the user's own diary; say so when it moved enough to notice.
+    func retune() {
+        guard journal.isSetUp, settings.tuning?.day != Day.add(Day.key(), 1 - Day.weekday(Day.key())) else { return }
+        var by = 0.0
+        change { by = try $0.retune() }
+        if abs(by) >= 30 { show(by > 0 ? L("زاد هدفك \(Fmt.int(by)) سعرة حسب سجلك") : L("نقص هدفك \(Fmt.int(-by)) سعرة حسب سجلك")) }
+    }
+
     // MARK: units
     var energyUnit: String { settings.useKilojoules ? L("ك.جول") : L("سعرة") }
     func energy(_ kcal: Double) -> String { Fmt.big(settings.useKilojoules ? kcal * 4.184 : kcal) }

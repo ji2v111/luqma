@@ -79,7 +79,7 @@ struct GoalsView: View {
     @State private var p = 20
     @State private var f = 30
     var body: some View {
-        let prof = model.profile, now = model.read(prof.startWeightKg) { try $0.weight() }
+        let prof = model.profile, st = model.settings, now = model.read(prof.startWeightKg) { try $0.weight() }
         LQForm {
             Section(L("الوزن")) {
                 LabeledContent(L("البداية"), value: model.weight(prof.startWeightKg)); LabeledContent(L("الحالي"), value: model.weight(now))
@@ -87,16 +87,20 @@ struct GoalsView: View {
                 Picker(L("الهدف الأسبوعي"), selection: Binding(get: { prof.weeklyKg }, set: { v in edit { $0.weeklyKg = v } })) {
                     ForEach(Array(Set(WeeklyRate.options(from: now, to: prof.goalWeightKg) + [prof.weeklyKg])).sorted(), id: \.self) { Text(WeeklyRate.name($0)).tag($0) } }
                 Picker(L("مستوى النشاط"), selection: Binding(get: { prof.activity }, set: { v in edit { $0.activity = v } })) { ForEach(Activity.allCases) { Text($0.name).tag($0) } }
+                if let d = GoalMath.daysToGoal(prof, from: now, tuned: st.tunedCalories) { LabeledContent(L("الوصول المتوقع"), value: Day.date(Day.add(Day.key(), d)).ar(.dateTime.month(.wide).year())) }
             }
             Section {
                 NumberField(title: L("السعرات اليومية"), value: $kcal, unit: L("سعرة"))
                 if model.settings.customCalories != nil { Button(L("ارجع للحساب التلقائي (\(Fmt.int(model.journal.suggestedCalories)))")) { model.change { try $0.recalculate() }; kcal = model.journal.suggestedCalories } }
                 if kcal > 0, kcal < GoalMath.minimum(prof.sex) { Text(L("أقل من \(Fmt.int(GoalMath.minimum(prof.sex))) سعرة ما ننصح به بدون إشراف طبي.")).foregroundStyle(Color.over) }
             } header: { Text(L("السعرات")) }
+            tuning(st)
             Section {
                 stepper(L("كربوهيدرات"), $c, 4); stepper(L("بروتين"), $p, 4); stepper(L("دهون"), $f, 9)
                 if c + p + f != 100 { Text(L("المجموع \(c + p + f)% ولازم يكون 100%")).foregroundStyle(Color.over) }
-            } header: { Text(L("الماكروز")) }
+                Toggle(L("بروتين حسب وزني إذا أتمرن مقاومة"), isOn: Binding(get: { st.proteinByWeight ?? (st.split == .standard) }, set: { v in model.set { $0.proteinByWeight = v } }))
+                if st.tunedProtein != nil { LabeledContent(L("هدف البروتين الآن"), value: Fmt.int(model.journal.goal(on: Day.key()).base[.protein]) + " " + L("غ")) }
+            } header: { Text(L("الماكروز")) } footer: { Text(L("مع تمارين المقاومة نرفع البروتين إلى 1.6 غ لكل كيلو من وزنك، بحد أعلى 35% من السعرات.")).font(.lq(13)) }
             Section {
                 NavigationLink(L("أهداف مختلفة لكل يوم")) { WeekdayGoalsView() }
                 NavigationLink(L("تقسيم السعرات على الوجبات")) { MealGoalsView() }
@@ -107,6 +111,17 @@ struct GoalsView: View {
         .titled(L("الأهداف"))
         .onAppear { goalW = (model.weightValue(prof.goalWeightKg) * 10).rounded() / 10; kcal = model.settings.customCalories ?? model.journal.suggestedCalories; let s = model.settings.split; (c, p, f) = (s.carbs, s.protein, s.fat) }
         .onDisappear(perform: save)
+    }
+    private func tuning(_ st: AppSettings) -> some View {
+        let k = Int(st.tunedCalories)
+        return Section {
+            Toggle(L("صحّح السعرات من سجلي"), isOn: Binding(get: { st.useTuning }, set: { v in
+                let auto = kcal == model.journal.suggestedCalories
+                model.set { $0.useTuning = v }
+                if auto { kcal = model.journal.suggestedCalories }
+            }))
+            if st.useTuning { LabeledContent(L("التصحيح الحالي"), value: k == 0 ? L("ما فيه بعد") : "\u{200E}" + (k > 0 ? "+" : "−") + "\(abs(k)) " + L("سعرة")) }
+        } footer: { Text(L("كل أسبوع نقارن أكلك المسجل بتغيّر وزنك ونعدّل الهدف. يحتاج 14 يوم مسجل و4 قياسات وزن خلال 4 أسابيع.")).font(.lq(13)) }
     }
     private func bind(_ k: WritableKeyPath<AppSettings, Bool>) -> Binding<Bool> { Binding(get: { model.settings[keyPath: k] }, set: { v in model.set { $0[keyPath: k] = v } }) }
     private func stepper(_ t: String, _ v: Binding<Int>, _ k: Double) -> some View {

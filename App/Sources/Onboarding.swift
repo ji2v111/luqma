@@ -104,7 +104,7 @@ struct OnboardingView: View {
                 choice(i, WeeklyRate.name(r), r == -0.5 ? L("المقترح") : nil, on: p.weeklyKg == r) { p.weeklyKg = r }
             }
         default:
-            let kcal = GoalMath.calories(p, weightKg: p.startWeightKg), m = GoalMath.macros(calories: kcal, split: .standard)
+            let kcal = GoalMath.calories(p, weightKg: p.startWeightKg), m = GoalMath.macros(calories: kcal, split: .standard, proteinG: p.goals.contains(GoalMath.muscle) ? (p.startWeightKg * GoalMath.proteinPerKg).rounded() : 0)
             title(L("خطتك جاهزة يا \(p.name)"), L("هدفك الصافي في اليوم"))
             Orb(eaten: 62, goal: 100, number: Fmt.big(kcal), value: kcal, caption: L("سعرة")).frame(maxWidth: .infinity).padding(.vertical, 12)
             HStack(spacing: 10) {
@@ -112,9 +112,8 @@ struct OnboardingView: View {
                     VStack(spacing: 2) { Text("\(Fmt.int(m[n])) \(n.unit)").lq(20, .bold, n.color); Text(n.short).lq(13, .regular, .mute) }.padding(.vertical, 16).frame(maxWidth: .infinity).background(Color.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 }
             }
-            if p.weeklyKg != 0, (p.goalWeightKg - p.startWeightKg) / p.weeklyKg > 0 {
-                let weeks = Int(((p.goalWeightKg - p.startWeightKg) / p.weeklyKg).rounded(.up))
-                Text(L("على هالمعدل توصل \(Fmt.num(p.goalWeightKg)) كغ تقريبًا في \(Day.date(Day.add(Day.key(), weeks * 7)).ar(.dateTime.month(.wide).year())).")).lq(15).card(16)
+            if let days = GoalMath.daysToGoal(p, from: p.startWeightKg) {
+                Text(L("على هالمعدل توصل \(Fmt.num(p.goalWeightKg)) كغ تقريبًا في \(Day.date(Day.add(Day.key(), days)).ar(.dateTime.month(.wide).year())).")).lq(15).card(16)
             }
             Text(L("الأرقام تقدير عام وليست نصيحة طبية. بياناتك تنحفظ في جوالك.")).lq(13, .regular, .mute)
         }

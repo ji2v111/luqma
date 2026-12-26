@@ -113,13 +113,18 @@ export const ACTIVITY = {
 };
 export const MEASURES = { weight: ['الوزن', 'كغ'], neck: ['الرقبة', 'سم'], waist: ['الخصر', 'سم'], hips: ['الورك', 'سم'], bodyFat: ['نسبة الدهون', '٪'] };
 export const KCAL_PER_KG = 7700;
+/** The body burns less as it gets lighter: about 100 kJ a day for each kilogram (Hall et al., Lancet 2011; the NIH model). */
+export const SLOWDOWN = 23.9;
+/** Gains from training with weights level off near this many grams of protein per kilogram a day (Morton et al., 2018). */
+export const PROTEIN_PER_KG = 1.6;
+export const MUSCLE = 'أبني عضل';
 export const defaultProfile = () => ({
   id: 'me', name: '', goals: [], barriers: [], activity: 'sedentary', sex: 'male', birth: 946684800 - REF, heightCm: 170, startWeightKg: 75, goalWeightKg: 70, weeklyKg: -0.5,
 });
 export const defaultSettings = () => ({
   id: 'me', mealNames: ['الفطور', 'الغداء', 'العشاء', 'وجبات خفيفة'], split: { carbs: 50, protein: 20, fat: 30 }, weekdayGoals: {}, mealPercents: [], nutrientGoals: {},
   addExerciseCalories: true, countStepCalories: true, netCarbs: false, waterGoalMl: 2000, cupMl: 250, stepGoal: 8000, fastingHours: 16, showFasting: false, showGLP1: false,
-  usePounds: false, useKilojoules: false, showTimestamps: true, reminders: [],
+  usePounds: false, useKilojoules: false, showTimestamps: true, reminders: [], useTuning: true,
 });
 export const defaultLog = day => ({ id: day, waterMl: 0, steps: 0, foodNote: '', exerciseNote: '', isComplete: false });
 
@@ -133,18 +138,52 @@ export const Goal = {
   bmr: (sex, kg, cm, age) => 10 * kg + 6.25 * cm - 5 * age + (sex === 'male' ? 5 : -161),
   minimum: sex => (sex === 'male' ? 1500 : 1200),
   maintenance: (p, kg, now) => Goal.bmr(p.sex, kg, p.heightCm, Goal.age(p.birth, now)) * ACTIVITY[p.activity][2],
-  calories: (p, kg, now) => Math.max(Goal.minimum(p.sex), Math.round((Goal.maintenance(p, kg, now) + p.weeklyKg * KCAL_PER_KG / 7) / 10) * 10),
-  macros: (c, s) => macros4(c, c * s.carbs / 400, c * s.fat / 900, c * s.protein / 400),
+  /** `tuned` is what the user's own diary says the formula misses. */
+  calories: (p, kg, tuned = 0, now) => Math.max(Goal.minimum(p.sex), Math.round((Goal.maintenance(p, kg, now) + tuned + p.weeklyKg * KCAL_PER_KG / 7) / 10) * 10),
+  /** With `grams`: at least that much protein, but no more than 35% of the calories; carbs and fat share the rest as before. */
+  macros(c, s, grams = 0) {
+    const n = macros4(c, c * s.carbs / 400, c * s.fat / 900, c * s.protein / 400), g = Math.min(grams, c * 0.35 / 4);
+    if (!(g > n.protein) || !(s.carbs + s.fat > 0)) return n;
+    const left = (c - g * 4) / (c - n.protein * 4);
+    return macros4(c, n.carbs * left, n.fat * left, g);
+  },
   micros: (sex, c) => ({
     fiber: sex === 'male' ? 38 : 25, sugar: c * 0.15 / 4, saturatedFat: c * 0.1 / 9, transFat: 0, cholesterol: 300, sodium: 2300, potassium: 3500,
     vitaminA: 900, vitaminC: 90, calcium: 1000, iron: sex === 'male' ? 8 : 18,
   }),
-  projected: (kg, maintenance, net, days = 35) => kg + (net - maintenance) * days / KCAL_PER_KG,
+  /** Change slows down with time instead of going on in a line. */
+  projected: (kg, maintenance, net, days = 35) => kg + (net - maintenance) / SLOWDOWN * (1 - Math.exp(-SLOWDOWN * days / KCAL_PER_KG)),
+  /** Days until the goal weight when the calorie goal is kept and recalculated every 4.5 kg, as the app offers. Null when it is over five years away. */
+  daysToGoal(p, kg, tuned = 0, now) {
+    const way = p.goalWeightKg - kg;
+    if (!(way * p.weeklyKg > 0)) return null;
+    const burn = Goal.maintenance(p, kg, now) + tuned;
+    let w = kg, base = kg, eat = Goal.calories(p, kg, tuned, now);
+    for (let d = 1; d <= 1825; d++) {
+      w += (eat - burn - SLOWDOWN * (w - kg)) / KCAL_PER_KG;
+      if ((p.goalWeightKg - w) * way <= 0) return d;
+      if (Math.abs(w - base) >= 4.5) { base = w; eat = Goal.calories(p, w, tuned, now); }
+    }
+    return null;
+  },
+  /** What the diary shows the formula misses, in kcal a day. `net` holds the well-logged days, `weights` the weigh-ins as [day number, kg].
+   *  A weigh-in trend is noisy, so the less certain it is the less it counts. Null without enough data. */
+  correction(net, weights, maintenance) {
+    const xs = weights.map(w => w[0]), n = weights.length, sum = a => a.reduce((t, v) => t + v, 0);
+    if (net.length < 14 || n < 4 || Math.max(...xs) - Math.min(...xs) < 14) return null;
+    const mx = sum(xs) / n, my = sum(weights.map(w => w[1])) / n, sxx = sum(xs.map(x => (x - mx) ** 2)), slope = sum(weights.map(([x, y]) => (x - mx) * (y - my))) / sxx;
+    const sse = sum(weights.map(([x, y]) => (y - my - slope * (x - mx)) ** 2)), noise = KCAL_PER_KG ** 2 * Math.max(sse / (n - 2), 0.09) / sxx + 1e4, spread = 62500;
+    const raw = sum(net) / net.length - slope * KCAL_PER_KG - maintenance(my);
+    return Math.round(Math.min(400, Math.max(-400, raw * spread / (spread + noise))) / 10) * 10 || 0;
+  },
   stepCalories: (steps, kg, activity) => Math.max(0, steps - ACTIVITY[activity][3]) * kg * 0.00057,
   exercise: (met, kg, minutes) => met * kg * minutes / 60,
 };
 
 // ── Store ── records in memory; `disk` (IndexedDB in the browser) keeps them and is written behind
+/** Plain foods people have at breakfast, lunch, dinner and in between, for a diary with no habits yet. */
+export const MEAL_IDEAS = [['بيض مسلوق', 'فول مدمس', 'خبز عربي بر', 'لبنة', 'شكشوكة', 'شوفان جاف', 'تميس'], ['كبسة دجاج', 'صدر دجاج مشوي', 'رز بسمتي مطبوخ', 'سلطة خضراء', 'مندي دجاج', 'لبن'], ['شوربة عدس', 'شيش طاووق', 'سلطة خضراء', 'سلمون مطبوخ', 'شاورما دجاج', 'زبادي يوناني'], ['تمر', 'تفاح', 'موز', 'لوز', 'قهوة عربية', 'زبادي يوناني']];
+
 /** Only these leave the device, and only the last week: enough for Claude, and nothing is kept for long. */
 export const SYNC_KINDS = new Set(['profile', 'settings', 'entry', 'exercise', 'day', 'measure', 'fast']);
 export const SYNC_DAYS = 7;
@@ -245,16 +284,31 @@ export class Journal {
   get isSetUp() { return !!this.store.get('profile', 'me'); }
   setProfile(p) { this.store.save('profile', p); }
   setSettings(change) { const s = { ...this.settings, ...change }; for (const k in s) if (s[k] == null) delete s[k]; this.store.save('settings', s); }
-  setUp(p, today = Day.key()) { this.setProfile(p); this.logMeasure('weight', p.startWeightKg, today); this.setSettings({ recalcWeightKg: p.startWeightKg }); }
+  setUp(p, today = Day.key()) { this.setProfile(p); this.logMeasure('weight', p.startWeightKg, today); this.setSettings({ recalcWeightKg: p.startWeightKg }); this.retune(today); }
 
   weight(day = Day.key()) { return this.measures('weight').filter(m => m.date <= day).at(-1)?.value ?? this.fallbackWeight ?? this.profile.startWeightKg; }
   /** The goal only moves when the user accepts a recalculation, so it is based on `recalcWeightKg`. */
-  get suggestedCalories() { return Goal.calories(this.profile, this.settings.recalcWeightKg ?? this.profile.startWeightKg); }
+  get suggestedCalories() { return Goal.calories(this.profile, this.settings.recalcWeightKg ?? this.profile.startWeightKg, this.tunedCalories); }
+  get tunedCalories() { const s = this.settings; return s.useTuning ? s.tuning?.kcal ?? 0 : 0; }
+  /** Grams for someone who trains with weights; on by itself while the macros are the app's own. */
+  get tunedProtein() { const s = this.settings, m = s.split; return s.proteinByWeight ?? (m.carbs === 50 && m.protein === 20 && m.fat === 30) ? s.tuning?.proteinG ?? 0 : 0; }
+  /** Once a week, compares what was eaten with how the weight moved over the last four weeks. Returns how far the calorie goal moved. */
+  retune(today = Day.key()) {
+    const week = Day.add(today, 1 - Day.weekday(today));
+    if (!this.isSetUp || this.settings.tuning?.day === week) return 0;
+    const old = this.suggestedCalories, p = this.profile, first = Day.add(week, -28), days = Array.from({ length: 28 }, (_, i) => Day.add(first, i));
+    const net = days.map(d => this.summary(d)).filter(s => s.food.calories >= 800).map(s => s.net);
+    const weights = this.measures('weight').map(m => [days.indexOf(m.date), m.value]).filter(w => w[0] >= 0);
+    const lifts = this.store.between('exercise', first, today).filter(e => !e.isCardio).length;
+    this.setSettings({ tuning: { day: week, kcal: Goal.correction(net, weights, kg => Goal.maintenance(p, kg)) ?? 0, ...((lifts >= 2 || p.goals.includes(MUSCLE)) && { proteinG: Math.round(this.weight(today) * PROTEIN_PER_KG) }) } });
+    return this.settings.customCalories == null ? this.suggestedCalories - old : 0;
+  }
   needsRecalculation() { const s = this.settings; return s.customCalories == null && Math.abs(this.weight() - (s.recalcWeightKg ?? this.profile.startWeightKg)) >= 4.5; }
-  recalculate() { this.setSettings({ recalcWeightKg: this.weight(), customCalories: null }); }
+  /** The correction belongs to the old plan, so it is worked out again. */
+  recalculate() { this.setSettings({ recalcWeightKg: this.weight(), customCalories: null, tuning: null }); this.retune(); }
   goal(day, exercise = 0) {
-    const s = this.settings, d = s.weekdayGoals[Day.weekday(day)] ?? { calories: s.customCalories ?? this.suggestedCalories, split: s.split };
-    const full = c => ({ ...Goal.micros(this.profile.sex, c), ...Goal.macros(c, d.split), ...s.nutrientGoals });
+    const s = this.settings, own = s.weekdayGoals[Day.weekday(day)], grams = own ? 0 : this.tunedProtein, d = own ?? { calories: s.customCalories ?? this.suggestedCalories, split: s.split };
+    const full = c => ({ ...Goal.micros(this.profile.sex, c), ...Goal.macros(c, d.split, grams), ...s.nutrientGoals });
     return { base: full(d.calories), target: full(d.calories + (s.addExerciseCalories ? exercise : 0)) };
   }
 
@@ -278,13 +332,18 @@ export class Journal {
   complete(day) {
     this.updateLog(day, { isComplete: true });
     const s = this.summary(day), w = this.weight(day);
-    return s.food.calories < 1000 ? null : Goal.projected(w, Goal.maintenance(this.profile, w), s.net);
+    return s.food.calories < 1000 ? null : Goal.projected(w, Goal.maintenance(this.profile, w) + this.tunedCalories, s.net);
   }
 
   add(portions, day, meal, at = new Date()) { return portions.map(p => this.store.save('entry', { id: newID(), date: day, meal, portion: { ...p, id: newID() }, loggedAt: toRef(at) })); }
   quickAdd(n, day, meal) { return this.store.save('entry', { id: newID(), date: day, meal, quick: n, loggedAt: toRef() }); }
   copy(entries, day, meal) { for (const e of entries) this.store.save('entry', { ...e, id: newID(), date: day, meal: meal ?? e.meal, loggedAt: toRef() }); }
 
+  /** What to offer first for a meal: the user's own habits there, then common foods. `named` finds a food by its name. */
+  ideas(meal, named, limit = 5) {
+    const own = this.history({ meal, byFrequency: true, limit: limit - 1 }), have = new Set(own.map(p => p.food.id));
+    return [...own, ...MEAL_IDEAS[Math.min(meal, 3)].map(named).filter(f => f && !have.has(f.id)).map(f => portion(f))].slice(0, limit);
+  }
   /** Foods from the last 90 days; each keeps the amount last used. */
   history({ meal, byFrequency = false, limit = 60 } = {}) {
     const seen = new Map();

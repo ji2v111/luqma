@@ -11,7 +11,7 @@ struct FoodSearchView: View {
 
     enum Scope: CaseIterable { case all, meals, recipes, foods
         var name: String { switch self { case .all: L("الكل"); case .meals: L("وجباتي"); case .recipes: L("وصفاتي"); case .foods: L("أغذيتي") } } }
-    enum Tool: Hashable { case barcode, voice, scan, product, quick }
+    enum Tool: Hashable { case barcode, voice, scan, quick }
     @State private var scope = Scope.all
     @State private var text = ""
     @State private var results: [Food] = []
@@ -29,15 +29,21 @@ struct FoodSearchView: View {
     var body: some View {
         VStack(spacing: 14) {
             bar
+            if scope == .all, onPick == nil, text.isEmpty {
+                Text(meal.map { L("وش أكلت في \(model.mealName($0))؟") } ?? L("وش أكلت؟")).lq(25, .bold).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader).transition(.opacity)
+            }
             field
-            Chips(items: Scope.allCases.filter { onPick == nil || $0 != .meals }.map { ($0, $0.name) }, pick: $scope)
+            if scope != .all {
+                Chips(items: Scope.allCases.filter { $0 != .all && (onPick == nil || $0 != .meals) }.map { ($0, $0.name) }, pick: $scope)
+                Text(why).lq(14, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading)
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     switch scope { case .all: all; case .meals: meals; case .recipes: recipes; case .foods: foods }
                 }
                 .padding(.bottom, 30)
             }
-            .scrollDismissesKeyboard(.immediately).scrollIndicators(.hidden)
+            .id(scope).scrollDismissesKeyboard(.immediately).scrollIndicators(.hidden)
         }
         .padding(.horizontal, 18).padding(.top, 12).background(Color.page).toolbar(.hidden, for: .navigationBar)
         .task(id: text) {
@@ -53,7 +59,6 @@ struct FoodSearchView: View {
             case .barcode: BarcodeView(meal: meal)
             case .voice: VoiceView(meal: meal)
             case .scan: PhotoView(kind: "meal", meal: meal)
-            case .product: PhotoView(kind: "product", meal: meal)
             case .quick: QuickAddView(meal: meal)
             }
         }
@@ -64,9 +69,11 @@ struct FoodSearchView: View {
 
     private var bar: some View {
         HStack {
-            Button { dismiss() } label: { Round("x", fill: .card, tint: .ink) }.buttonStyle(.press).accessibilityLabel(L("إغلاق"))
+            if scope == .all { Button { dismiss() } label: { Round("x", fill: .card, tint: .ink) }.buttonStyle(.press).accessibilityLabel(L("إغلاق")) }
+            else { Button { text = ""; animate { scope = .all } } label: { Round(Icon.back, fill: .card, tint: .ink) }.buttonStyle(.press).accessibilityLabel(L("رجوع")) }
             Spacer()
-            if onPick != nil { Text(L("اختر مكونًا")).lq(18, .semi, .ink) }
+            if scope != .all { Text(L("محفوظاتي")).lq(18, .semi, .ink) }
+            else if onPick != nil { Text(L("اختر مكونًا")).lq(18, .semi, .ink) }
             else if let m = meal {
                 Menu { MealPicker(meal: Binding(get: { m }, set: { meal = $0 })) } label: { HStack(spacing: 6) { Text(model.mealName(m)).lq(18, .semi, .ink); Icon("caret-down", 16).foregroundStyle(Color.ink) }.frame(minHeight: 44) }
             } else { Text(L("إضافة أكل")).lq(18, .semi, .ink) }
@@ -81,7 +88,7 @@ struct FoodSearchView: View {
     private var field: some View {
         HStack(spacing: 12) {
             Icon("magnifying-glass", 20).foregroundStyle(typing ? Color.brand : .mute)
-            TextField(L("ابحث عن أكل"), text: $text).font(.lq(17)).focused($typing).autocorrectionDisabled().submitLabel(.search).onSubmit { Task { await searchOnline() } }
+            TextField(scope == .all ? L("اكتب اسم الأكل، مثل: بيض") : L("ابحث في محفوظاتي"), text: $text).accessibilityLabel(L("ابحث عن أكل")).font(.lq(17)).focused($typing).autocorrectionDisabled().submitLabel(.search).onSubmit { Task { await searchOnline() } }
             if !text.isEmpty { Button { text = "" } label: { Icon("x", 17).foregroundStyle(Color.mute).frame(width: 36, height: 44) }.accessibilityLabel(L("مسح")) }
             else if onPick == nil { NavigationLink(value: Tool.voice) { Icon("microphone", 22).foregroundStyle(Color.mute).frame(width: 36, height: 44) }.accessibilityLabel(L("تسجيل صوتي")) }
         }
@@ -109,21 +116,18 @@ struct FoodSearchView: View {
 
     @ViewBuilder private var all: some View {
         if text.isEmpty {
-            if onPick == nil {
+            if onPick != nil { browse; recent([]) } else {
+                let at = meal ?? model.mealNow, ideas = model.read([Portion]()) { try $0.ideas(meal: at) { model.foods.named($0) } }
+                Heading(L("يناسب \(model.mealName(at))"))
+                Rows(ideas, id: \.food.id) { row($0) }.rise()
                 HStack(spacing: 10) {
-                    tool(.barcode, "barcode", L("باركود"), 0xFFB3A0, 0x5D1A10); tool(.scan, "camera", L("وجبة"), 0xFFC45C, 0x4A2C00)
-                    tool(.product, "image", L("ملصق منتج"), 0xCBE9F8, 0x0A3A57); tool(.quick, "lightning", L("سريعة"), 0xBDEBD3, 0x0A4131)
+                    tool(.barcode, "barcode", L("باركود منتج"), 0xFFB3A0, 0x5D1A10); tool(.scan, "camera", L("صوّر أكلك"), 0xFFC45C, 0x4A2C00); tool(.quick, "lightning", L("سعرات فقط"), 0xBDEBD3, 0x0A4131)
                 }
-                .rise()
+                .padding(.top, 6)
+                recent(ideas)
+                saved
+                browse
             }
-            Heading(L("مطابخ العالم"), link: (L("الكل"), { kitchen = .init() }))
-            Kitchens(items: Array(model.places.prefix(14)), all: { kitchen = .init() }) { kitchen = .init(name: $0) }
-            let fav = model.read([Favorite]()) { try $0.store.all(Favorite.self) }
-            if !fav.isEmpty { Heading(L("المفضلة")); Rows(fav) { row(Portion(food: $0.food)) } }
-            let h = model.read([Portion]()) { try $0.history(byFrequency: frequent) }
-            Heading(frequent ? L("الأكثر تسجيلًا") : L("آخر ما سجلت"), link: h.isEmpty ? nil : (frequent ? L("الأحدث") : L("الأكثر"), { animate { frequent.toggle() } }))
-            if h.isEmpty { Text(L("الأصناف اللي تسجلها تطلع هنا عشان تضيفها بضغطة.")).lq(15, .regular, .mute).card() }
-            else { Rows(h, id: \.food.id) { row($0) }.rise(1) }
         } else {
             let mine = model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }.filter { matches($0.food.name) }.map(\.food)
             let used = Dictionary(model.read([Portion]()) { try $0.history() }.map { ($0.food.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -139,6 +143,41 @@ struct FoodSearchView: View {
                 Color.line.frame(height: 1)
                 NavigationLink { CreateFoodView(name: text) { p in detail = p } } label: { link(L("أضف صنفًا جديدًا"), "plus") }.buttonStyle(.press)
             }
+        }
+    }
+    private var why: String {
+        switch scope {
+        case .all: ""
+        case .meals: L("وجبة كاملة تسجلها بضغطة، مثل فطورك المعتاد.")
+        case .recipes: L("أكلة تطبخها أنت، ونحسب لك سعرات الحصة منها.")
+        case .foods: L("منتج أو أكل ما لقيته في البحث وكتبت قيمه بنفسك.")
+        }
+    }
+    private var saved: some View {
+        Button { animate { scope = onPick == nil ? .meals : .recipes } } label: {
+            HStack(spacing: 12) {
+                Round("book-open", 40)
+                VStack(alignment: .leading, spacing: 1) { Text(L("محفوظاتي")).lq(16, .semi, .ink); Text(L("وجبات ووصفات وأصناف سويتها أنت")).lq(13, .regular, .mute) }
+                Spacer(); Icon(Icon.forward, 15).foregroundStyle(Color.mute)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 13).background(Color.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+        .buttonStyle(.press)
+    }
+    @ViewBuilder private var browse: some View {
+        Heading(L("مطابخ العالم"), link: (L("الكل"), { kitchen = .init() }))
+        Kitchens(items: Array(model.places.prefix(14)), all: { kitchen = .init() }) { kitchen = .init(name: $0) }
+    }
+    /// Favourites and the last foods logged, without those already offered above.
+    @ViewBuilder private func recent(_ shown: [Portion]) -> some View {
+        let have = Set(shown.map(\.food.id))
+        let fav = model.read([Favorite]()) { try $0.store.all(Favorite.self) }.filter { !have.contains($0.food.id) }
+        let h = Array(model.read([Portion]()) { try $0.history(byFrequency: frequent) }.filter { !have.contains($0.food.id) }.prefix(10))
+        if onPick != nil { saved }
+        if !fav.isEmpty { Heading(L("المفضلة")); Rows(fav) { row(Portion(food: $0.food)) } }
+        if !h.isEmpty {
+            Heading(frequent ? L("الأكثر تسجيلًا") : L("آخر ما سجلت"), link: (frequent ? L("الأحدث") : L("الأكثر"), { animate { frequent.toggle() } }))
+            Rows(h, id: \.food.id) { row($0) }
         }
     }
     private func tool(_ t: Tool, _ icon: String, _ name: String, _ bg: UInt32, _ fg: UInt32) -> some View {

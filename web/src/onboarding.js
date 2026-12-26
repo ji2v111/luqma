@@ -1,5 +1,5 @@
 import { html, Look, useState, useEffect, useRef, Icon, Plate, Sky, Orb, Btn, RulerField, cx, when, back, buzz } from './ui.js';
-import { L, tr, Lang, Fmt, Day, ACTIVITY, Goal, defaultProfile, toRef } from './core.js';
+import { L, tr, Lang, Fmt, Day, ACTIVITY, Goal, MUSCLE, PROTEIN_PER_KG, defaultProfile, toRef } from './core.js';
 import { app } from './state.js';
 import { short, unitOf } from './today.js';
 import { restoreFrom } from './more.js';
@@ -35,9 +35,9 @@ export function Onboarding() {
       case 7: return ruler(L('كم الوزن اللي تبيه؟'), 'goalWeightKg', 30, 250, L('كيلوغرام'), 0.1);
       case 8: return html`${T(L('هدفك الأسبوعي'), L('التغيير الهادي أسهل في الاستمرار'))}${rates(p.startWeightKg, p.goalWeightKg).map((r, i) => choice(i, rateName(r), p.weeklyKg === r, () => put({ weeklyKg: r }), r === -0.5 && L('المقترح')))}`;
       default: {
-        const kcal = Goal.calories(p, p.startWeightKg), m = Goal.macros(kcal, { carbs: 50, protein: 20, fat: 30 }), n = (p.goalWeightKg - p.startWeightKg) / p.weeklyKg;
+        const kcal = Goal.calories(p, p.startWeightKg), m = Goal.macros(kcal, { carbs: 50, protein: 20, fat: 30 }, p.goals.includes(MUSCLE) ? Math.round(p.startWeightKg * PROTEIN_PER_KG) : 0), n = Goal.daysToGoal(p, p.startWeightKg);
         return html`${T(L('خطتك جاهزة يا %@', p.name.trim()), L('هدفك الصافي في اليوم'))}<div class="center"><${Orb} eaten=${62} goal=${100} value=${kcal} format=${Fmt.big} caption=${L('سعرة')} /></div><div class="trio3">${['carbs', 'protein', 'fat'].map(k => html`<div class="mcard"><b class="big">${Fmt.int(m[k])} ${unitOf(k)}</b><span>${short(k)}</span></div>`)}</div>
-          ${p.weeklyKg !== 0 && n > 0 && html`<p class="card">${L('على هالمعدل توصل %@ كغ تقريبًا في %@.', Fmt.num(p.goalWeightKg), when(Day.add(Day.key(), Math.ceil(n) * 7), { month: 'long', year: 'numeric' }))}</p>`}<p class="mute s">${L('الأرقام تقدير عام وليست نصيحة طبية. بياناتك تنحفظ في جوالك.')}</p>`;
+          ${n && html`<p class="card">${L('على هالمعدل توصل %@ كغ تقريبًا في %@.', Fmt.num(p.goalWeightKg), when(Day.add(Day.key(), n), { month: 'long', year: 'numeric' }))}</p>`}<p class="mute s">${L('الأرقام تقدير عام وليست نصيحة طبية. بياناتك تنحفظ في جوالك.')}</p>`;
       }
     }
   };

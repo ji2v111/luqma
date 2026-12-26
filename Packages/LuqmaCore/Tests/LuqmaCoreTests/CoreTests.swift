@@ -30,7 +30,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(GoalMath.calories(small, weightKg: 50), 1200)                 // floor
         let m = GoalMath.macros(calories: 2000, split: .standard)
         XCTAssertEqual([m.carbs, m.fat, m.protein], [250, 2000 * 0.3 / 9, 100])
-        XCTAssertEqual(GoalMath.projectedWeight(current: 80, maintenance: 2200, netCalories: 1700), 80 - 500 * 35 / 7700, accuracy: 1e-9)
+        XCTAssertEqual(GoalMath.projectedWeight(current: 80, maintenance: 2200, netCalories: 1700), 77.8464, accuracy: 0.001)
         XCTAssertEqual(GoalMath.stepCalories(steps: 2000, weightKg: 80, activity: .sedentary), 0)
         XCTAssertGreaterThan(GoalMath.stepCalories(steps: 10000, weightKg: 80, activity: .sedentary), 250)
     }
@@ -93,7 +93,7 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(try j.complete("2026-01-05"), "too little food to project from")
         XCTAssertTrue(try j.log("2026-01-05").isComplete)
         try j.add([Portion(food: food(), quantity: 2)], day: "2026-01-05", meal: 1)
-        XCTAssertEqual(try XCTUnwrap(j.complete("2026-01-05")), 80 + (1500 - 2225) * 35 / 7700, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(j.complete("2026-01-05")), 76.8772, accuracy: 0.001)
     }
 
     func testBackupRestoreAndBadFile() throws {
@@ -228,6 +228,38 @@ final class CoreTests: XCTestCase {
         let o = AIAccount(id: "openai", key: "k")
         let list = try AI.models(o, Data(#"{"data":[{"id":"gpt-4.1","created":1},{"id":"gpt-5.1","created":3},{"id":"gpt-5.1-mini","created":2},{"id":"whisper-1","created":9},{"id":"text-embedding-3","created":9}]}"#.utf8), status: 200)
         XCTAssertEqual(list, ["gpt-5.1", "gpt-5.1-mini", "gpt-4.1"]); XCTAssertEqual(AI.suggested(o, list), "gpt-5.1")
+    }
+
+    // MARK: goals that follow the diary. The same numbers are in server/test/goals.test.js
+    func testTuning() throws {
+        let p = GoalMath.macros(calories: 2000, split: .standard, proteinG: 128)
+        XCTAssertEqual(p[.protein], 128); XCTAssertEqual(p[.carbs], 232.5, accuracy: 0.01); XCTAssertEqual(p[.fat], 62, accuracy: 0.01)
+        XCTAssertEqual(GoalMath.macros(calories: 1200, split: .standard, proteinG: 160)[.protein], 105)
+        XCTAssertEqual(GoalMath.macros(calories: 2000, split: .standard, proteinG: 60)[.protein], 100)
+        var me = person(); me.goalWeightKg = 70; me.weeklyKg = -0.5
+        let d = try XCTUnwrap(GoalMath.daysToGoal(me, from: 80)); XCTAssertEqual(d, 158, accuracy: 20); XCTAssertGreaterThan(d, 140)
+        me.weeklyKg = 0; XCTAssertNil(GoalMath.daysToGoal(me, from: 80))
+        let w = (0..<10).map { (i: Int) -> (x: Double, kg: Double) in let x = Double(i * 3); return (x: x, kg: 80 - 0.05 * x) }
+        XCTAssertEqual(GoalMath.correction(net: Array(repeating: 2000, count: 20), weights: w) { _ in 2225 }, 130)
+        XCTAssertNil(GoalMath.correction(net: Array(repeating: 2000, count: 13), weights: w) { _ in 2225 }); XCTAssertNil(GoalMath.correction(net: Array(repeating: 2000, count: 20), weights: Array(w.prefix(3))) { _ in 2225 })
+    }
+    func testWeeklyTuning() throws {
+        let j = try journal(), today = "2026-01-28"; try j.setUp(person(), today: "2025-12-01")   // a Wednesday; the week began on the 25th
+        for i in 0..<28 { let d = Day.add("2025-12-28", i); try j.store.save(DiaryEntry(date: d, meal: 0, quick: Nutrients(calories: 2600))); if i % 3 == 0 { try j.logMeasure(.weight, 80, day: d) } }
+        let before = j.suggestedCalories, by = try j.retune(today: today)
+        XCTAssertGreaterThan(by, 100); XCTAssertEqual(j.suggestedCalories, before + by); XCTAssertEqual(j.settings.tuning?.day, "2026-01-25"); XCTAssertNil(j.settings.tuning?.proteinG)
+        XCTAssertEqual(try j.retune(today: "2026-01-31"), 0, "once a week")
+        for d in ["2026-01-26", "2026-01-28"] { try j.store.save(ExerciseEntry(date: d, name: "x", isCardio: false, minutes: 0, calories: 0)) }
+        try j.retune(today: "2026-02-01"); XCTAssertEqual(j.settings.tuning?.proteinG, 128); XCTAssertEqual(j.goal(on: "2026-02-01").base[.protein], 128, accuracy: 0.01)
+        var s = j.settings; s.useTuning = false; s.proteinByWeight = false; try j.update(settings: s)
+        XCTAssertEqual(j.suggestedCalories, before); XCTAssertLessThan(j.goal(on: "2026-02-01").base[.protein], 100)
+    }
+    func testIdeasForAMeal() throws {
+        let j = try journal(); try j.setUp(person())
+        XCTAssertEqual(try j.ideas(meal: 0) { Self.db.named($0) }.map(\.food.name).first, "بيض مسلوق")
+        for m in 0..<4 { XCTAssertEqual(try j.ideas(meal: m) { Self.db.named($0) }.count, 5) }
+        try j.add([Portion(food: food(), quantity: 2)], day: Day.key(), meal: 0)
+        let i = try j.ideas(meal: 0) { Self.db.named($0) }; XCTAssertEqual(i.first?.food.id, food().id); XCTAssertEqual(i.first?.quantity, 2)
     }
 
     // MARK: cooking
