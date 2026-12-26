@@ -68,8 +68,8 @@ def literals(src):
 used, bare = {}, []
 for f in sorted(glob.glob(str(root / 'App/Sources/*.swift')) + glob.glob(str(root / 'Packages/LuqmaCore/Sources/LuqmaCore/*.swift'))):
     name = pathlib.Path(f).name
-    if name in ('DishArt.swift', 'PhraseParser.swift', 'FoodDatabase.swift', 'Localization.swift', 'Demo.swift', 'Cooking.swift', 'NameRepair.swift'): continue
-    text = re.sub(r'(static let mealIdeas = ).*', r'\1[]', open(f, encoding='utf8').read())  # food names, translated in the database
+    if name in ('DishArt.swift', 'PhraseParser.swift', 'FoodDatabase.swift', 'Localization.swift', 'Demo.swift', 'Cooking.swift', 'NameRepair.swift', 'PlanRules.swift'): continue
+    text = re.sub(r'(static let (?:mealIdeas|faces) = ).*', r'\1[]', open(f, encoding='utf8').read())  # food names, translated in the database
     for key, ok, line in literals(text):
         if AR.search(key):
             used.setdefault(key, f'{name}:{line}')

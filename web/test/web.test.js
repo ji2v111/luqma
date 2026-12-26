@@ -389,6 +389,26 @@ test('recipes: short page, the full recipe for more people, cooking step by step
   await top(p, '.kgrid button').first().click(); await top(p, '.food .plus').first().click(); await top(p, '.mealtile').first().waitFor();
   await p.end();
 });
+test('a plan keeps to the chosen meals, kitchens and foods, and its groceries can be copied', async () => {
+  const p = await open('?still&demo&nosw'); await p.waitForFunction(() => luqma.journal.isSetUp);
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await p.locator('.tabbar button').nth(1).click(); await p.locator('.tab.on .chips .chip').nth(1).click(); await p.locator('.tab.on .btn').first().click();
+  await top(p, '.mealway').nth(1).click(); await top(p, '.stepper button').first().click();
+  assert.equal(await top(p, '.splitbar i').count(), 2); await top(p, '.splitnote').waitFor();
+  await top(p, '.chip.no').first().click();                               // all meat
+  await top(p, '.search input').fill('زبيب'); await top(p, '.chip.no').filter({ hasText: 'زبيب' }).first().click();
+  await top(p, '.kgroup .check').first().click();                          // every Arab kitchen
+  assert.equal(await top(p, '.kpart .chip.on').count(), 13);
+  await top(p, '.actions .btn').click(); await settled(p);
+  const plan = await p.evaluate(async () => { const { PlanRules } = await import('/src/logic.js'), c = Object.fromEntries(luqma.catalog.map(x => [x.id, x])), arab = PlanRules.kitchens[0].parts.flatMap(x => x.kitchens);
+    return luqma.store.all('plan').map(m => ({ date: m.date, meal: m.meal, ok: c[m.recipe.id].kitchens.some(k => arab.includes(k)) && !PlanRules.banned([...PlanRules.meats, 'زبيب'], m.recipe.ingredients.map(x => x.food.name)).size, kcal: c[m.recipe.id].per.calories * m.servings, goal: luqma.journal.goal(m.date).base.calories })); });
+  assert.equal(new Set(plan.map(m => m.date)).size, 7); assert.deepEqual([...new Set(plan.map(m => m.meal))].sort(), [0, 2]); assert.ok(plan.every(m => m.ok));
+  const day = plan.filter(m => m.date === plan[0].date), total = day.reduce((t, m) => t + m.kcal, 0); assert.ok(Math.abs(total / day[0].goal - 1) < 0.2, `${total} of ${day[0].goal}`);
+  await p.locator('.tab.on .chips .chip').nth(2).click(); await p.locator('.tab.on .btn').first().click();
+  assert.match(await p.evaluate(() => navigator.clipboard.readText()), /^• .+: .+\n• /);
+  await p.end();
+});
+
 test('adding to breakfast starts with breakfast foods, and what the user made sits behind one row', async () => {
   const p = await open('?still&nosw&demo'), n = await p.evaluate(() => luqma.store.all('entry').length);
   await p.locator('button[aria-label="سجّل الفطور"]').click(); await settled(p);

@@ -137,7 +137,7 @@ final class AppModel {
         ai.clear(); URLCache.shared.removeAllCachedResponses()
         Reminders.schedule([]); Reminders.fast(endsAt: nil)
         let d = UserDefaults.standard
-        for k in d.dictionaryRepresentation().keys where ["planVeg", "planQuick", "groceriesDone", "voiceLocale", "device"].contains(k) { d.removeObject(forKey: k) }
+        for k in d.dictionaryRepresentation().keys where ["planOptions", "planVeg", "planQuick", "groceriesDone", "voiceLocale", "device"].contains(k) { d.removeObject(forKey: k) }
         do { try journal.store.wipe(); try journal.reload() } catch { alert = sentences(L("ما قدرنا نحذف كل شي"), error.localizedDescription); return }
         sheet = nil; day = Day.key(); revision += 1
         if !told { alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع") }

@@ -3,12 +3,15 @@
 
 // ── Text ──
 export const Lang = { en: false, table: {} };
+/** "1 servings" reads "1 serving". */
+const ONE = /(^|[^\d.,])1 (serving|recipe|kitchen|minute|hour|day|meal|step|ingredient|food|photo|option|time|week|month)s\b/g;
 /** Arabic is the key; "%@" marks the arguments, exactly as in App/Resources/en.json. */
 export function L(key, ...args) {
   let i = 0;
   // Without the mark, a minus sign moves to the wrong side of its number inside Arabic text.
   args = args.map(a => (/^-\d/.test(a) ? '\u200e' + a : a));
-  return (Lang.en ? Lang.table[key] ?? key : key).replace(/%@/g, () => args[i++] ?? '');
+  const text = (Lang.en ? Lang.table[key] ?? key : key).replace(/%@/g, () => args[i++] ?? '');
+  return Lang.en && args.some(a => a === 1 || a === '1') ? text.replace(ONE, (_, a, b) => a + '1 ' + b) : text;
 }
 /** For text stored or listed in Arabic. What the user typed passes through unchanged. */
 export const tr = s => (Lang.en ? Lang.table[s] ?? s : s);

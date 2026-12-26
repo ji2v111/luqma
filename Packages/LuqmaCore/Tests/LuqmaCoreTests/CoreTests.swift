@@ -305,17 +305,39 @@ final class CoreTests: XCTestCase {
         let days = Day.week(of: "2026-01-05")
         for kcal in [1500.0, 2200, 3000] {
             let g = GoalMath.macros(calories: kcal, split: .standard)
-            let plan = Planner.plan(days: days, goal: { _ in g }, catalog: c, options: PlanOptions(), seed: 7)
-            XCTAssertEqual(plan.count, 28)
-            for d in days {
-                let t = plan.filter { $0.date == d }.map { $0.recipe.perServing * $0.servings }.total().calories
-                XCTAssertEqual(t, kcal, accuracy: kcal * 0.08)
+            for (meals, snacks) in [([0, 1, 2], 1), ([0, 2], 0), ([1, 2], 2), ([0, 1, 2], 0), ([2], 1)] {
+                var o = PlanOptions(); o.meals = meals; o.snacks = snacks
+                let plan = Planner.plan(days: days, goal: { _ in g }, catalog: c, options: o, seed: 7)
+                XCTAssertEqual(Set(plan.map(\.meal)), Set(meals + (snacks > 0 ? [3] : [])))
+                XCTAssertTrue(plan.allSatisfy { $0.servings <= 2.5 })
+                if meals.count < 2 { continue }
+                let average = plan.map { $0.recipe.perServing * $0.servings }.total().calories / 7
+                XCTAssertEqual(average, kcal, accuracy: kcal * 0.08, "\(meals) \(snacks)")
+                XCTAssertFalse(Planner.groceries(plan).isEmpty)
             }
-            XCTAssertFalse(Planner.groceries(plan).isEmpty)
         }
-        var o = PlanOptions(); o.vegetarian = true; o.quickOnly = true
-        XCTAssertEqual(Planner.plan(days: days, goal: { _ in GoalMath.macros(calories: 1800, split: .standard) }, catalog: c, options: o, seed: 1).count, 28)
+        // Without lunch, breakfast and dinner grow by the same measure and breakfast stays the smaller.
+        var two = PlanOptions(); two.meals = [0, 2]; two.snacks = 0
+        XCTAssertEqual(two.slots.map { ($0.share * 100).rounded() }, [45, 55]); XCTAssertEqual(two.slots[0].times, two.slots[1].times, accuracy: 0.001)
+        var o = PlanOptions(); o.out = PlanRules.meats + ["onion", "بيض مسلوق"]; o.minutes = 45; o.skip = ["حلويات"]
+        let left = Planner.allowed(c, o)
+        XCTAssertFalse(left.isEmpty)
+        for r in left {
+            XCTAssertTrue(r.minutes <= 45 && !r.tags.contains(.sweet), r.id)
+            for p in r.recipe.ingredients { XCTAssertTrue(["لحم", "دجاج", "سمك", "روبيان", "بيض مسلوق"].allSatisfy { !p.food.name.contains($0) } && !p.food.name.hasPrefix("بصل"), "\(r.id): \(p.food.name)") }
+        }
+        o = PlanOptions(); o.kitchens = ["سعودي"]
+        XCTAssertTrue(Planner.allowed(c, o).allSatisfy { $0.kitchens.contains("سعودي") })
+        let named = PlanRules.kitchenGroups.flatMap(\.kitchens)
+        XCTAssertEqual(Set(named).count, named.count); XCTAssertTrue(Set(c.flatMap(\.kitchens)).isSubset(of: named))
+        o = PlanOptions(); o.cookTwice = true
+        let twice = Planner.plan(days: days, goal: { _ in GoalMath.macros(calories: 2000, split: .standard) }, catalog: c, options: o, seed: 3)
+        func dishes(_ d: Int, _ m: Int) -> [String] { twice.filter { $0.date == days[d] && $0.meal == m }.map(\.recipe.id) }
+        XCTAssertEqual(dishes(0, 1), dishes(1, 1)); XCTAssertNotEqual(dishes(0, 1), dishes(2, 1))
         XCTAssertFalse(Planner.suggestions(c, remaining: Nutrients(calories: 600, protein: 40)).isEmpty)
+    }
+    func testFoodGroups() {
+        for (n, g) in ["نقانق دجاج": ["bird"], "صوص سمك": ["fish"], "خبز أبيض": ["gluten"], "حليب جوز الهند": [], "زبدة فول سوداني": ["peanut"], "دقيق ذرة": [], "لحم بقري مفروم مطبوخ": ["red"], "بصل أخضر": ["onion"], "فاصوليا خضراء مطبوخة": [], "صوص صويا": ["gluten", "soy"], "زيت زيتون": []] { XCTAssertEqual(PlanRules.groups(of: n), g, n) }
     }
     func testWeightWay() {
         var p = person(); p.startWeightKg = 80; p.goalWeightKg = 75; p.goals = ["أنزل وزني", "أبني عضل"]

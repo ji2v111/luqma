@@ -26,8 +26,11 @@ public func L(_ p: Phrase) -> String {
     let text = Lang.isEnglish ? Lang.table[p.key] ?? p.key : p.key
     guard !p.args.isEmpty else { return text }
     let parts = text.components(separatedBy: "%@")
-    return parts.enumerated().map { $1 + ($0 < parts.count - 1 && $0 < p.args.count ? p.args[$0] : "") }.joined()
+    let out = parts.enumerated().map { $1 + ($0 < parts.count - 1 && $0 < p.args.count ? p.args[$0] : "") }.joined()
+    return Lang.isEnglish && p.args.contains("1") ? out.replacingOccurrences(of: one, with: "$11 $2", options: .regularExpression) : out
 }
+/// "1 servings" reads "1 serving".
+private let one = #"(^|[^\d.,])1 (serving|recipe|kitchen|minute|hour|day|meal|step|ingredient|food|photo|option|time|week|month)s\b"#
 /// For text that is stored or listed in Arabic, such as exercise names. Text the user typed passes through unchanged.
 public func tr(_ s: String) -> String { Lang.isEnglish ? Lang.table[s] ?? s : s }
 

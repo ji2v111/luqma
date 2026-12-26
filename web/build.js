@@ -31,6 +31,7 @@ pack('products.bin', 'src=3');
 // Text, drawings and recipes come from the iPhone app's own files, so the two never drift apart.
 const table = read(core + 'DishArt.swift').split('static let table = """')[1].split('"""')[0].trim().split('\n').map(l => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).split('|').map(s => s.trim())]; });
 const catalog = read(core + 'Recipes.swift').split('static let source = """')[1].split('"""')[0].trim().split('\n').map(l => l.trim());
+const plan = read(core + 'PlanRules.swift'), block = k => plan.split(`static let ${k} = """`)[1].split('"""')[0].trim().split('\n').map(l => l.trim());
 const providers = read(core + 'AI.swift').split('static let table = #"""')[1].split('"""#')[0].trim().split('\n').map(l => { const [id, name = '', base = '', keys = '', prefer = ''] = l.split(/ \| | \|$/).map(s => s.trim().replace(/^\|$/, '')); return { id: id.replace(/ \|.*/, ''), name, base, keys, prefer }; });
 const exercises = read(core + 'Exercises.swift');
 const cardio = [...exercises.matchAll(/\("([^"]+)", ([\d.]+)\)/g)].map(m => [m[1], +m[2]]);
@@ -40,7 +41,7 @@ for (const d of readdirSync(assets).filter(d => d.startsWith('icon-'))) {
   const f = readdirSync(join(assets, d)).find(f => f.endsWith('.svg'));
   icons[d.slice(5, -9)] = readFileSync(join(assets, d, f), 'utf8').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, '');
 }
-writeFileSync(join(dist, 'src/data.js'), `export const EN=${JSON.stringify(JSON.parse(read('App/Resources/en.json')))};\nexport const DISHES=${JSON.stringify(table)};\nexport const CATALOG=${JSON.stringify(catalog)};\nexport const CARDIO=${JSON.stringify(cardio)};\nexport const STRENGTH=${JSON.stringify(strength)};\nexport const ICONS=${JSON.stringify(icons)};\nexport const PROVIDERS=${JSON.stringify(providers)};\nexport const SERVER=${server};\n`);
+writeFileSync(join(dist, 'src/data.js'), `export const EN=${JSON.stringify(JSON.parse(read('App/Resources/en.json')))};\nexport const DISHES=${JSON.stringify(table)};\nexport const CATALOG=${JSON.stringify(catalog)};\nexport const CARDIO=${JSON.stringify(cardio)};\nexport const STRENGTH=${JSON.stringify(strength)};\nexport const ICONS=${JSON.stringify(icons)};\nexport const PROVIDERS=${JSON.stringify(providers)};\nexport const PLAN=${JSON.stringify({ foods: block('foods'), kitchens: block('kitchens') })};\nexport const SERVER=${server};\n`);
 for (const f of readdirSync(join(root, 'App/Resources/Guide'))) cpSync(join(root, 'App/Resources/Guide', f), join(dist, 'guide', f.replace(/^guide-/, '')));
 for (const f of readdirSync(join(root, 'App/Resources/Dishes'))) cpSync(join(root, 'App/Resources/Dishes', f), join(dist, 'dishes', f.replace(/^dish-/, '')));
 

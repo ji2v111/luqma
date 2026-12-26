@@ -1,6 +1,7 @@
 // Everything that thinks but does not draw: phrase parsing, recipes, the planner, the coach, dish drawings,
 // barcodes from Open Food Facts, recipe pages and the optional Claude API. A port of Packages/LuqmaCore.
 import { L, tr, sentences, title, Lang, fold, Fmt, Day, fromRef, newID, NUTRIENTS, SOURCE, per100g, gramIndex, portion, macros4, scale, total, recipePerServing, recipeFood, Goal } from './core.js';
+import { PLAN } from './data.js';
 
 // ── Phrases ── "بيضتين وكوب حليب و100 جرام رز" → items
 const GRAMS = { gram: 1, ml: 1, kilogram: 1000, liter: 1000, cup: 200, tablespoon: 15, teaspoon: 5, slice: 28, plate: 300, can: 330 };
@@ -135,7 +136,8 @@ export const loadCatalog = (source, foods) => source.map(line => {
   const ingredients = ing.split(';').map(s => { const [n, g] = s.split('='), f = foods.named(n); return f && portion(f, gramIndex(f), +g, n); });
   if (ingredients.some(x => !x)) return null;
   const recipe = { id: 'cat:' + name, name, servings: +servings, ingredients, steps: steps.split(';') };
-  return { id: recipe.id, recipe, kitchen, about, tags: tags.split(','), minutes: +min, per: recipePerServing(recipe), food: recipeFood(recipe) };
+  const kitchens = kitchen.split(',');
+  return { id: recipe.id, recipe, kitchen: kitchens[0], kitchens, about, tags: tags.split(','), minutes: +min, per: recipePerServing(recipe), food: recipeFood(recipe) };
 }).filter(Boolean);
 
 /** What the cooking pages work out from a recipe's own text. Must stay in step with Cooking.swift. */
@@ -181,32 +183,89 @@ export const Cooking = {
 };
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
+const SPLIT = w => (w.length > 4 && w.startsWith('ال') ? w.slice(2) : w), wordsOf = t => fold(t).split(' ').map(SPLIT);
+/** What can be left out of the plan, and the kitchens in their groups. Both tables are the iPhone app's own. */
+export const PlanRules = {
+  foods: PLAN.foods.map(l => { const [id, name, words] = l.split('|'), w = words.split(' '); return { id, name, on: new Set(w.filter(x => x[0] !== '-').map(x => SPLIT(fold(x)))), off: new Set(w.filter(x => x[0] === '-').map(x => SPLIT(fold(x.slice(1))))) }; }),
+  meats: ['red', 'bird', 'fish', 'sea'],
+  kitchens: PLAN.kitchens.reduce((out, l) => { const [name, part, list] = l.split('>'), at = out.at(-1)?.name === name ? out.at(-1) : (out.push({ name, parts: [] }), out.at(-1)); at.parts.push({ name: part, kitchens: list.split(',') }); return out; }, []),
+  groups(ingredient) { const w = wordsOf(ingredient); return PlanRules.foods.filter(g => !w.some(x => g.off.has(x)) && w.some(x => g.on.has(x))).map(g => g.id); },
+  banned(out, names) { const o = new Set(out); return new Set(o.size ? names.filter(n => o.has(n) || PlanRules.groups(n).some(g => o.has(g))) : []); },
+};
+const REGION = Object.fromEntries(PlanRules.kitchens.flatMap(g => g.parts.flatMap(p => p.kitchens.map(k => [k, p.name]))));
+const USUAL = { 0: 0.25, 1: 0.35, 2: 0.30, 3: 0.10 };
+export const planDefaults = () => ({ meals: [0, 1, 2], snacks: 1, sizes: {}, days: 7, minutes: 0, out: [], kitchens: [], skip: [], moreProtein: false, cookTwice: false });
+const kindOf = meal => (meal === 0 ? BREAKFAST : meal >= 3 ? SNACK : MAIN), has = (c, ...t) => t.some(x => c.tags.includes(x));
+const isSide = (c, meal) => (meal === 0 ? has(c, SNACK, DRINK) && !has(c, BREAKFAST, MAIN) : meal >= 3 ? has(c, DRINK) && !has(c, MAIN) : has(c, SOUP, SALAD, SNACK, SWEET) && !has(c, MAIN, BREAKFAST));
+const clamp = (a, lo, hi) => Math.min(hi, Math.max(lo, a));
 export const Planner = {
-  /** Breakfast, lunch, dinner and a snack: the tried combination closest to the calorie and protein goals. */
-  plan(days, goal, catalog, { vegetarian = false, quickOnly = false } = {}) {
-    const ok = catalog.filter(c => (!vegetarian || c.tags.includes(VEGETARIAN)) && (!quickOnly || c.tags.includes(QUICK)));
-    const b = ok.filter(c => c.tags.includes(BREAKFAST)), m = ok.filter(c => c.tags.includes(MAIN)), s = ok.filter(c => c.tags.includes(SNACK));
-    if (!b.length || !m.length || !s.length) return [];
-    const sizes = [0.75, 1, 1.25, 1.5, 2], used = {}, out = [];
-    for (const day of days) {
-      const g = goal(day);
-      let best = null;
-      for (let n = 0; n < 600; n++) {
-        const p = [b, m, m, s].map(pick);
-        if (m.length > 1 && p[1] === p[2]) continue;
-        const q = p.map(() => pick(sizes)), sum = k => p.reduce((t, c, i) => t + (c.per[k] ?? 0) * q[i], 0);
-        const score = Math.abs(sum('calories') - g.calories) / g.calories * 3 + Math.max(0, g.protein - sum('protein')) / Math.max(g.protein, 1)
-          + p.reduce((t, c) => t + (used[c.id] ?? 0) * 0.08, 0) + q.reduce((t, x) => t + Math.abs(x - 1) * 0.03, 0);
-        if (!best || score < best.score) best = { score, p, q };
+  /** How the day is divided. A meal that is left out is shared among the others by their usual size, so breakfast never grows to the size of lunch. */
+  slots(o) {
+    const list = [...[...o.meals].sort().map(m => [m, USUAL[m] * (o.sizes[m] ?? 1)]), ...Array.from({ length: o.snacks }, () => [3, USUAL[3]])], sum = list.reduce((t, x) => t + x[1], 0);
+    return sum > 0 ? list.map(([meal, w]) => ({ meal, share: w / sum, times: w / sum / USUAL[meal] })) : [];
+  },
+  /** The recipes that the choices leave. */
+  allowed(catalog, o) {
+    const banned = PlanRules.banned(o.out, [...new Set(catalog.flatMap(c => c.recipe.ingredients.map(p => p.food.name)))]), places = new Set(o.kitchens);
+    return catalog.filter(c => (!o.minutes || c.minutes <= o.minutes) && (!places.size || c.kitchens.some(k => places.has(k))) && !has(c, ...o.skip) && !c.recipe.ingredients.some(p => banned.has(p.food.name)));
+  },
+  /** Fills every meal of the day on its own share of calories and protein, and hands what one meal missed to the next.
+   *  A share too big for one plate gets something beside it before the plate grows. */
+  plan(days, goal, catalog, options = {}) {
+    const o = { ...planDefaults(), ...options }, ok = Planner.allowed(catalog, o), slots = Planner.slots(o), used = {}, out = [];
+    let before = [];
+    if (!slots.length || !slots.every(s => ok.some(c => c.tags.includes(kindOf(s.meal))))) return [];
+    days.forEach((day, n) => {
+      const g = goal(day), again = o.cookTwice && n % 2 === 1, today = [];
+      let kcal = 0, protein = 0;
+      for (const s of slots) {
+        const wantK = g.calories * s.share + kcal, wantP = g.protein * s.share + protein;
+        let got = again && (s.meal === 1 || s.meal === 2) ? before.filter(x => x[0] === s.meal).map(x => [x[1], x[2]]) : [];
+        if (!got.length) got = Planner.fill(s.meal, wantK, wantP, ok, o, used, new Set(today.map(x => x[1].id)));
+        for (const [c, q] of got) { used[c.id] = (used[c.id] ?? 0) + 1; today.push([s.meal, c, q]); out.push({ id: newID(), date: day, meal: s.meal, recipe: c.recipe, servings: q, logged: false }); }
+        const sum = k => got.reduce((t, [c, q]) => t + (c.per[k] ?? 0) * q, 0);
+        kcal = clamp(wantK - sum('calories'), -200, 200); protein = clamp(wantP - sum('protein'), -10, 25);
       }
-      best.p.forEach((c, i) => { used[c.id] = (used[c.id] ?? 0) + 1; out.push({ id: newID(), date: day, meal: i, recipe: c.recipe, servings: best.q[i], logged: false }); });
-    }
+      before = today;
+    });
     return out;
   },
+  /** Dishes for one meal, near the wanted calories and protein. The first is the main one. */
+  fill(meal, kcal, protein, ok, o, used = {}, today = new Set()) {
+    const mains = ok.filter(c => c.tags.includes(kindOf(meal))), sides = ok.filter(c => isSide(c, meal)), sizes = [0.5, 0.75, 1, 1.25, 1.5];
+    if (!mains.length) return [];
+    const most = !sides.length ? 0 : meal >= 3 ? (kcal > 300 ? 1 : 0) : kcal > 1000 ? 3 : kcal > 650 ? 2 : kcal > 380 ? 1 : 0;
+    let best = null;
+    for (let n = 0; n < 500; n++) {
+      const p = [[pick(mains), pick(sizes)]];
+      for (let k = Math.floor(Math.random() * (most + 1)); k > 0; k--) { const c = pick(sides); if (!p.some(x => x[0] === c) && !(has(c, SWEET) && p.some(x => has(x[0], SWEET)))) p.push([c, pick([0.5, 1, 1, 1.5])]); }
+      const sum = k => p.reduce((t, [c, q]) => t + (c.per[k] ?? 0) * q, 0), place = REGION[p[0][0].kitchen];
+      let score = Math.abs(sum('calories') - kcal) / Math.max(kcal, 1) * 3 + Math.max(0, protein - sum('protein')) / Math.max(protein, 1) * (o.moreProtein ? 2.5 : 1);
+      p.forEach(([c, q], i) => {
+        score += (used[c.id] ?? 0) * (i ? 0.12 : 0.3) + (today.has(c.id) ? 1 : 0) + Math.abs(q - 1) * 0.08;
+        if (i) score += 0.03 + (has(c, SWEET) ? 0.12 : 0) + (REGION[c.kitchen] === place || c.kitchen === 'صحي ونباتي' ? 0 : 0.1);
+      });
+      if (!best || score < best.score) best = { score, p };
+    }
+    // Still short with everything on the table: a bigger plate, but never more than two and a half.
+    const p = best.p, have = p.reduce((t, [c, q]) => t + c.per.calories * q, 0), first = p[0][0].per.calories;
+    if (have < kcal * 0.88 && first > 0) p[0][1] = Math.min(2.5, Math.round((p[0][1] + (kcal - have) / first) * 4) / 4);
+    return p;
+  },
+  /** Other recipes for a place in the plan, the closest in calories and protein first. */
+  options(meal, calories, protein, catalog, o, side = false) {
+    const far = c => { const q = Planner.servings(c, calories); return Math.abs(c.per.calories * q - calories) / Math.max(calories, 1) + Math.max(0, protein - (c.per.protein ?? 0) * q) / Math.max(protein, 20) + Math.abs(q - 1) * 0.3; };
+    return Planner.allowed(catalog, o).filter(c => (side ? isSide(c, meal) : c.tags.includes(kindOf(meal)))).map(c => [c, far(c)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  },
+  isSide, kindOf,
+  servings: (c, calories) => (c.per.calories > 0 ? clamp(Math.round(calories / c.per.calories * 4) / 4, 0.5, 2.5) : 1),
+  /** What to buy: cooked weights go back to what they weigh in the shop. */
   groceries(meals) {
     const t = {};
     for (const m of meals) for (const p of m.recipe.ingredients) t[p.food.name] = (t[p.food.name] ?? 0) + p.quantity * (p.food.servings[p.servingIndex]?.multiplier ?? 1) * 100 * m.servings / Math.max(m.recipe.servings, 0.01);
-    return Object.keys(t).sort((a, b) => a.localeCompare(b, 'ar')).map(name => ({ name, grams: t[name] }));
+    const buy = {};
+    for (const [name, g] of Object.entries(t)) buy[name] = Cooking.raw(name, g) ?? g;
+    return Object.keys(buy).sort((a, b) => a.localeCompare(b, 'ar')).map(name => ({ name, grams: buy[name] }));
   },
   suggestions(catalog, left, limit = 4) {
     if (!(left.calories > 80)) return [];

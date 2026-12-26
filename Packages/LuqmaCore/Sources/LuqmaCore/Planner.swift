@@ -12,10 +12,17 @@ public struct CatalogRecipe: Identifiable, Sendable {
     public var minutes: Int
     public var kitchen: String
     public var about: String
+    /// Worked out once: the planner reads it thousands of times.
+    public let per: Nutrients
     public init(recipe: Recipe, tags: [RecipeTag], minutes: Int, kitchen: String = "", about: String = "") {
-        self.recipe = recipe; self.tags = tags; self.minutes = minutes; self.kitchen = kitchen; self.about = about
+        let places = kitchen.components(separatedBy: ",")
+        self.recipe = recipe; self.tags = tags; self.minutes = minutes; self.kitchen = places[0]; self.about = about; others = Array(places.dropFirst()); per = recipe.perServing
     }
     public var id: String { recipe.id }
+    /// A dish that several kitchens share names them all; the first is its own.
+    public var kitchens: [String] { others.isEmpty ? [kitchen] : [kitchen] + others }
+    public var others: [String] = []
+    public func has(_ t: RecipeTag...) -> Bool { t.contains { tags.contains($0) } }
 }
 
 public enum Catalog {
@@ -37,39 +44,85 @@ public enum Catalog {
     }
 }
 
-public struct PlanOptions: Sendable {
-    public var vegetarian = false, quickOnly = false
-    public init() {}
-}
-
 public enum Planner {
-    /// Breakfast, lunch, dinner and a snack per day. Tries combinations and keeps the one closest to
-    /// the calorie and protein goals, with a penalty for recipes already used that week.
-    public static func plan(days: [String], goal: (String) -> Nutrients, catalog: [CatalogRecipe], options: PlanOptions, seed: UInt64) -> [PlannedMeal] {
+    /// The recipes that the choices leave.
+    public static func allowed(_ catalog: [CatalogRecipe], _ o: PlanOptions) -> [CatalogRecipe] {
+        let banned = PlanRules.banned(o.out, in: Set(catalog.flatMap { $0.recipe.ingredients.map(\.food.name) })), places = Set(o.kitchens)
+        return catalog.filter { c in
+            (o.minutes == 0 || c.minutes <= o.minutes) && (places.isEmpty || c.kitchens.contains { places.contains($0) })
+                && !c.tags.contains { o.skip.contains($0.rawValue) } && !c.recipe.ingredients.contains { banned.contains($0.food.name) }
+        }
+    }
+    public static func kind(of meal: Int) -> RecipeTag { meal == 0 ? .breakfast : meal >= 3 ? .snack : .main }
+    /// What can stand next to the dish of a meal.
+    public static func isSide(_ c: CatalogRecipe, for meal: Int) -> Bool {
+        meal == 0 ? c.has(.snack, .drink) && !c.has(.breakfast, .main) : meal >= 3 ? c.has(.drink) && !c.has(.main) : c.has(.soup, .salad, .snack, .sweet) && !c.has(.main, .breakfast)
+    }
+
+    /// Fills every meal of the day on its own share of calories and protein, and hands what one meal missed to the next.
+    /// A share too big for one plate gets something beside it before the plate grows.
+    public static func plan(days: [String], goal: (String) -> Nutrients, catalog: [CatalogRecipe], options o: PlanOptions, seed: UInt64) -> [PlannedMeal] {
         var rng = SplitMix(state: seed)
-        let ok = catalog.filter { (!options.vegetarian || $0.tags.contains(.vegetarian)) && (!options.quickOnly || $0.tags.contains(.quick)) }
-        let b = ok.filter { $0.tags.contains(.breakfast) }, m = ok.filter { $0.tags.contains(.main) }, s = ok.filter { $0.tags.contains(.snack) }
-        guard !b.isEmpty, !m.isEmpty, !s.isEmpty else { return [] }
-        let sizes = [0.75, 1, 1.25, 1.5, 2]
-        var used: [String: Int] = [:], out: [PlannedMeal] = []
-        for day in days {
-            let g = goal(day)
-            var best: (Double, [(Recipe, Double)])?
-            for _ in 0..<600 {
-                let pick = [b, m, m, s].map { $0.randomElement(using: &rng)!.recipe }
-                if m.count > 1 && pick[1].id == pick[2].id { continue }
-                let q = pick.map { _ in sizes.randomElement(using: &rng)! }
-                let t = zip(pick, q).map { $0.perServing * $1 }.total()
-                let score = abs(t.calories - g.calories) / g.calories * 3 + max(0, g.protein - t.protein) / max(g.protein, 1)
-                    + pick.map { Double(used[$0.id] ?? 0) * 0.08 }.reduce(0, +) + q.map { abs($0 - 1) * 0.03 }.reduce(0, +)
-                if best == nil || score < best!.0 { best = (score, Array(zip(pick, q))) }
+        let ok = allowed(catalog, o), slots = o.slots
+        var used: [String: Int] = [:], out: [PlannedMeal] = [], before: [PlannedMeal] = []
+        guard !slots.isEmpty, slots.allSatisfy({ s in ok.contains { $0.tags.contains(kind(of: s.meal)) } }) else { return [] }
+        for (n, day) in days.enumerated() {
+            let g = goal(day), again = o.cookTwice && n % 2 == 1
+            var today: [PlannedMeal] = [], kcal = 0.0, protein = 0.0
+            for s in slots {
+                let wantK = g.calories * s.share + kcal, wantP = g.protein * s.share + protein
+                var got: [(CatalogRecipe, Double)] = []
+                if again, s.meal == 1 || s.meal == 2 { got = before.filter { $0.meal == s.meal }.compactMap { p in ok.first { $0.id == p.recipe.id }.map { ($0, p.servings) } } }
+                if got.isEmpty { got = fill(s.meal, wantK, wantP, ok, o, used, Set(today.map(\.recipe.id)), &rng) }
+                for (c, q) in got { used[c.id, default: 0] += 1; today.append(PlannedMeal(date: day, meal: s.meal, recipe: c.recipe, servings: q)) }
+                let sum = got.map { $0.0.per * $0.1 }.total()
+                kcal = min(max(wantK - sum.calories, -200), 200); protein = min(max(wantP - sum.protein, -10), 25)
             }
-            for (i, r) in (best?.1 ?? []).enumerated() {
-                used[r.0.id, default: 0] += 1
-                out.append(PlannedMeal(date: day, meal: i, recipe: r.0, servings: r.1))
-            }
+            out += today; before = today
         }
         return out
+    }
+
+    /// Dishes for one meal, near the wanted calories and protein. The first is the main one.
+    static func fill(_ meal: Int, _ kcal: Double, _ protein: Double, _ ok: [CatalogRecipe], _ o: PlanOptions, _ used: [String: Int], _ today: Set<String>, _ rng: inout SplitMix) -> [(CatalogRecipe, Double)] {
+        let mains = ok.filter { $0.tags.contains(kind(of: meal)) }, sides = ok.filter { isSide($0, for: meal) }
+        guard !mains.isEmpty else { return [] }
+        let most = sides.isEmpty ? 0 : meal >= 3 ? (kcal > 300 ? 1 : 0) : kcal > 1000 ? 3 : kcal > 650 ? 2 : kcal > 380 ? 1 : 0
+        let sizes = [0.5, 0.75, 1, 1.25, 1.5]
+        var best: (Double, [(CatalogRecipe, Double)])?
+        for _ in 0..<500 {
+            var pick = [(mains.randomElement(using: &rng)!, sizes.randomElement(using: &rng)!)]
+            for _ in 0..<(most == 0 ? 0 : Int.random(in: 0...most, using: &rng)) {
+                let c = sides.randomElement(using: &rng)!
+                if !pick.contains(where: { $0.0.id == c.id }), !(c.has(.sweet) && pick.contains { $0.0.has(.sweet) }) { pick.append((c, [0.5, 1, 1, 1.5].randomElement(using: &rng)!)) }
+            }
+            let n = pick.map { $0.0.per * $0.1 }.total(), place = PlanRules.region[pick[0].0.kitchen]
+            var score = abs(n.calories - kcal) / max(kcal, 1) * 3 + max(0, protein - n.protein) / max(protein, 1) * (o.moreProtein ? 2.5 : 1)
+            for (i, (c, q)) in pick.enumerated() {
+                score += Double(used[c.id] ?? 0) * (i == 0 ? 0.3 : 0.12) + (today.contains(c.id) ? 1 : 0) + abs(q - 1) * 0.08
+                if i > 0 { score += 0.03 + (c.has(.sweet) ? 0.12 : 0) + (PlanRules.region[c.kitchen] == place || c.kitchen == "صحي ونباتي" ? 0 : 0.1) }
+            }
+            if best == nil || score < best!.0 { best = (score, pick) }
+        }
+        var pick = best!.1
+        // Still short with everything on the table: a bigger plate, but never more than two and a half.
+        let have = pick.map { $0.0.per.calories * $0.1 }.reduce(0, +), first = pick[0].0.per.calories
+        if have < kcal * 0.88, first > 0 { pick[0].1 = min(2.5, ((pick[0].1 + (kcal - have) / first) * 4).rounded() / 4) }
+        return pick
+    }
+
+    /// Other recipes for a place in the plan, the closest in calories and protein first.
+    public static func options(for meal: Int, calories: Double, protein: Double, catalog: [CatalogRecipe], options o: PlanOptions, side: Bool = false) -> [CatalogRecipe] {
+        func far(_ c: CatalogRecipe) -> Double {
+            let n = c.per, q = servings(c, calories)
+            return abs(n.calories * q - calories) / max(calories, 1) + max(0, protein - n.protein * q) / max(protein, 20) + abs(q - 1) * 0.3
+        }
+        return allowed(catalog, o).filter { side ? isSide($0, for: meal) : $0.tags.contains(kind(of: meal)) }.map { ($0, far($0)) }.sorted { $0.1 < $1.1 }.map(\.0)
+    }
+    /// How much of a recipe gives these calories, in quarters.
+    public static func servings(_ c: CatalogRecipe, _ calories: Double) -> Double {
+        let k = c.per.calories
+        return k > 0 ? min(2.5, max(0.5, (calories / k * 4).rounded() / 4)) : 1
     }
 
     /// Ingredients of the given meals added up in grams.
@@ -81,17 +134,18 @@ public enum Planner {
                 t[p.food.name, default: 0] += p.quantity * mult * 100 * m.servings / max(m.recipe.servings, 0.01)
             }
         }
-        return t.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
+        // Cooked weights go back to what they weigh in the shop.
+        return t.sorted { $0.key < $1.key }.map { ($0.key, Cooking.raw($0.key, $0.value) ?? $0.value) }
     }
 
     /// Recipes that fit what is left of the day, best protein match first.
     public static func suggestions(_ catalog: [CatalogRecipe], remaining: Nutrients, limit: Int = 4) -> [CatalogRecipe] {
         guard remaining.calories > 80 else { return [] }
-        return catalog.filter { $0.recipe.perServing.calories <= remaining.calories * 1.05 }
+        return catalog.filter { $0.per.calories <= remaining.calories * 1.05 }
             .sorted { score($0, remaining) < score($1, remaining) }.prefix(limit).map { $0 }
     }
     private static func score(_ c: CatalogRecipe, _ r: Nutrients) -> Double {
-        let n = c.recipe.perServing
+        let n = c.per
         let aim = min(r.calories, 650)
         return abs(aim - n.calories) / aim + max(0, min(r.protein, 45) - n.protein) / 45
     }
