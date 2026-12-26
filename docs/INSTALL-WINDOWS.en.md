@@ -22,8 +22,8 @@ How it differs from the iPhone app: steps come through [a ready-made shortcut yo
 
 You need an iPhone on iOS 17 or later, a cable and an Apple account. A second Apple account, not your main one, is the better choice
 
-1. Install iTunes and iCloud from Apple's site, not from the Microsoft Store
-2. Get AltServer from [altstore.io](https://altstore.io), install it and run it
+1. Install iTunes from the Microsoft Store. iCloud is not needed
+2. Download AltServer from [altstore.io](https://altstore.io), unzip it and run `Setup.exe`. Then search Windows for AltServer, open it with **Run as administrator**, and allow it on private networks if asked
 3. Connect the iPhone and tap **Trust**. In iTunes, turn on Wi-Fi sync
 4. From the AltServer icon next to the clock: **Install AltStore** → choose your iPhone
 5. On the iPhone: Settings → General → VPN & Device Management → your account → **Trust**. Then Settings → Privacy & Security → **Developer Mode**
@@ -46,7 +46,8 @@ When the time is up the app stops opening but your data is not deleted, and it w
 
 ### If something goes wrong
 
-- **The iPhone does not show up:** reinstall iTunes from Apple's site and try another cable
+- **The iPhone does not show up:** open iTunes, check that it sees the phone, and try another cable
 - **Maximum number of apps:** delete an app installed the same way
+- **Invalid Anisette Data (3021):** check the computer's date and time, and that AltServer is the latest version. There is an [open report](https://github.com/altstoreio/AltStore/issues/1906) about this error on Windows. The web app is not affected
 - **Unable to verify app:** check the internet connection and repeat step 5
 - **AltServer not found:** make sure the phone and computer are on the same network, or connect the cable

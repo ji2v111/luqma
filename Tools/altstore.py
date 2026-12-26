@@ -16,5 +16,5 @@ new = {'version': version, 'buildVersion': version.split('.')[-1], 'date': datet
 why = {'NSCameraUsageDescription': 'قراءة الباركود وتصوير الوجبة', 'NSMicrophoneUsageDescription': 'التسجيل بالصوت', 'NSSpeechRecognitionUsageDescription': 'تحويل الكلام إلى نص', 'NSMotionUsageDescription': 'قراءة الخطوات'}
 print(json.dumps({'name': 'لقمة', 'identifier': 'app.luqma.source', 'apps': [{
     'name': 'لقمة', 'bundleIdentifier': 'app.luqma.diary', 'developerName': repo.split('/')[0], 'subtitle': 'يوميات الأكل والتمارين',
-    'localizedDescription': 'سجّل أكلك وتمارينك وماءك وصيامك. يشتغل بدون إنترنت وبدون حساب.', 'iconURL': f'https://raw.githubusercontent.com/{repo}/main/App/Assets.xcassets/AppIcon.appiconset/icon.png',
+    'localizedDescription': 'سجّل أكلك وتمارينك وماءك وصيامك. يشتغل بدون إنترنت وبدون حساب', 'iconURL': f'https://raw.githubusercontent.com/{repo}/main/App/Assets.xcassets/AppIcon.appiconset/icon.png',
     'tintColor': '#0C5B45', 'versions': [new] + [v for v in old if v['version'] != version and there(v)][:10], 'appPermissions': {'entitlements': [], 'privacy': why}}], 'news': []}, ensure_ascii=False, indent=1))

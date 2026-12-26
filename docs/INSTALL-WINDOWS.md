@@ -24,8 +24,8 @@
 
 تحتاج آيفون بنظام iOS 17 أو أحدث، كيبل، وحساب Apple. الأفضل تستخدم حساب Apple ثاني غير الأساسي
 
-1. ثبّت iTunes وiCloud من موقع Apple، مو من Microsoft Store
-2. نزّل AltServer من [altstore.io](https://altstore.io) وثبّته وشغّله
+1. ثبّت iTunes من Microsoft Store. ما تحتاج iCloud
+2. نزّل AltServer من [altstore.io](https://altstore.io)، فك الضغط عن الملف وشغّل `Setup.exe`. بعدها ابحث عن AltServer في ويندوز وشغّله بـ **Run as administrator**، واسمح له بالشبكة الخاصة لو سألك
 3. وصّل الآيفون بالكيبل واضغط **ثقة**. في iTunes فعّل المزامنة عبر Wi-Fi
 4. من أيقونة AltServer جنب الساعة: **Install AltStore** ← اختر جوالك
 5. في الآيفون: الإعدادات ← عام ← VPN وإدارة الجهاز ← حسابك ← **ثقة**. ثم الإعدادات ← الخصوصية والأمن ← **وضع المطور**
@@ -52,8 +52,9 @@ https://github.com/ji2v111/luqma/releases/latest/download/apps.json
 
 ### لو طلع خطأ
 
-- **الجوال ما يظهر:** أعد تثبيت iTunes من موقع Apple، وجرب كيبلًا ثانيًا
+- **الجوال ما يظهر:** افتح iTunes وتأكد إنه يشوف الجوال، وجرب كيبلًا ثانيًا
 - **Maximum number of apps:** احذف تطبيقًا مثبتًا بنفس الطريقة
+- **Invalid Anisette Data (3021):** تأكد من التاريخ والوقت في الكمبيوتر ومن آخر إصدار AltServer. فيه [بلاغ مفتوح](https://github.com/altstoreio/AltStore/issues/1906) عن هالخطأ على ويندوز، ونسخة الويب ما تتأثر فيه
 - **Unable to verify app:** تأكد من الإنترنت وكرر الخطوة 5
 - **ما لقينا AltServer:** تأكد إن الجوال والكمبيوتر على نفس الشبكة، أو وصّل الكيبل
 
