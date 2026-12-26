@@ -17,7 +17,7 @@ struct LuqmaApp: App {
         WindowGroup {
             Group {
                 switch model {
-                case .success(let m): RootView().environment(m)
+                case .success(let m): first.environment(m)
                 case .failure(let e): Empty(icon: "info", title: L("تعذر فتح البيانات"), text: e.localizedDescription)
                 }
             }
@@ -29,6 +29,16 @@ struct LuqmaApp: App {
             .onAppear { Prefs.applyTheme(theme) }
             .onChange(of: theme) { _, t in Prefs.applyTheme(t) }
         }
+    }
+}
+
+private extension LuqmaApp {
+    @ViewBuilder var first: some View {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-loader") { LoaderBoard() } else { RootView() }
+        #else
+        RootView()
+        #endif
     }
 }
 

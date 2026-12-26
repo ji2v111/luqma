@@ -118,7 +118,7 @@ struct RecipeImportView: View {
                 Section { TextField("https://", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight) }
                     footer: { Text(L("نقرأ المكونات من صفحة الوصفة ونطابقها مع الأغذية. راجع الكميات قبل الحفظ.")) }
                 if let error { Text(error).foregroundStyle(Color.over) }
-                Button { Task { await load() } } label: { if busy { ProgressView() } else { Text(L("استيراد")) } }.disabled(busy || link.isEmpty)
+                Button { Task { await load() } } label: { if busy { Loader() } else { Text(L("استيراد")) } }.disabled(busy || link.isEmpty)
             }
             .titled(L("استيراد وصفة")).navigationBarTitleDisplayMode(.inline)
         }

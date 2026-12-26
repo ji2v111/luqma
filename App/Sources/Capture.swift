@@ -94,7 +94,7 @@ struct ScanFrame: View {
             Corners().stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
             Capsule().fill(LinearGradient(colors: [.clear, Color(hex: 0x5FD3A8), .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 3).shadow(color: Color(hex: 0x5FD3A8), radius: 8)
                 .offset(y: down ? 66 : -66).opacity(busy ? 0 : 1)
-            if busy { ProgressView().controlSize(.large).tint(.white) }
+            if busy { Loader(size: 64, look: .photo) }
         }
         .frame(width: 272, height: 160).allowsHitTesting(false).accessibilityHidden(true)
         .onAppear { if Motion.on { withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) { down = true } } }
@@ -406,7 +406,7 @@ struct PhotoView: View {
                     RoundedRectangle(cornerRadius: 34, style: .continuous).fill(LinearGradient(colors: product ? [Color(hex: 0xCBE9F8), Color(hex: 0x8CCBEB)] : [Color(hex: 0xFFD98A), Color(hex: 0xFFB45A)], startPoint: .top, endPoint: .bottom))
                     if let image { Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 300).clipped().transition(.scale(scale: 0.9).combined(with: .opacity)) }
                     else { VStack(spacing: 10) { Icon(product ? "barcode" : "fork-knife", 54); Text(product ? L("صوّر الباركود أو جدول القيم الغذائية") : L("صوّر الصحن من فوق وخله كامل في الصورة")).font(.lq(15, .medium)).multilineTextAlignment(.center) }.foregroundStyle(product ? Color(hex: 0x0A3A57) : Color(hex: 0x4A2C00)).padding(30) }
-                    if busy { Color.black.opacity(0.35); ProgressView().controlSize(.large).tint(.white) }
+                    if busy { Color.black.opacity(0.35); Loader(size: 72, look: .photo) }
                 }
                 .frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
                 HStack(spacing: 10) {

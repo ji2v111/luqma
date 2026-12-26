@@ -400,3 +400,12 @@ test('a change that arrives as the app opens is drawn', async () => {
   assert.match(await p.locator('.tabbar').innerText(), /Today/);
   await c.close();
 });
+test('while the app loads, the rings and the center of the logo take turns', async () => {
+  const c = await browser.newContext({ serviceWorkers: 'block' }), p = await c.newPage();
+  await p.route('**/src/app.js', r => r.abort());
+  await p.goto(base); await p.locator('svg.boot').waitFor();
+  // Which of the three has moved, at a moment in the middle of each lap, and a full round later.
+  const moved = s => p.evaluate(s => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = s * 1000; } return ['.l1', '.l2', '.l3'].filter(q => { const m = new DOMMatrix(getComputedStyle(document.querySelector('.boot ' + q)).transform); return Math.abs(m.a - 1) + Math.abs(m.b) > .02; }).join(); }, s);
+  for (const round of [0, 2.4]) { assert.equal(await moved(round + .4), '.l1'); assert.equal(await moved(round + 1.2), '.l2'); assert.equal(await moved(round + 1.95), '.l3'); }
+  await c.close();
+});

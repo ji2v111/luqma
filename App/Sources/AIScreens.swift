@@ -198,7 +198,7 @@ struct AISetup: View {
                 SecureField(L("المفتاح"), text: part(\.key)).code()
                 if let u = URL(string: p.keys), !p.keys.isEmpty { Link(destination: u) { HStack { Icon("link", 19); Text(L("افتح صفحة المفاتيح")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) } }
                 if models == nil {
-                    Button { Task { await check() } } label: { HStack { if busy { ProgressView() } else { Icon("check", 19) }; Text(L("تحقق من المفتاح")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
+                    Button { Task { await check() } } label: { HStack { if busy { Loader(size: 24) } else { Icon("check", 19) }; Text(L("تحقق من المفتاح")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
                         .disabled(busy || (other ? clean.base?.isEmpty != false : clean.key.isEmpty))
                 }
             }
@@ -209,7 +209,7 @@ struct AISetup: View {
         .titled(p.name.isEmpty ? L("مزود آخر") : p.name, draft: true).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if models != nil {
-                Button { Task { await save() } } label: { if busy { ProgressView().tint(.onBrand) } else { Text(L("جرّبه واحفظ")) } }.buttonStyle(.primary).disabled(busy || clean.model.isEmpty)
+                Button { Task { await save() } } label: { if busy { Loader(look: .plain(.onBrand)) } else { Text(L("جرّبه واحفظ")) } }.buttonStyle(.primary).disabled(busy || clean.model.isEmpty)
                     .padding(.horizontal, 18).padding(.vertical, 8).transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

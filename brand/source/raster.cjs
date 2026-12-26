@@ -28,7 +28,7 @@ const out = (dir, name) => { fs.mkdirSync(dir, { recursive: true }); return path
   fs.copyFileSync(path.join(brand, 'icon/favicon.svg'), path.join(pub, 'favicon.svg')); fs.copyFileSync(path.join(brand, 'logo/symbol-moving.svg'), path.join(pub, 'logo.svg'));
   // Ready-made pictures, for programs that do not open SVG.
   const size = f => read(f).match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
-  for (const f of fs.readdirSync(path.join(brand, 'logo')).filter(f => f.endsWith('.svg') && !f.includes('moving'))) { const [w, h] = size('logo/' + f), k = 1600 / Math.max(w, h); await shot(out(path.join(brand, 'logo/png'), f.replace('.svg', '.png')), Math.round(w * k), Math.round(h * k), fit('logo/' + f, Math.round(w * k), Math.round(h * k)), { clear: true }); }
+  for (const f of fs.readdirSync(path.join(brand, 'logo')).filter(f => f.endsWith('.svg') && !/moving|loading/.test(f))) { const [w, h] = size('logo/' + f), k = 1600 / Math.max(w, h); await shot(out(path.join(brand, 'logo/png'), f.replace('.svg', '.png')), Math.round(w * k), Math.round(h * k), fit('logo/' + f, Math.round(w * k), Math.round(h * k)), { clear: true }); }
   for (const f of ['app-icon', 'app-icon-dark', 'app-icon-tinted', 'app-icon-rounded']) await shot(out(path.join(brand, 'icon/png'), f + '.png'), 1024, 1024, fit(`icon/${f}.svg`, 1024), { clear: f.endsWith('rounded') });
   // Social pictures.
   const [g0, g1] = T.gradients.forest, bg = `background:linear-gradient(${g0},${g1})`, soc = path.join(brand, 'social');

@@ -317,7 +317,7 @@ struct AdvancedView: View {
                     field(1, L("عنوان سيرفرك")) { TextField("", text: $address, prompt: Text(verbatim: "luqma.your-name.workers.dev").foregroundStyle(Color.mute)).keyboardType(.URL).textContentType(.URL).accessibilityLabel(L("عنوان سيرفرك")) }
                     field(2, L("رمزك السري")) { SecureField("", text: $secret, prompt: Text(verbatim: "OWNER_CODE").foregroundStyle(Color.mute)).textContentType(.password).accessibilityLabel(L("رمزك السري")) }
                     if let e = c.error { Text(e).lq(14, .regular, .over) }
-                    Button { connect(address, secret.trimmingCharacters(in: .whitespacesAndNewlines)) } label: { HStack(spacing: 9) { if busy { ProgressView() } else { Icon("link", 19) }; Text(busy ? L("نتأكد من السيرفر") : L("اربط السيرفر")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }.disabled(busy || address.isEmpty)
+                    Button { connect(address, secret.trimmingCharacters(in: .whitespacesAndNewlines)) } label: { HStack(spacing: 9) { if busy { Loader(size: 24) } else { Icon("link", 19) }; Text(busy ? L("نتأكد من السيرفر") : L("اربط السيرفر")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }.disabled(busy || address.isEmpty)
                 } header: { Text(L("اربط سيرفرك مع Claude")) } footer: { Text(L("الرمز السري هو اللي حطيته في Cloudflare باسم OWNER_CODE. بعد الربط يطلع لك رابط الموصل، تنسخه وتلصقه في Claude.")).font(.lq(13)) }
                 Section { Link(L("ما عندك سيرفر؟ سوّه بالخطوات"), destination: URL(string: "https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE\(Lang.isEnglish ? ".en" : "").md")!).action() } footer: { Text(L("السيرفر مجاني على حسابك في Cloudflare. بدون الربط كل شي يشتغل ويبقى في جهازك.")).font(.lq(13)) }
                 Section(L("عندك جهاز ثاني مربوط؟")) { Text(L("الصق رابط الموصل حقه في خانة العنوان، وتطلع نفس اليوميات على الجهازين. ينتقل آخر 7 أيام.")).lq(14, .regular, .mute) }
@@ -436,7 +436,7 @@ struct EraseView: View {
                 HStack(spacing: 14) { Round("link", 40); Text(L("المفاتيح والربط والإعدادات")).lq(15, .semi) }
             }
             Section { BackupButton { saved = true } } header: { Text(L("1. احفظ نسخة")) } footer: { Text(L("ملف واحد فيه كل شي ما عدا مفاتيح الذكاء الاصطناعي. لقمة تقرأه وترجّع لك بياناتك على أي جهاز.")).font(.lq(13)) }
-            Section { Button { asking = true } label: { HStack { if busy { ProgressView() } else { Icon("trash", 19) }; Text(L("حذف نهائي")).font(.lq(16, .semi)) }.foregroundStyle(Color.over) }.disabled(busy) }
+            Section { Button { asking = true } label: { HStack { if busy { Loader(size: 24, look: .plain(.over)) } else { Icon("trash", 19) }; Text(L("حذف نهائي")).font(.lq(16, .semi)) }.foregroundStyle(Color.over) }.disabled(busy) }
                 header: { Text(L("2. احذف من الجهاز")) } footer: { Text(L("التطبيق نفسه يبقى، ويرجع كأنه جديد.")).font(.lq(13)) }
         }
         .titled(L("حذف بياناتك")).navigationBarTitleDisplayMode(.inline)

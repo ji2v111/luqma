@@ -71,7 +71,7 @@ export function SearchView({ nav, meal: m = null, pick }) {
     const mine = store.all('food').map(f => f.food).filter(f => hits(f.name)), used = new Map(app.journal.history().map(p => [p.food.id, p])), list = [...mine, ...results];
     return html`${list.length > 0 && html`<${Rows} items=${list} row=${f => row(used.get(f.id) ?? portion(f))} />`}
       ${online.length > 0 && html`<${Heading} t="Open Food Facts" /><${Rows} items=${online} row=${f => row(portion(f))} />`}
-      <div class="rows">${busy ? html`<div class="row linkrow"><${Spin} /><span class="mute">${L('نبحث في Open Food Facts')}</span></div>` : html`${err && html`<p class="mute s padt">${err}</p>`}<${Link} t=${L('ابحث في الإنترنت عن "%@"', text)} icon="globe" on=${netSearch} />`}
+      <div class="rows">${busy ? html`<div class="row linkrow"><${Spin} s=${30} color /><span class="mute">${L('نبحث في Open Food Facts')}</span></div>` : html`${err && html`<p class="mute s padt">${err}</p>`}<${Link} t=${L('ابحث في الإنترنت عن "%@"', text)} icon="globe" on=${netSearch} />`}
         <${Link} t=${L('أضف صنفًا جديدًا')} icon="plus" on=${() => create()} /></div>`;
   };
   const meals = () => {

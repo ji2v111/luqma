@@ -56,7 +56,7 @@ MARK = {'track1': cut(band(OUT, W), MOUTH), 'track2': cut(band(INN, W), MOUTH),
         'core': cut(circle(0, 0, CORE), MOUTH), 'crumb1': circle(294, -240, 33), 'crumb2': circle(364, -314, 19)}
 # For 32 px and less: thicker, one crumb, and a bite without teeth.
 SMALL_MOUTH = circle(BITE[0], BITE[1], 214)
-SMALL = {'track1': cut(band(316, 104), SMALL_MOUTH), 'carbs': cut(tube(316, 104, .12, .86), SMALL_MOUTH), 'protein': cut(tube(186, 100, .12, .74), SMALL_MOUTH),
+SMALL = {'track1': cut(band(316, 104), SMALL_MOUTH), 'track2': cut(band(186, 100), SMALL_MOUTH), 'carbs': cut(tube(316, 104, .12, .86), SMALL_MOUTH), 'protein': cut(tube(186, 100, .12, .74), SMALL_MOUTH),
          'core': cut(circle(0, 0, 98), SMALL_MOUTH), 'crumb1': circle(318, -270, 50)}
 
 _ids = [0]
@@ -151,7 +151,7 @@ def gray():
 save('icon/app-icon-tinted.svg', svg(1024, 1024, gray(), '<rect width="1024" height="1024" fill="#000"/>'))
 # Android cuts icons to a circle, so the mark stays inside the middle 80%.
 save('icon/maskable.svg', svg(1024, 1024, mark('dark', 507, 519, .8), tile(G['forest'])))
-save('icon/favicon.svg', svg(1024, 1024, mark('dark', 494, 532, 1.12, SMALL), tile(G['forest'], 229)))
+save('icon/favicon.svg', svg(1024, 1024, mark('dark', 494, 532, 1.12, {n: p for n, p in SMALL.items() if n != 'track2'}), tile(G['forest'], 229)))
 save('icon/launch.svg', svg(800, 800, mark('light', 392, 416)))
 save('icon/launch-dark.svg', svg(800, 800, mark('dark', 392, 416)))
 # ---- the opening move: the rings draw, the bite lands, two crumbs fly off ----
@@ -164,5 +164,32 @@ def moving(style):
     draw = lambda r, a1, n, c, t: f'<circle class="t" r="{r}"/><path class="r" d="M{at(r, .12)}A{r} {r} 0 1 1 {at(r, a1)}" stroke="url(#{c})" pathLength="1" stroke-dasharray="1 2" style="animation-delay:{t}s"/>'
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="-392 -416 800 800" width="800" height="800" role="img" aria-label="Luqma"><title>Luqma</title><style>{css}.t,.r{{fill:none;stroke-width:{W}}}.r{{stroke-linecap:round;animation:draw .7s cubic-bezier(.3,.7,.2,1) both}}.k,.y{{transform-box:fill-box;transform-origin:center}}.core{{animation:pop .5s .15s cubic-bezier(.3,1.5,.5,1) both}}.mouth{{transform-origin:{BITE[0]}px {BITE[1]}px;animation:bite .16s .82s cubic-bezier(.5,0,.9,.6) both}}.c1{{animation:fly .55s .94s cubic-bezier(.2,1.5,.4,1) both;--x:-70px;--y:80px}}.c2{{animation:fly .65s .98s cubic-bezier(.2,1.5,.4,1) both;--x:-130px;--y:150px}}@keyframes draw{{from{{stroke-dasharray:0 2;opacity:0}}20%{{opacity:1}}}}@keyframes pop{{from{{transform:scale(0)}}}}@keyframes bite{{from{{transform:scale(0)}}}}@keyframes fly{{from{{transform:translate(var(--x),var(--y)) scale(0)}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><defs>{g('c', G['carbs'], 368)}{g('p', G['protein'], 256)}<mask id="m" maskUnits="userSpaceOnUse" x="-400" y="-420" width="820" height="820"><rect x="-400" y="-420" width="820" height="820" fill="#fff"/><path class="mouth" d="{d(MOUTH)}"/></mask></defs><g mask="url(#m)">{draw(OUT, .86, 'o', 'c', 0)}{draw(INN, .74, 'i', 'p', .1)}<circle class="k core" r="{CORE}"/></g><circle class="k c1" cx="294" cy="-240" r="33"/><circle class="y c2" cx="364" cy="-314" r="19"/></svg>\n'''
 for st in ('auto', 'light', 'dark'): save(f'logo/symbol-moving{"" if st == "auto" else "-on-" + st}.svg', moving(st))
+
+# ---- loading: the outer ring turns once, then the inner ring, then the center, and again ----
+LAP = 2.4   # seconds for the three turns
+def laps(style):
+    light, dark = UI['brand']['light'], F['cream']
+    look = f'.k{{fill:{light}}}.t{{fill:{light};fill-opacity:.12}}.y{{fill:{UI["carbs"]["light"]}}}'; night = f'.k{{fill:{dark}}}.t{{fill:#fff;fill-opacity:.14}}.y{{fill:{F["saffron"]}}}'
+    css = {'auto': look + f'@media(prefers-color-scheme:dark){{{night}}}', 'light': look, 'dark': night}[style]
+    move = LAPS.replace('.spin ', '').replace('var(--lap)', f'{LAP}s') + '@media(prefers-reduced-motion:reduce){svg *{animation:none!important}}'
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="-392 -416 800 800" width="800" height="800" role="img" aria-label="Luqma"><title>Luqma</title><style>{css}{move}</style><defs>{grad('c', G['carbs'], -368, 368)}{grad('p', G['protein'], -256, 256)}</defs>{rings(MARK, CORE, 'url(#c)', 'url(#p)')}{CRUMBS}</svg>\n'''
+def rings(shapes, core, carbs, protein):
+    return f'<g class="l1"><path class="t" d="{d(shapes["track1"])}"/><path class="o" d="{d(shapes["carbs"])}" fill="{carbs}"/></g><g class="l2"><path class="t" d="{d(shapes["track2"])}"/><path class="i" d="{d(shapes["protein"])}" fill="{protein}"/></g><circle class="k l3" r="{core}"/>'
+# Each ring carries its own bite around. The center has no edge to follow, so it shrinks and runs a lap inside its place.
+def dot(a, r, s): return f'transform:rotate({a}deg) translateY({r}px) scale({s})'
+# The outer ring would run over the crumbs, so they hide while it turns and fly off again when its bite is back.
+CRUMBS = f'<g class="cr"><path class="k" d="{d(MARK["crumb1"])}"/><path class="y" d="{d(MARK["crumb2"])}"/></g>'
+LAPS = ('.spin .l1{animation:lap1 var(--lap) cubic-bezier(.55,0,.25,1) infinite}.spin .l2{animation:lap2 var(--lap) cubic-bezier(.55,0,.25,1) infinite}.spin .l3{animation:lap3 var(--lap) linear infinite}.spin .cr{transform-origin:214px -190px;animation:crumbs var(--lap) linear infinite}'
+        '@keyframes crumbs{0%{transform:none;animation-timing-function:ease-in}4%,29%{transform:scale(0);animation-timing-function:cubic-bezier(.2,1.5,.4,1)}38%,to{transform:none}}'
+        '@keyframes lap1{0%{transform:rotate(0)}34%,to{transform:rotate(1turn)}}@keyframes lap2{0%,32%{transform:rotate(0)}66%,to{transform:rotate(1turn)}}'
+        f'@keyframes lap3{{0%,64%{{{dot(0, 0, 1)};animation-timing-function:cubic-bezier(.5,0,.8,.6)}}72%{{{dot(60, -76, .46)}}}90%{{{dot(300, -76, .46)};animation-timing-function:cubic-bezier(.2,.4,.4,1)}}98%,to{{{dot(360, 0, 1)}}}}}')
+for st in ('auto', 'light', 'dark'): save(f'logo/symbol-loading{"" if st == "auto" else "-on-" + st}.svg', laps(st))
+# The web app draws the same thing: large while it opens, and small wherever something is being fetched.
+open(f'{ROOT}/web/src/mark.js', 'w').write('// Written by brand/source/build.py. The rings of the logo, for the loading sign.\nexport const RINGS = ' + json.dumps({n: d(SMALL[n]) for n in ('track1', 'carbs', 'track2', 'protein')}, separators=(',', ':')) + ';\n')
+page = open(f'{ROOT}/web/public/index.html').read(); a, b = '<div id="app">', '</div>\n<noscript>'; i, j = page.index(a) + len(a), page.index(b)
+boot = f'<svg class="boot spin color" viewBox="-392 -416 800 800" width="128" height="128" aria-hidden="true"><defs>{grad("bc", G["carbs"], -368, 368)}{grad("bp", G["protein"], -256, 256)}</defs>{rings(MARK, CORE, "url(#bc)", "url(#bp)")}{CRUMBS}</svg>'
+open(f'{ROOT}/web/public/index.html', 'w').write(page[:i] + boot + page[j:])
+css = open(f'{ROOT}/web/src/app.css').read(); a, b = '/* laps */', '/* end laps */'; i, j = css.index(a) + len(a), css.index(b)
+open(f'{ROOT}/web/src/app.css', 'w').write(css[:i] + f'.spin{{--lap:{LAP}s}}' + LAPS + css[j:])
 json.dump({'mark': {n: d(p) for n, p in MARK.items()}, 'mouth': d(MOUTH)}, open(f'{HERE}/mark.json', 'w'))
 print(len([f for _, _, fs in os.walk(BRAND) for f in fs if f.endswith('.svg')]), 'svg files')

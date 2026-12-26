@@ -135,7 +135,7 @@ struct FoodSearchView: View {
             if !list.isEmpty { Rows(list) { f in row(used[f.id] ?? Portion(food: f)) } }
             if !online.isEmpty { Heading("Open Food Facts"); Rows(online) { row(Portion(food: $0)) } }
             block {
-                if searching { HStack(spacing: 12) { ProgressView(); Text(L("نبحث في Open Food Facts")).lq(15, .regular, .mute); Spacer() }.padding(.vertical, 16) }
+                if searching { HStack(spacing: 12) { Loader(size: 30, look: .brand); Text(L("نبحث في Open Food Facts")).lq(15, .regular, .mute); Spacer() }.padding(.vertical, 16) }
                 else {
                     if let netError { Text(netError).lq(14, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12) }
                     Button { Task { await searchOnline() } } label: { link(L("ابحث في الإنترنت عن \"\(text)\""), "globe") }.buttonStyle(.press)

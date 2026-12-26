@@ -73,7 +73,7 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screens of run ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots
 
-  # The icon on the Home Screen and the launch screen, in light and dark, kept as a download of the run.
+  # The icon on the Home Screen, the launch screen and the loading sign, in light and dark, kept as a download of the run.
   icon:
     runs-on: macos-latest
     timeout-minutes: 30
@@ -100,6 +100,10 @@ jobs:
             xcrun simctl io "$ID" screenshot "look/launch-$M.png"
             xcrun simctl terminate "$ID" "$BUNDLE"; sleep 4
             xcrun simctl io "$ID" screenshot "look/home-$M.png"
+            xcrun simctl launch "$ID" "$BUNDLE" -loader; sleep 3
+            for N in 1 2 3; do xcrun simctl io "$ID" screenshot "look/loader-$M-$N.png"; done
+            xcrun simctl io "$ID" recordVideo --codec h264 "look/loader-$M.mp4" & V=$!
+            sleep 8; kill -INT $V; wait $V || true; xcrun simctl terminate "$ID" "$BUNDLE"
           done
       - uses: actions/upload-artifact@v4
         if: always()

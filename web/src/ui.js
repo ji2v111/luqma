@@ -1,5 +1,6 @@
 // The design system: icons, plates, sky, orb, waves, rulers, sheets and forms. Matches App/Sources/Theme.swift.
 import { html, render, useState, useEffect, useRef, useLayoutEffect } from '../vendor/preact.js';
+import { RINGS } from './mark.js';
 import { ICONS } from './data.js';
 import { L, Lang, Fmt, Day, tr, SOURCE, title, amount, amountText } from './core.js';
 import { foodKind } from './logic.js';
@@ -97,7 +98,8 @@ export const Rows = ({ items, row, id = x => x.id }) => html`<div class="rows">$
 export const Empty = ({ icon, t, text, card }) => html`<div class=${cx('empty', card && 'card')}><${Round} n=${icon} s=${76} /><h3>${t}</h3><p>${text}</p></div>`;
 export const Notice = ({ text, icon = 'info' }) => html`<div class="notice" role="alert"><${Icon} n=${icon} s=${20} /><span>${text}</span></div>`;
 export const Rise = ({ i = 0, children, cls }) => html`<div class=${cx('rise', cls)} style=${{ animationDelay: i * 50 + 'ms' }}>${children}</div>`;
-export const Spin = ({ s = 22 }) => html`<span class="spin" style=${{ width: s + 'px', height: s + 'px' }}></span>`;
+/** Loading: the outer ring of the logo turns once, then the inner ring, then the center. In one color inside buttons, in its own colors elsewhere. */
+export const Spin = ({ s = 26, color }) => html`<svg class=${cx('spin', color && 'color', color === 'dark' && 'dark')} width=${s} height=${s} viewBox="-368 -368 736 736" aria-hidden="true"><g class="l1"><path class="t" d=${RINGS.track1} /><path class="o" d=${RINGS.carbs} /></g><g class="l2"><path class="t" d=${RINGS.track2} /><path class="i" d=${RINGS.protein} /></g><circle class="k l3" r="98" /></svg>`;
 export const Btn = ({ children, cls = 'primary', icon, ...p }) => html`<button class=${cx('btn', cls)} ...${p}>${icon && html`<${Icon} n=${icon} s=${20} />`}<span>${children}</span></button>`;
 
 export function Chips({ items, pick, on, disabled }) {

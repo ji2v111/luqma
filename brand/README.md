@@ -15,6 +15,7 @@
 | الشعار بلون واحد | [`ink`](logo/lockup-ar-ink.svg) أو [`white`](logo/lockup-ar-white.svg) |
 | الرمز وحده | [`logo/symbol-on-light.svg`](logo/symbol-on-light.svg) |
 | الشعار المتحرك | [`logo/symbol-moving.svg`](logo/symbol-moving.svg) |
+| علامة التحميل | [`logo/symbol-loading.svg`](logo/symbol-loading.svg) |
 | صور PNG شفافة | [`logo/png`](logo/png) |
 | أيقونة التطبيق | [`icon/png`](icon/png) |
 | صورة الحساب والغلاف ومعاينة الرابط | [`social`](social) |
@@ -57,6 +58,7 @@ The official reference for anything that carries the Luqma name. Start with the 
 | Both names together | [`logo/stacked-on-light.svg`](logo/stacked-on-light.svg) |
 | The symbol alone | [`logo/symbol-on-light.svg`](logo/symbol-on-light.svg) |
 | The moving logo | [`logo/symbol-moving.svg`](logo/symbol-moving.svg) |
+| The loading sign | [`logo/symbol-loading.svg`](logo/symbol-loading.svg) |
 | Transparent PNG files | [`logo/png`](logo/png) |
 | The app icon | [`icon/png`](icon/png) |
 | Profile picture, banner, link preview | [`social`](social) |
