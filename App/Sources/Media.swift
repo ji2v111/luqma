@@ -6,11 +6,15 @@ import LuqmaCore
 
 /// Pictures and barcodes that were chosen or pasted: opens them and says at once whether they can be used.
 enum Media {
-    struct Opened: Sendable { var image: UIImage?, verdict: MediaVerdict }
+    struct Opened: Sendable {
+        var image: UIImage?
+        var verdict: MediaVerdict
+        init(image: UIImage?, verdict: MediaVerdict) { self.image = image; self.verdict = verdict }
+    }
     static func check(_ image: UIImage) async -> Opened {
         await Task.detached {
-            let w = Int(image.size.width * image.scale), h = Int(image.size.height * image.scale), v: MediaVerdict
-            if let g = gray(image) { v = MediaCheck.photo(width: w, height: h, gray: g.bytes, columns: g.columns) } else { v = MediaCheck.verdict("photo-open") }
+            let w = Int(image.size.width * image.scale), h = Int(image.size.height * image.scale)
+            let v = gray(image).map { MediaCheck.photo(width: w, height: h, gray: $0.bytes, columns: $0.columns) } ?? MediaCheck.verdict("photo-open")
             return Opened(image: v.state == .bad ? nil : image, verdict: v)
         }.value
     }
