@@ -68,7 +68,7 @@ def literals(src):
 used, bare = {}, []
 for f in sorted(glob.glob(str(root / 'App/Sources/*.swift')) + glob.glob(str(root / 'Packages/LuqmaCore/Sources/LuqmaCore/*.swift'))):
     name = pathlib.Path(f).name
-    if name in ('DishArt.swift', 'PhraseParser.swift', 'FoodDatabase.swift', 'Localization.swift', 'Demo.swift'): continue
+    if name in ('DishArt.swift', 'PhraseParser.swift', 'FoodDatabase.swift', 'Localization.swift', 'Demo.swift', 'Cooking.swift'): continue
     for key, ok, line in literals(open(f, encoding='utf8').read()):
         if AR.search(key):
             used.setdefault(key, f'{name}:{line}')
@@ -79,10 +79,12 @@ for f in sorted(glob.glob(str(root / 'web/src/*.js'))):
         if ok: used.setdefault(key, f'{name}:{line}')
         else: bare.append((name, line, key))
 # Text kept in the data: exercises are read as bare literals above; recipes come from the catalogue block.
-src = open(root / 'Packages/LuqmaCore/Sources/LuqmaCore/Planner.swift', encoding='utf8').read()
+src = open(root / 'Packages/LuqmaCore/Sources/LuqmaCore/Recipes.swift', encoding='utf8').read()
 for row in src.split('static let source = """')[1].split('"""')[0].strip().split('\n'):
     p = row.strip().split('|')
-    for s in [p[0], *p[1].split(','), *[x.split('=')[0] for x in p[4].split(';')], *p[5].split(';')]: used.setdefault(s, 'recipe')
+    for s in [p[0], *p[1].split(','), p[2], *[x.split('=')[0] for x in p[5].split(';')], p[6], *p[7].split(';')]: used.setdefault(s, 'recipe')
+for l in open(root / 'Tools/dishes_world.tsv', encoding='utf8'):
+    if l.startswith('## '): used.setdefault(l[3:].split('\t')[0].strip(), 'kitchen')
 table = json.load(open(root / 'App/Resources/en.json', encoding='utf8')) if (root / 'App/Resources/en.json').exists() else {}
 # Kept in Arabic on purpose: the language's own name, the decimal mark, and text sent to Claude rather than shown.
 keep = ('العربية', 'ع', '٫', 'الإنجليزية', 'حدد الأطعمة', 'أنت مدرب', '\nملاحظة من', '%@ سعرة، بروتين %@غ، كارب')

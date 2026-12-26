@@ -36,7 +36,7 @@ after(async () => { await browser?.close(); server?.close(); await mf?.dispose()
 const open = async (query = '?still', o = {}) => {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'ar-SA', serviceWorkers: query.includes('nosw') ? 'block' : 'allow', ...o }), p = await c.newPage(), errors = [];
   p.setDefaultTimeout(8000);
-  p.on('pageerror', e => errors.push(String(e.stack ?? e))); p.on('console', m => m.type() === 'error' && !/ERR_|net::/.test(m.text()) && errors.push(m.text()));
+  p.on('pageerror', e => errors.push(String(e.stack ?? e))); p.on('console', m => m.type() === 'error' && !/ERR_|net::|status of 4(01|29)/.test(m.text()) && errors.push(m.text()));
   await p.goto(base + query); await p.waitForFunction(() => window.luqma);
   return Object.assign(p, { errors, end: async () => { assert.deepEqual(errors, []); await c.close(); } });
 };
@@ -54,7 +54,7 @@ test('first run, logging, staying after a reload, and Back', async () => {
   await p.locator('.tabbar').waitFor();
   await search(p, 'كبسة دجاج');
   await top(p, '.results .food .main').first().click(); await settled(p);
-  await top(p, '.actions .btn').click(); await settled(p);
+  await top(p, '.actions .btn').click(); await top(p, '.mealtile').first().click(); await settled(p);
   const eaten = await p.evaluate(() => luqma.summary().food.calories);
   assert.ok(eaten > 300);
   while (await p.evaluate(() => luqma.layers.length)) { await p.goBack(); await settled(p); }
@@ -200,4 +200,112 @@ test('everyday words find the plain food', async () => {
   });
   assert.deepEqual(r, { missing: [], بيضة: 'بيض مسلوق', الرز: 'رز أبيض مطبوخ', egg: 'بيض مسلوق', تفاحة: 'تفاح', بصلة: 'بصل', said: ['بيض مسلوق', 'حليب كامل الدسم', 'رز أبيض مطبوخ'] });
   await p.context().close();
+});
+
+test('the meal is asked after confirming, and cancelling logs nothing', async () => {
+  const p = await open('?still&nosw&demo'), count = () => p.evaluate(() => luqma.store.all('entry').length), n = await count();
+  await p.locator('.fab').click(); await p.locator('.addmenu .grid2 button').first().click();
+  await top(p, '.searchhead input').fill('كبسة دجاج'); await top(p, '.food .main').first().click(); await settled(p);
+  assert.equal(await top(p, '.dish').count(), 1);
+  await top(p, '.actions .btn').click(); await top(p, '.mealtile').first().waitFor();
+  assert.equal(await count(), n);
+  await p.goBack(); await settled(p); assert.equal(await count(), n);
+  await top(p, '.actions .btn').click(); await top(p, '.mealtile').nth(2).click();
+  await p.waitForFunction(n => luqma.store.all('entry').length === n + 1, n);
+  assert.equal(await p.evaluate(() => luqma.store.all('entry').at(-1).meal), 2);
+  await p.end();
+});
+
+test('data leaves as a file, is deleted for good, and comes back from the first screen', async () => {
+  const p = await open('?still&nosw&demo');
+  await p.evaluate(async () => {
+    const { Photos, Prefs } = await import('/src/state.js'), { AIKeys } = await import('/src/ai.js');
+    await Photos.put('shot-1', new Blob([new Uint8Array([255, 216, 1, 2, 3])], { type: 'image/jpeg' }));
+    luqma.store.save('measure', { ...luqma.store.all('measure')[0], id: 'm-photo', photo: 'shot-1' });
+    AIKeys.save({ id: 'openai', key: 'secret-key', model: 'gpt-9' }); Prefs.set('voice', 'en-US');
+    const { Nav } = await import('/src/state.js'), m = await import('/src/more.js'); Nav.open(m.MoreView);
+  });
+  const n = await p.evaluate(() => luqma.store.all('entry').length);
+  await top(p, 'text=التصدير والنسخ الاحتياطي').click(); await settled(p); await top(p, 'text=حذف بياناتك من الجهاز').click(); await settled(p);
+  const [file] = await Promise.all([p.waitForEvent('download'), top(p, 'text=حفظ النسخة').click()]), copy = readFileSync(await file.path(), 'utf8');
+  assert.ok(!copy.includes('secret-key')); assert.equal(JSON.parse(copy).photos['shot-1'], Buffer.from([255, 216, 1, 2, 3]).toString('base64'));
+  await top(p, '.line.act.bad').click(); await p.locator('[role=alertdialog] .bad, [role=dialog] .bad').last().click();
+  await p.locator('.onboard').waitFor(); await p.waitForTimeout(400);
+  const left = await p.evaluate(async () => { const { Photos } = await import('/src/state.js'); return [Object.keys(localStorage).filter(k => k.startsWith('luqma.') && !/theme|lang/.test(k)), luqma.store.all('entry').length, !!await Photos.get('shot-1')]; });
+  assert.deepEqual(left, [[], 0, false]);
+  await p.locator('.onboard input[type=file]').setInputFiles({ name: 'luqma.json', mimeType: 'application/json', buffer: Buffer.from(copy) });
+  await p.locator('.tabbar').waitFor();
+  assert.deepEqual(await p.evaluate(async () => { const { Photos } = await import('/src/state.js'); return [luqma.store.all('entry').length, (await Photos.get('shot-1')).size]; }), [n, 5]);
+  await p.end();
+});
+
+test('any AI service: key check, model choice, answers, photos and clear errors', async () => {
+  const p = await open('?still&nosw&demo'), seen = []; let reply = {};
+  await p.route(/api\.openai\.com|generativelanguage|api\.anthropic\.com/, async r => {
+    const q = r.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': '*' };
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    seen.push({ url: q.url(), headers: q.headers(), body: q.postDataJSON() });
+    if (reply.abort) return r.abort('failed');
+    if (q.url().includes('/models') && !reply.models) return r.fulfill({ status: 200, headers: cors, json: { data: [{ id: 'gpt-4', created: 1 }, { id: 'text-embedding-3', created: 9 }, { id: 'gpt-10', created: 2 }, { id: 'gpt-9.5', created: 3 }] } });
+    return r.fulfill({ status: reply.status ?? 200, headers: { ...cors, ...reply.headers }, json: reply.json ?? { choices: [{ finish_reason: 'stop', message: { content: '<think>x</think>جاهز' } }] } });
+  });
+  await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), m = await import('/src/aiview.js'); Nav.open(m.AIView); });
+  await top(p, '.aitile').first().waitFor(); assert.ok(await top(p, '.aitile').count() >= 18);
+  await top(p, '.aitile:has-text("ChatGPT")').click(); await settled(p);
+  reply = { models: 1, status: 401, json: { error: { message: 'Incorrect API key provided', code: 'invalid_api_key' } } };
+  await top(p, 'input[type=password]').fill(' sk-test '); await top(p, 'text=تحقق من المفتاح').click();
+  await top(p, '.ainotice:has-text("المفتاح غير مقبول")').waitFor();
+  reply = {}; await top(p, 'text=تحقق من المفتاح').click(); await top(p, '.line.model').first().waitFor();
+  assert.equal(await top(p, '.line.model[aria-checked=true]').innerText(), 'gpt-10');
+  assert.equal(await top(p, '.line.model').count(), 3);
+  await top(p, '.actions .btn').click(); await p.waitForFunction(() => localStorage.getItem('luqma.ai'));
+  assert.equal(seen.at(-1).headers.authorization, 'Bearer sk-test');
+  await p.goBack(); await p.waitForFunction(() => !luqma.layers.length); await settled(p);
+  await p.locator('.tabbar button').nth(3).click(); await p.locator('.askbar textarea').fill('وش أتعشى؟'); await p.locator('.askbar button').click();
+  await p.locator('.bubble:not(.me)').waitFor(); assert.equal(await p.locator('.bubble:not(.me)').innerText(), 'جاهز');
+  reply = { status: 429, headers: { 'retry-after': '95' }, json: { error: { message: 'Rate limit reached', code: 'rate_limit_exceeded' } } };
+  await p.locator('.askbar textarea').fill('سؤال'); await p.locator('.askbar button').click();
+  await p.locator('.ainotice:has-text("وصلت حد الطلبات")').waitFor();
+  assert.match(await p.locator('.ainotice .pill').first().innerText(), /1:3\d/); assert.ok(await p.locator('.ainotice .pill').first().isDisabled());
+  assert.equal(await p.locator('.askbar textarea').inputValue(), 'سؤال');
+  const kinds = await p.evaluate(async () => {
+    const { readError } = await import('/src/ai.js'), k = (s, m, o) => { const e = readError(s, JSON.stringify(m), { name: 'X', ...o }); return [e.kind, e.until ? Math.round((e.until - Date.now()) / 1000) : null]; };
+    return [k(429, { error: { code: 'insufficient_quota' } }), k(402, {}), k(429, { error: { message: 'Please try again in 1m20s. tokens per minute' } }), k(429, [{ error: { details: [{ quotaId: 'GenerateRequestsPerDayPerProject' }, { retryDelay: '34s' }] } }]), k(400, { error: { message: 'API key not valid. Please pass a valid API key.' } }),
+      k(404, { error: { message: 'The model does not exist' } }), k(400, { error: { message: 'this model does not support image input' } }, { image: true }), k(403, {}), k(400, { error: { code: 'context_length_exceeded' } }), k(529, {}), k(400, { error: { message: 'User location is not supported for the API use.' } }), k(504, {}), k(400, {})];
+  });
+  assert.deepEqual(kinds, [['credit', null], ['credit', null], ['limit', 80], ['daily', 34], ['key', null], ['model', null], ['vision', null], ['denied', null], ['long', null], ['busy', null], ['region', null], ['time', null], ['other', null]]);
+  reply = { json: { choices: [{ finish_reason: 'stop', message: { content: '```json\n{"items":[{"name":"كبسة","grams":"300","calories":480,"protein":25,"carbs":60,"fat":14}]}\n```' } }] } };
+  const foods = await p.evaluate(async () => { const { AI, AIKeys } = await import('/src/ai.js'); return AI.photo(AIKeys.active, 'AAAA', { label: false, hint: '' }); });
+  assert.equal(foods.length, 1); assert.equal(Math.round(foods[0].nutrients.calories), 160);
+  assert.equal(seen.at(-1).body.messages[0].content[1].image_url.url, 'data:image/jpeg;base64,AAAA');
+  reply = { json: { stop_reason: 'refusal', content: [] } };
+  const err = await p.evaluate(async () => { const { AI } = await import('/src/ai.js'); try { await AI.coach({ id: 'claude', key: 'k', model: 'claude-opus-5-6' }, 'x', [{ user: true, text: 'q' }]); } catch (e) { return e.kind; } });
+  assert.equal(err, 'refuse'); assert.equal(seen.at(-1).headers['x-api-key'], 'k'); assert.equal(seen.at(-1).body.output_config.effort, 'medium');
+  reply = { abort: 1 };
+  assert.equal(await p.evaluate(async () => { const { AI, AIKeys } = await import('/src/ai.js'); try { await AI.test(AIKeys.active); } catch (e) { return e.kind; } }), 'blocked');
+  await p.end();
+});
+
+test('recipes: short page, the full recipe for more people, cooking step by step, and kitchens', async () => {
+  const p = await open('?still&nosw&demo'), nav = f => p.evaluate(async f => { const { Nav } = await import('/src/state.js'), m = await import('/src/recipes.js'); Nav.open(m[f], {}, 'page'); }, f);
+  assert.deepEqual(await p.evaluate(async () => { const { Cooking } = await import('/src/logic.js'); return luqma.catalog.filter(c => !c.about || !c.kitchen || c.recipe.steps.length < 3 || !c.recipe.steps.some(s => Cooking.used(s, c.recipe.ingredients).length)).map(c => c.recipe.name); }), [], 'every recipe has a description, a kitchen and steps');
+  await p.locator('.tabbar button').nth(1).click();
+  await p.locator('main.on .search input').fill('كبسة دجاج');
+  await p.locator('.rcard').first().click();
+  await top(p, '.intro p').waitFor(); await top(p, '.fullbtn').click(); await top(p, '.itile').first().waitFor(); await settled(p);
+  const first = () => top(p, '.itile strong').first().innerText(), was = parseFloat(await first());
+  await top(p, '.people .stepper button').last().click(); await settled(p);
+  assert.ok(parseFloat(await first()) > was, 'the ingredients grow with the people');
+  await top(p, '.actions .btn').click(); await top(p, '.cookbody h2').waitFor(); await settled(p);
+  const steps = await top(p, '.track3 i').count(); assert.ok(steps >= 5);
+  await top(p, '.clock3').click(); await p.waitForTimeout(1300); assert.notEqual(await top(p, '.clock3 b').innerText(), '20:00', 'the timer runs');
+  for (let i = 0; i < steps; i++) await top(p, 'footer button').last().click();
+  assert.equal(await top(p, '.others button').count(), 1, 'and goes on in later steps');
+  const n = await p.evaluate(() => luqma.summary().food.calories);
+  await top(p, '.bravo .white').click(); await top(p, '.mealtile').nth(1).click(); await settled(p); await settled(p);
+  assert.ok(await p.evaluate(() => luqma.summary().food.calories) > n);
+  await nav('KitchenView'); await settled(p);
+  assert.ok(await top(p, '.kgrid button').count() > 40);
+  await top(p, '.kgrid button').first().click(); await top(p, '.food .plus').first().click(); await top(p, '.mealtile').first().waitFor();
+  await p.end();
 });

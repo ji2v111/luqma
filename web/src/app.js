@@ -24,15 +24,15 @@ function Bar() {
     <button class=${cx('fab', app.adding && 'open')} aria-expanded=${app.adding} aria-label=${app.adding ? L('إغلاق') : L('تسجيل')} onClick=${() => { buzz(12); app.adding = !app.adding; refresh(); }}><${Icon} n="plus" s=${25} /></button>`;
 }
 function AddMenu() {
-  const m = app.mealNow, go = (v, p = {}, k) => () => Nav.open(v, p, k), box = useRef();
+  const go = (v, p = {}, k) => () => Nav.open(v, p, k), box = useRef();
   useEffect(() => { box.current.querySelector('button').focus({ preventScroll: true }); }, []);
-  const tiles = [['magnifying-glass', L('بحث'), '#fff', '#0C5B45', go(SearchView, { meal: m })], ['camera', L('صوّر وجبتك'), '#FFC45C', '#4A2C00', go(PhotoView, { kind: 'meal', meal: m })], ['barcode', L('باركود'), '#FFB3A0', '#5D1A10', go(BarcodeView, { meal: m })], ['microphone', L('قلها بصوتك'), '#BDEBD3', '#0A4131', go(VoiceView, { meal: m })]];
-  const more = [['lightning', L('سريعة'), go(QuickAdd, { meal: m })], ['drop', L('ماء'), go(WaterView)], ['scales', L('وزن'), go(MeasureEntry, { kind: 'weight' })], ['person-simple-run', L('تمرين'), go(ExerciseView)], ['timer', L('صيام'), go(FastingView, {}, 'full')]];
+  const tiles = [['magnifying-glass', L('بحث'), '#fff', '#0C5B45', go(SearchView)], ['camera', L('صوّر وجبتك'), '#FFC45C', '#4A2C00', go(PhotoView, { kind: 'meal' })], ['barcode', L('باركود'), '#FFB3A0', '#5D1A10', go(BarcodeView)], ['microphone', L('قلها بصوتك'), '#BDEBD3', '#0A4131', go(VoiceView)]];
+  const more = [['lightning', L('سريعة'), go(QuickAdd)], ['drop', L('ماء'), go(WaterView)], ['scales', L('وزن'), go(MeasureEntry, { kind: 'weight' })], ['person-simple-run', L('تمرين'), go(ExerciseView)], ['timer', L('صيام'), go(FastingView, {}, 'full')]];
   const d = i => ({ animationDelay: i * 30 + 'ms' });
   return html`<div class="addmenu" role="dialog" aria-modal="true" aria-label=${L('وش تبي تسجل؟')} ref=${box} onClick=${() => { app.adding = false; refresh(); }}><div class="wrap">
-    <h2 class="pop" style=${d(0)}>${L('وش تبي تسجل؟')}</h2><p class="pop" style=${d(1)}>${L('يروح على %@، وتقدر تغيّرها', app.mealName(m))}</p>
+    <h2 class="pop" style=${d(0)}>${L('وش تبي تسجل؟')}</h2><p class="pop" style=${d(1)}>${L('تختار الوجبة بعد ما تأكد')}</p>
     <div class="grid2">${tiles.map(([i, t, bg, fg, on], k) => html`<button class="pop" style=${{ ...d(k + 2), background: bg, color: fg }} onClick=${on}><${Icon} n=${i} s=${30} /><b>${t}</b></button>`)}</div>
-    <button class="wideveil pop" style=${d(6)} onClick=${go(PhotoView, { kind: 'product', meal: m })}><${Icon} n="image" s=${24} /><b>${L('صوّر ملصق منتج ويقراه Claude')}</b><${Icon} n=${forward()} s=${16} /></button>
+    <button class="wideveil pop" style=${d(6)} onClick=${go(PhotoView, { kind: 'product' })}><${Icon} n="image" s=${24} /><b>${L('صوّر ملصق منتج ويقراه Claude')}</b><${Icon} n=${forward()} s=${16} /></button>
     <div class="minis">${more.map(([i, t, on], k) => html`<button class="pop" style=${d(k + 7)} onClick=${on}><i><${Icon} n=${i} s=${25} /></i>${t}</button>`)}</div></div></div>`;
 }
 

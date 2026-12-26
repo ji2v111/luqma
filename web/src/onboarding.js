@@ -2,6 +2,7 @@ import { html, Look, useState, useEffect, useRef, Icon, Plate, Sky, Orb, Btn, Ru
 import { L, tr, Lang, Fmt, Day, ACTIVITY, Goal, defaultProfile, toRef } from './core.js';
 import { app } from './state.js';
 import { short, unitOf } from './today.js';
+import { restoreFrom } from './more.js';
 
 export const rates = (a, b) => (b < a ? [-0.25, -0.5, -0.75, -1, 0] : b > a ? [0.25, 0.5, 0] : [0, -0.25, 0.25]);
 export const rateName = r => (r === 0 ? L('أثبت على وزني') : r < 0 ? L('أنزل %@ كغ في الأسبوع', Fmt.num(-r, 2)) : L('أزيد %@ كغ في الأسبوع', Fmt.num(r, 2)));
@@ -24,7 +25,7 @@ export function Onboarding() {
   const ruler = (t, k, a, b, unit, s) => html`${T(t, L('اسحب المسطرة، وتقدر تعدله بعدين'))}<div class="bigruler"><${RulerField} key=${k} v=${p[k]} on=${v => put({ [k]: v })} min=${a} max=${b} step=${s} unit=${unit} label=${t} size=${92} /></div>`;
   const page = () => {
     switch (step) {
-      case 0: return html`<div class="center rise"><${Plate} kind="kabsa" s=${210} /></div>${T(L('حياك في لقمة'), L('وش نسميك؟'))}<input class="pillinput name" dir="auto" autocomplete="given-name" maxlength="40" placeholder=${L('اسمك')} aria-label=${L('اسمك')} value=${p.name} onInput=${e => put({ name: e.target.value })} onKeyDown=${e => e.key === 'Enter' && p.name.trim() && next()} />`;
+      case 0: return html`<div class="center rise"><${Plate} kind="kabsa" s=${210} /></div>${T(L('حياك في لقمة'), L('وش نسميك؟'))}<input class="pillinput name" dir="auto" autocomplete="given-name" maxlength="40" placeholder=${L('اسمك')} aria-label=${L('اسمك')} value=${p.name} onInput=${e => put({ name: e.target.value })} onKeyDown=${e => e.key === 'Enter' && p.name.trim() && next()} /><label class="line act center"><${Icon} n="arrows-clockwise" s=${19} />${L('عندي نسخة محفوظة')}<input type="file" accept=".json,application/json" onChange=${e => restoreFrom(e)} /></label>`;
       case 1: return html`${T(L('وش أهدافك؟'), L('اختر لين 3 أهداف'))}${GOALS.map((g, i) => choice(i, tr(g), p.goals.includes(g), () => flip('goals', g, 3)))}`;
       case 2: return html`${T(L('وش اللي وقف طريقك قبل؟'), L('اختياري، تقدر تتخطاه'))}${BARRIERS.map((g, i) => choice(i, tr(g), p.barriers.includes(g), () => flip('barriers', g, 6)))}`;
       case 3: return html`${T(L('كيف نشاطك اليومي؟'), L('بدون حساب التمارين'))}${Object.entries(ACTIVITY).map(([k, a], i) => choice(i, tr(a[0]), p.activity === k, () => put({ activity: k }), tr(a[1])))}`;

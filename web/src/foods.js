@@ -34,6 +34,11 @@ export class Foods {
   async first(text) { return this.quick(text, 1)[0]?.food ?? (await this.search(text, 1))[0] ?? null; }
   /** Exact Arabic name of a curated food. */
   named(name) { const l = this.names.get(name); return l ? row(l) : null; }
+  /** Every kitchen with its dishes, the fullest first. */
+  get kitchens() {
+    if (!this.places) { const m = new Map(); for (const l of this.base.lines) { const c = l.split('\t', 5); if (c[4] === '1' && c[3]) m.set(c[3], [...(m.get(c[3]) ?? []), l]); } this.places = [...m].map(([name, l]) => ({ name, count: l.length, dishes: () => l.map(row) })).sort((a, b) => b.count - a.count); }
+    return this.places;
+  }
   async barcode(code) { const c = normalizeBarcode(code); return c ? this.#ask('barcode', c).catch(() => null) : null; }
   get count() { return this.base.lines.length + (this.products ?? 125851); }
 }

@@ -88,7 +88,7 @@ export const per100g = f => makeFood({
     { label: '100 غ', multiplier: 1 }, { label: 'غرام', multiplier: 0.01 }],
 });
 export const gramIndex = f => f.servings.findIndex(s => s.label === 'غرام');
-export const title = f => (Lang.en ? f.nameEn ?? tr(f.name) : f.name);
+export const title = f => (Lang.en ? (tr(f.name) !== f.name ? tr(f.name) : f.nameEn ?? f.name) : f.name);
 /** "حبة (50 غ)" → "Piece (50 g)" */
 export function servingLabel(l) {
   if (!Lang.en) return l;
@@ -175,10 +175,11 @@ export class Store {
   }
   setMeta(k, v) { if (v == null) delete this.meta[k]; else this.meta[k] = v; this.disk?.putMeta(this.meta); }
 
-  backup() {
+  /** `photos` holds progress photos by name, as base64 JPEG. */
+  backup(photos) {
     const items = [];
     for (const [kind, m] of this.rows) for (const [id, v] of m) { const day = recordDay(kind, v); items.push({ kind, id, ...(day && { day }), json: JSON.stringify(v) }); }
-    return JSON.stringify({ format: 'luqma-backup', version: 1, items });
+    return JSON.stringify({ format: 'luqma-backup', version: 1, items, ...(photos && { photos }) });
   }
   /** Replaces everything. The old data stays if the file is not a valid backup. */
   restore(text) {
@@ -187,6 +188,7 @@ export class Store {
     if (d?.format !== 'luqma-backup' || d.version !== 1 || d.items.some(i => typeof i.kind !== 'string' || i.value?.id !== i.id)) throw new Error(L('ملف غير معروف'));
     this.eraseAll();
     for (const i of d.items) this.save(i.kind, i.value);
+    return d.photos ?? {};
   }
   eraseAll() { for (const [k, m] of this.rows) for (const id of [...m.keys()]) this.delete(k, id); }
 

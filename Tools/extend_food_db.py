@@ -1,4 +1,4 @@
-"""Applies new rows of basics_usda.tsv and dishes_estimated.tsv to an existing foods.sqlite.
+"""Applies new rows of basics_usda.tsv and the dish lists to an existing foods.sqlite.
 
 usage: extend_food_db.py [foods.sqlite]     (safe to run again; needs no source downloads)
 """
@@ -30,11 +30,19 @@ for l in open(f"{HERE}/basics_usda.tsv", encoding="utf8"):
         i = db.execute("select max(id)+1 from food").fetchone()[0]
         db.execute(f"insert into food values({','.join('?'*(10+len(KEYS)))})", [i, r[1]+":"+unit+grams, ar, en, None, None, 0, 1000, unit, float(grams), *r[10:]])
     db.execute("insert into food_fts(rowid,t) values(?,?)", [i, text(ar, en)]); added += 1
-for x, v in dish_rows():
-    if x[0] in have: continue
+db.execute("create index if not exists food_name on food(name) where src<2")
+db.execute("create index if not exists food_kitchen on food(brand) where src=1")
+for ar, en, kitchen, unit, grams, v in dish_rows():
+    if ar in have:
+        i, old = db.execute("select id,brand from food where name=? and src=1", [ar]).fetchone()
+        if kitchen and old != kitchen:
+            db.execute("insert into food_fts(food_fts,rowid,t) values('delete',?,?)", [i, text(ar, en, old)])
+            db.execute("update food set brand=? where id=?", [kitchen, i])
+            db.execute("insert into food_fts(rowid,t) values(?,?)", [i, text(ar, en, kitchen)])
+        continue
     i = db.execute("select max(id)+1 from food").fetchone()[0]
-    db.execute(f"insert into food values({','.join('?'*(10+len(KEYS)))})", [i, "dish:"+x[1], x[0], x[1], None, None, 1, 900, x[10], float(x[11]), *v])
-    db.execute("insert into food_fts(rowid,t) values(?,?)", [i, text(x[0], x[1])]); added += 1
+    db.execute(f"insert into food values({','.join('?'*(10+len(KEYS)))})", [i, "dish:"+en, ar, en, kitchen, None, 1, 900, unit, grams, *v])
+    db.execute("insert into food_fts(rowid,t) values(?,?)", [i, text(ar, en, kitchen)]); added += 1
 db.execute("insert into food_fts(food_fts) values('optimize')"); db.commit(); db.execute("vacuum")
 print("added", added, "| by source", db.execute("select src,count(*) from food group by src").fetchall())
 print("duplicate refs", db.execute("select ref,count(*) from food group by ref having count(*)>1").fetchall())

@@ -32,7 +32,7 @@ public func L(_ p: Phrase) -> String {
 public func tr(_ s: String) -> String { Lang.isEnglish ? Lang.table[s] ?? s : s }
 
 extension Food {
-    public var title: String { Lang.isEnglish ? nameEn ?? tr(name) : name }
+    public var title: String { guard Lang.isEnglish else { return name }; let t = tr(name); return t != name ? t : nameEn ?? name }
 }
 extension Serving {
     /// "حبة (50 غ)" → "Piece (50 g)"

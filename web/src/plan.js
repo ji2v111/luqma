@@ -2,32 +2,15 @@ import { html, Look, useState, Icon, Plate, Round, Num, Ring, Heading, Rows, Ris
 import { L, tr, Fmt, Day, fold, scale, portion, recipePerServing, recipeFood, title } from './core.js';
 import { Planner, TAGS, HIGH_PROTEIN, QUICK, BREAKFAST, SNACK, MAIN, VEGETARIAN } from './logic.js';
 import { app, Nav, Prefs, refresh } from './state.js';
-import { MealChips, MacroLine } from './food.js';
+import { Recipes, openRecipe } from './recipes.js';
 import { TabTitle } from './today.js';
 
-const facts = c => [`${app.energy(c.per.calories)} ${app.energyUnit}`, L('بروتين %@ غ', Fmt.int(c.per.protein)), L('%@ دقيقة', c.minutes)].join(L('، '));
-export const openRecipe = c => Nav.open(RecipeDetail, { item: c }, 'page');
 export const left = () => { const s = app.summary(Day.key()); return { calories: s.remaining, protein: Math.max(0, s.goal.target.protein - s.food.protein) }; };
-export const logRecipe = c => { app.day = Day.key(); app.log([portion(c.food)], app.mealNow); };
 
 export function Plan() {
   const [tab, setTab] = useState(0), days = Array.from({ length: 7 }, (_, i) => Day.add(Day.key(), i)), plan = app.store.between('plan', days[0], days[6]);
   return html`<${TabTitle} t=${L('الخطة')} sub=${L('وصفات وخطة أسبوعك ومقاضيه')} /><div class="stack"><${Chips} items=${[[0, L('الوصفات')], [1, L('خطتي')], [2, L('المقاضي')]]} pick=${tab} on=${setTab} />
     <div class="stack fade" key=${tab}>${tab === 0 ? html`<${Recipes} />` : tab === 1 ? html`<${Week} days=${days} plan=${plan} />` : html`<${Groceries} plan=${plan} />`}</div></div>`;
-}
-
-function Recipes() {
-  const [tag, setTag] = useState(null), [text, setText] = useState(''), browsing = !text && !tag, q = fold(text), fav = c => app.isFavourite(c.food.id);
-  const hero = Planner.suggestions(app.catalog, left(), 1)[0] ?? app.catalog[0], tints = ['#F3D9D2', '#FCE3A9', '#F7CF97', '#CFE8DB'];
-  const list = app.catalog.filter(c => (!tag || c.tags.includes(tag)) && (!q || fold(c.recipe.name).includes(q) || fold(tr(c.recipe.name)).includes(q))).sort((a, b) => fav(b) - fav(a));
-  const shelf = (t, g) => html`<div class="shelfwrap"><${Heading} t=${t} link=${[L('الكل'), () => setTag(g)]} /><div class="shelf">${app.catalog.filter(c => c.tags.includes(g)).slice(0, 8).map((c, i) => html`<button key=${c.id} style=${{ background: tints[i % 4] }} onClick=${() => openRecipe(c)}><${Plate} food=${c.food} s=${116} /><b class="two">${tr(c.recipe.name)}</b><span>${app.energy(c.per.calories)} ${app.energyUnit}</span></button>`)}</div></div>`;
-  return html`${browsing && hero && html`<${Rise}><div class="herocard" onClick=${() => openRecipe(hero)}><${Plate} food=${hero.food} s=${250} /><div><span>${L('تناسب الباقي من يومك')}</span><h2><button onClick=${() => openRecipe(hero)}>${tr(hero.recipe.name)}</button></h2><p>${facts(hero)}</p>
-      <div class="row"><button class="white" onClick=${e => { e.stopPropagation(); logRecipe(hero); }}>${L('أضفها إلى %@', app.mealName(app.mealNow))}</button><button class="heart" aria-pressed=${fav(hero)} aria-label=${fav(hero) ? L('إزالة من المفضلة') : L('إضافة للمفضلة')} onClick=${e => { e.stopPropagation(); buzz(14); app.favourite(hero.food); }}><${Icon} n=${fav(hero) ? 'heart-fill' : 'heart'} s=${21} /></button></div></div></div><//>`}
-    <label class="search"><${Icon} n="magnifying-glass" s=${20} /><input dir="auto" autocomplete="off" placeholder=${L('ابحث في الوصفات')} value=${text} onInput=${e => setText(e.target.value)} /></label>
-    <${Chips} items=${[[null, L('كل الأنواع')], ...TAGS.map(t => [t, tr(t)])]} pick=${tag} on=${setTag} />
-    ${browsing && html`${shelf(L('بروتين عالي'), HIGH_PROTEIN)}${shelf(L('جاهزة بسرعة'), QUICK)}${shelf(L('فطورك'), BREAKFAST)}<${Heading} t=${L('كل الوصفات')} />`}
-    ${list.length ? html`<${Rows} items=${list} row=${c => html`<button class="food" onClick=${() => openRecipe(c)}><span class="main"><${Plate} food=${c.food} s=${58} /><span class="grow"><b class="two">${tr(c.recipe.name)}</b><span class="mute s">${facts(c)}</span></span></span>${fav(c) && html`<span style="color:var(--protein)"><${Icon} n="heart-fill" s=${18} /></span>`}</button>`} />`
-      : html`<${Empty} card icon="fork-knife" t=${L('ما لقينا وصفة')} text=${L('جرّب اسمًا ثانيًا أو نوعًا ثانيًا.')} />`}`;
 }
 
 function Week({ days, plan }) {
@@ -61,18 +44,4 @@ function Groceries({ plan }) {
   const share = async () => { const text = list.map(g => `• ${tr(g.name)}: ${weight(g.grams)}`).join('\n'); try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); app.show(L('انتسخت القائمة')); } } catch { /* closed */ } };
   return html`<div class="card row wide"><${Ring} f=${got / list.length} s=${60}><span class="brand"><${Icon} n="shopping-cart" s=${22} /></span><//><span class="grow"><b>${L('%@ من %@ في السلة', got, list.length)}</b><span class="mute s">${L('مقاضي الأيام اللي ما سجلتها')}</span></span><button class="plus" aria-label=${L('مشاركة القائمة')} onClick=${share}><${Round} n="export" /></button></div>
     <${Rows} items=${list} id=${g => g.name} row=${g => { const on = done.has(g.name); return html`<button class=${cx('tick', on && 'on')} aria-pressed=${on} onClick=${() => { buzz(); if (on) done.delete(g.name); else done.add(g.name); Prefs.set('groceries', [...done]); refresh(); }}><i><${Icon} n="check" s=${16} /></i><b class="grow">${tr(g.name)}</b><span class="mute s">${weight(g.grams)}</span></button>`; }} />`;
-}
-
-export function RecipeDetail({ nav, item }) {
-  const [meal, setMeal] = useState(app.mealNow), [n, setN] = useState(1), [cooked, setC] = useState(new Set()), r = item.recipe, food = item.food, fav = app.isFavourite(food.id);
-  const badge = (i, t) => html`<span class="badge2"><${Icon} n=${i} s=${14} />${t}</span>`;
-  return html`<div class="dish recipe"><div class="dishbar"><button class="ic glass" aria-label=${L('رجوع')} onClick=${nav.close}><${Icon} n=${back()} s=${20} /></button><span class="grow"></span><${Look} /><button class=${cx('ic glass', fav && 'fav')} aria-pressed=${fav} aria-label=${fav ? L('إزالة من المفضلة') : L('إضافة للمفضلة')} onClick=${() => { buzz(14); app.favourite(food); }}><${Icon} n=${fav ? 'heart-fill' : 'heart'} s=${21} /></button></div>
-    <div class="scroll"><div class="teal"><${Rise}><${Plate} food=${food} s=${262} /><//></div><div class="dishbody stack"><h2>${tr(r.name)}</h2>
-      ${item.minutes > 0 && html`<div class="badges">${badge('clock', L('%@ دقيقة', item.minutes))}${item.tags.slice(0, 3).map(t => badge(t === VEGETARIAN ? 'leaf' : 'check', tr(t)))}</div>`}
-      <section class="card"><${MacroLine} n=${scale(item.per, n)} /><p class="mute s">${L('لـ %@ حصة', Fmt.num(n, 2))}</p></section>
-      <section class="card"><header class="row sp"><b>${L('عدد الحصص')}</b><strong class="brand big">${Fmt.num(n, 2)}</strong></header><${Ruler} v=${n} on=${setN} min=${0.25} max=${10} step=${0.25} major=${4} gap=${15} h=${66} label=${L('عدد الحصص')} /></section>
-      <${MealChips} v=${meal} on=${setMeal} />
-      <${Heading} t=${L('المكونات (%@ حصص)', Fmt.num(r.servings))} /><${Rows} items=${r.ingredients} row=${p => html`<div class="row ingr"><${Plate} food=${p.food} s=${40} /><span class="grow">${title(p.food)}</span><span class="mute s">${Fmt.num(p.quantity * (p.food.servings[p.servingIndex]?.multiplier ?? 1) * 100)} ${L('غ')}</span></div>`} />
-      <${Heading} t=${L('الطريقة')} /><div class="rows">${r.steps.map((s, i) => { const on = cooked.has(i); return html`<button class=${cx('cook', on && 'on')} aria-pressed=${on} onClick=${() => { buzz(); const c = new Set(cooked); if (!c.delete(i)) c.add(i); setC(c); }}><i>${on ? html`<${Icon} n="check" s=${16} />` : i + 1}</i><span>${tr(s)}</span></button>`; })}</div></div></div>
-    <div class="actions"><${Btn} onClick=${() => { app.log([portion(food, 0, n)], meal); nav.close(); }}>${L('أضف إلى %@', app.mealName(meal))}<//></div></div>`;
 }

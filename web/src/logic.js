@@ -1,6 +1,6 @@
 // Everything that thinks but does not draw: phrase parsing, recipes, the planner, the coach, dish drawings,
 // barcodes from Open Food Facts, recipe pages and the optional Claude API. A port of Packages/LuqmaCore.
-import { L, tr, Lang, fold, Fmt, Day, fromRef, newID, NUTRIENTS, SOURCE, per100g, gramIndex, portion, macros4, scale, total, recipePerServing, recipeFood, Goal } from './core.js';
+import { L, tr, title, Lang, fold, Fmt, Day, fromRef, newID, NUTRIENTS, SOURCE, per100g, gramIndex, portion, macros4, scale, total, recipePerServing, recipeFood, Goal } from './core.js';
 
 // ── Phrases ── "بيضتين وكوب حليب و100 جرام رز" → items
 const GRAMS = { gram: 1, ml: 1, kilogram: 1000, liter: 1000, cup: 200, tablespoon: 15, teaspoon: 5, slice: 28, plate: 300, can: 330 };
@@ -127,16 +127,42 @@ export function foodKind(f) {
 }
 
 // ── Recipes and the weekly plan ──
-export const TAGS = ['فطور', 'وجبة رئيسية', 'سناك', 'بروتين عالي', 'نباتي', 'سريعة'];
-export const [BREAKFAST, MAIN, SNACK, HIGH_PROTEIN, VEGETARIAN, QUICK] = TAGS;
-/** name | tags | minutes | servings | ingredient=grams; … | step; …   (the source text lives in Planner.swift) */
+export const TAGS = ['فطور', 'وجبة رئيسية', 'سناك', 'بروتين عالي', 'نباتي', 'سريعة', 'شوربات', 'سلطات', 'حلويات', 'مشروبات'];
+export const [BREAKFAST, MAIN, SNACK, HIGH_PROTEIN, VEGETARIAN, QUICK, SOUP, SALAD, SWEET, DRINK] = TAGS;
+/** One line of Recipes.swift each; its first comment names the columns. */
 export const loadCatalog = (source, foods) => source.map(line => {
-  const [name, tags, min, servings, ing, steps] = line.split('|');
+  const [name, tags, kitchen, min, servings, ing, about, steps] = line.split('|');
   const ingredients = ing.split(';').map(s => { const [n, g] = s.split('='), f = foods.named(n); return f && portion(f, gramIndex(f), +g, n); });
   if (ingredients.some(x => !x)) return null;
   const recipe = { id: 'cat:' + name, name, servings: +servings, ingredients, steps: steps.split(';') };
-  return { id: recipe.id, recipe, tags: tags.split(','), minutes: +min, per: recipePerServing(recipe), food: recipeFood(recipe) };
+  return { id: recipe.id, recipe, kitchen, about, tags: tags.split(','), minutes: +min, per: recipePerServing(recipe), food: recipeFood(recipe) };
 }).filter(Boolean);
+
+/** What the cooking pages work out from a recipe's own text. Must stay in step with Cooking.swift. */
+const PLAIN = new Set(['صدر', 'فخذ', 'حب', 'جاف', 'كامل', 'قليل', 'الدسم', 'زيتون', 'عربي', 'دوار']);
+const said = s => new Set(fold(s).split(' ').flatMap(w => [w, ...['وال', 'بال', 'لل', 'ال', 'و', 'ب'].filter(p => w.startsWith(p) && w.length > p.length + 1).map(p => w.slice(p.length))]));
+export const Cooking = {
+  minutes: step => { const m = step.match(/(\d+) (?:دقيق|دقائق)/); return m ? +m[1] : null; },
+  used(step, all) {
+    const w = said(step);
+    return all.filter(p => { const n = fold(p.food.name).split(' ').filter(x => !PLAIN.has(x)); return n.length ? w.has(n[0]) || (['جبن', 'صوص', 'لحم', 'رز'].includes(n[0]) && w.has(n[1])) : w.has(fold(p.food.name)); });
+  },
+  cooked: name => !name.startsWith('بيض ') && /مطبوخ|مشوي|مسلوق/.test(name),
+  /** "رز بسمتي مطبوخ" → "رز بسمتي": a list of ingredients names what you buy. */
+  name(f) { const t = title(f); return Lang.en ? t.replace(/^(Cooked|Grilled|Boiled|Baked|Roast) (.)/, (_, a, b) => b.toUpperCase()) : t.replace(/ (مطبوخ|مشوي|مسلوق)ة?$/, ''); },
+  /** About how much to weigh before cooking, from the cooked weight a recipe counts with. */
+  raw(name, grams) {
+    if (!Cooking.cooked(name) || name.includes('خضراء')) return null;
+    const k = [['رز', 2.9], ['معكرونة', 2.2], ['نودلز', 2.5], ['عدس', 2.4], ['حمص', 2.4], ['فاصوليا', 2.4], ['برغل', 2.8], ['كينوا', 2.8], ['كسكس', 2.5], ['دجاج', 0.72], ['لحم', 0.72], ['سلمون', 0.8], ['سمك', 0.8], ['هامور', 0.8], ['تونة', 0.8], ['روبيان', 0.8]].find(x => name.includes(x[0]))?.[1];
+    return k ? Math.round(grams / k / 10) * 10 : null;
+  },
+  home(p, grams) {
+    const s = p.food.servings[0], label = s?.label.split(' (')[0];
+    if (!s || !['حبة', 'ملعقة كبيرة', 'كوب', 'شريحة', 'رغيف'].includes(label) || !(s.multiplier > 0)) return null;
+    const n = Math.round(grams / (s.multiplier * 100) * 2) / 2;
+    return n >= 0.5 && n <= 24 ? [n, label] : null;
+  },
+};
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 export const Planner = {
@@ -254,36 +280,4 @@ export function parseRecipePage(html) {
   return null;
 }
 
-// ── Claude Messages API ── used only when the user saves their own key
-export const Claude = {
-  async ask(key, body) {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST', signal: AbortSignal.timeout(120000),
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: 'claude-opus-5-6', max_tokens: 16000, fallbacks: 'default', ...body }),
-    });
-    const j = await r.json().catch(() => ({}));
-    const fail = m => { const e = new Error(m); e.shown = true; throw e; };
-    if (!r.ok) fail((r.status === 401 ? L('مفتاح Claude غير صحيح') : r.status === 429 ? L('تجاوزت حد الاستخدام، حاول بعد قليل') : L('تعذر الاتصال بـClaude')) + ` (${r.status}) ${j.error?.message ?? ''}`);
-    if (j.stop_reason === 'refusal') fail(L('اعتذر Claude عن هذا الطلب'));
-    if (['schema_enforcement_failed', 'max_tokens'].includes(j.stop_reason)) fail(L('الرد غير مكتمل، حاول مرة ثانية'));
-    return (j.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('') || fail(L('وصل رد فارغ'));
-  },
-  async meal(key, jpeg, hint) {
-    const num = { type: 'number' }, keys = ['name', 'grams', 'calories', 'protein', 'carbs', 'fat'];
-    const item = { type: 'object', additionalProperties: false, properties: Object.fromEntries(keys.map(k => [k, k === 'name' ? { type: 'string' } : num])), required: keys };
-    const ask = `حدد الأطعمة الظاهرة في الصورة. لكل صنف اكتب اسمه بـ${Lang.en ? 'الإنجليزية' : 'العربية'}، ووزنه التقريبي بالغرام كما يظهر، ثم السعرات والبروتين والكربوهيدرات والدهون لهذا الوزن كاملًا. إذا لم يوجد طعام أرجع قائمة فارغة.`;
-    const text = await Claude.ask(key, {
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, properties: { items: { type: 'array', items: item } }, required: ['items'] } } },
-      messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg } }, { type: 'text', text: hint ? `${ask}\nملاحظة من المستخدم: ${hint}` : ask }] }],
-    });
-    return JSON.parse(text).items.filter(i => i.grams > 0 && i.calories >= 0).map(i => per100g({
-      id: 'ai:' + newID(), name: i.name, nutrients: scale(macros4(i.calories, i.carbs, i.fat, i.protein), 100 / i.grams), serving: 'الكمية المقدرة', grams: i.grams, source: 'ai',
-    }));
-  },
-  coach: (key, context, turns) => Claude.ask(key, {
-    system: 'أنت مدرب تغذية داخل تطبيق يوميات أكل. أجب بلغة سؤال المستخدم وباختصار وبخطوات عملية مبنية على بيانات المستخدم أدناه. لا تشخّص أمراضًا ولا تنصح بجرعات أدوية، ووجّه للطبيب عند الحاجة.\n\n' + context,
-    output_config: { effort: 'medium' }, messages: turns.map(t => ({ role: t.user ? 'user' : 'assistant', content: t.text })),
-  }),
-};
 export { NUTRIENTS, SOURCE, fromRef, tr };

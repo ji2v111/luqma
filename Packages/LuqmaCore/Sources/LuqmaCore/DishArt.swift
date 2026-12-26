@@ -26,24 +26,24 @@ public enum DishArt {
     blueberry: توت ازرق|blueberry
     raspberry: توت احمر|توت|raspberry
     blackberry: توت اسود|توت شامي|blackberry|mulberry
-    coconut: جوز هند|جوز الهند|coconut|coconut meat
+    coconut: جوز هند|جوز الهند|coconut|coconut meat|بول سامبول
     papaya: بابايا|papaya
     guava: جوافه|guava
-    avocado: افوكادو|avocado
+    avocado: افوكادو|avocado|غواكامولي
     driedfruit: زبيب|قراصيا|تين مجفف|مشمش مجفف|توت بري مجفف|فواكه مجففه|raisin|prune|dried fruit
     fruit: فواكه|فاكهه|سلطه فواكه|جاك فروت|دوريان|فاكهه النجمه|fruit|berry|fruit salad|jackfruit|durian|carambola
     dates: تمر|رطب|بلح|معجون تمر|date
-    tomato: طماطم|بندوره|tomato|tomatoe
+    tomato: طماطم|بندوره|tomato|tomatoe|بيكو
     cucumber: خيار|cucumber
     carrot: جزر|carrot
     lettuce: خس|ملفوف صيني|lettuce|romaine|pak choi|bok choy
-    spinach: سبانخ|سلق|كيل|spinach|kale|chard|collard
+    spinach: سبانخ|سلق|كيل|spinach|kale|chard|collard|هندبه|غومن|سوكوما ويكي|كالدو فيردي|شوربه خضراء
     greens: صوص بيستو|pesto|جرجير|بقدونس|كزبره|نعناع|كرفس|كراث|بصل اخضر|سبيرولينا|arugula|parsley|coriander|cilantro|mint|spearmint|basil|celery|leek|scallion|seaweed
-    cabbage: ملفوف|كرنب|cabbage|brussels sprout
+    cabbage: ملفوف|كرنب|cabbage|brussels sprout|زاوركراوت
     onion: بصل|onion|shallot
     garlic: ثوم|زنجبيل|garlic|ginger|ginger root
-    potato: بطاطس|بطاطا|كاسافا|قلقاس|potato|potatoe|cassava|taro|yam|بطاطس مسلوقه|بطاطس مشويه|بطاطس بالكزبره
-    mashed: بطاطس مهروسه|mashed potato|mashed potatoe
+    potato: بطاطس|بطاطا|كاسافا|قلقاس|potato|potatoe|cassava|taro|yam|بطاطس مسلوقه|بطاطس مشويه|بطاطس بالكزبره|موفونغو|راكليت|روستي|باتاتاس|يانسون
+    mashed: بطاطس مهروسه|mashed potato|mashed potatoe|يام|فوفو كاسافا
     sweetpotato: بطاطا حلوه|sweet potato|sweet potatoe
     fries: بطاطس مقليه|بطاطس ودجز|حلقات بصل|french fry|fries|wedges|hash brown
     broccoli: بروكلي|broccoli
@@ -52,75 +52,75 @@ public enum DishArt {
     eggplant: باذنجان|eggplant|aubergine
     pepper: فلفل رومي|فلفل بارد|pepper|bell pepper|sweet pepper
     chili: فلفل حار|فلفل|chili|chilli|jalapeno|hot chili pepper
-    corn: ذره|corn|sweet corn
-    cornkernels: ذره معلبه|ذره حلوه|canned corn
+    corn: ذره|corn|sweet corn|كورن بريد|ايلوت
+    cornkernels: ذره معلبه|ذره حلوه|canned corn|بولينتا|كينكي
     mushroom: فطر|مشروم|mushroom
     olives: زيتون|كبر|olive|caper
     pickles: مخلل|طرشي|pickle|gherkin
     peas: بازلاء|بازليا|pea|green pea
-    greenbeans: فاصوليا خضراء|لوبيا خضراء|green bean|snap bean
+    greenbeans: فاصوليا خضراء|لوبيا خضراء|green bean|snap bean|لوبيه بالزيت
     asparagus: هليون|asparagus
-    beet: شمندر|بنجر|سلطه بنجر|beet|beetroot
+    beet: شمندر|بنجر|سلطه بنجر|beet|beetroot|بورشت
     pumpkin: قرع|يقطين|pumpkin
     radish: فجل|لفت|radish|turnip
     artichoke: خرشوف|ارضي شوكي|artichoke
     grilledveg: خضار مشويه|خضار سوتيه|خضار|grilled vegetable|vegetable
     boiledeggs: بيض|بيض مسلوق|egg|boiled egg
-    eggs: بيض مقلي|بيض بالجبن|بيض بالسجق|بيض بينديكت|fried egg
+    eggs: بيض مقلي|بيض بالجبن|بيض بالسجق|بيض بينديكت|fried egg|فطور انجليزي|بيض علي
     eggwhite: بياض بيض|egg white
-    omelet: اومليت|بيض اومليت|omelet|omelette|scrambled egg
-    shakshuka: شكشوكه|بيض بالطماطم|shakshuka
+    omelet: اومليت|بيض اومليت|omelet|omelette|scrambled egg|كوكو سبزي|تشيبسي ماياي|اوموريس|تاماغو ياكي|طاجين تونسي|طاجين|تورتيلا اسبانيه|عجه
+    shakshuka: شكشوكه|بيض بالطماطم|shakshuka|جلايه|عجه مرقاز|منمن|هويفوس|تشاكالاكا|ميرزا قاسمي|تكتوكه|زعلوك|كفتاجي
     chicken: دجاج|صدر دجاج|مسحب دجاج|دجاج ترياكي|ديك رومي|لحم ديك رومي|chicken|turkey|poultry
     roastchicken: دجاج كامل|دجاج علي الفحم|دجاج شوايه|دجاج مشوي|دجاج تندوري|فخذ دجاج|سمان|بط|بط مشوي|شوايه|roast chicken|quail|duck|goose
     wings: جناح دجاج|اجنحه دجاج|اجنحه|wing
-    friedchicken: بروستد|بروستد دجاج|مسحب دجاج مقلي|ستربس|ستربس دجاج|اسكالوب دجاج|كوردون بلو|fried chicken|broasted chicken|chicken strip|escalope|schnitzel
-    nuggets: ناجت|ناجت دجاج|ناجت سمك|اصابع سمك|اصابع موزاريلا|nugget|fish stick|fish finger
-    skewer: شيش طاووق|شيش|تكه دجاج|اوصال|اوصال لحم|تكه لحم|مشاوي|مشاوي مشكله|شيش كباب|tawook|skewer|mixed grill|tikka
-    steak: ستيك|لحم بقري مشوي|steak|sirloin|tenderloin|ribeye
-    lamb: لحم|لحم غنم|ريش غنم|ريش|حنيذ|لحم حاشي|لحم تيس|كراعين|lamb|mutton|goat|veal|camel|beef
-    beefslices: روست بيف|بريسكت|بسطرمه|roast beef|brisket|pastrami|jerky
-    minced: لحم مفروم|لحم بقري مفروم|لحم بقري|عقده|ground beef|minced beef|mince
-    kebab: كباب|كفته|كباب لحم|kebab|kabob|kofta|meatball|كرات لحم
+    friedchicken: بروستد|بروستد دجاج|مسحب دجاج مقلي|ستربس|ستربس دجاج|اسكالوب دجاج|كوردون بلو|fried chicken|broasted chicken|chicken strip|escalope|schnitzel|ايام|كاراغي|دجاج كاتسو|دجاج كوري|ميلانيسا|دجاج ميلانيز|دجاج بارميزان|كييف|دجاج بارما|دجاج 65|دجاج مقلي|دجاج ووافل|دجاج جنرال
+    nuggets: ناجت|ناجت دجاج|ناجت سمك|اصابع سمك|اصابع موزاريلا|nugget|fish stick|fish finger|الو باجي|ارانشيني|اكارا|باكورا|ميدو فادا|كيليويلي|تاكوياكي|باتاكونيس|كروكيتاس|بيتربالن|معقوده|تشيكن|كيك سلطعون|كيك الفجل|كيما نان محشي
+    skewer: شيش طاووق|شيش|تكه دجاج|اوصال|اوصال لحم|تكه لحم|مشاوي|مشاوي مشكله|شيش كباب|tawook|skewer|mixed grill|tikka|مشاكيك|ياكيتوري|خوروفاتس|غامباس|سوفلاكي|شاشليك|داكوتشي|ساتيه|اقاشي|سويا لحم|كفته مشويه
+    steak: ستيك|لحم بقري مشوي|steak|sirloin|tenderloin|ribeye|بيكانيا|اساادو|كارني اسادا|نياما تشوما|لحم مكعبات|براي لحم|شابو شابو|غالبي|تابسيلوغ|تيبس
+    lamb: لحم|لحم غنم|ريش غنم|ريش|حنيذ|لحم حاشي|لحم تيس|كراعين|lamb|mutton|goat|veal|camel|beef|شواء|زرب|كليفتيكو|اوسوبوكو|سمسه لحم|شيه|بايا
+    beefslices: روست بيف|بريسكت|بسطرمه|roast beef|brisket|pastrami|jerky|بولغوغي|لومو سالتادو|بولتونغ|غرافلاكس لحم|ميتلوف|سمسمه|ادوبو لحم|رولادن|لحم مونغولي|لحم مقرمش|لحم بالفلفل الاسود|تيبانياكي|بولد بيف|كارباتشيو
+    minced: لحم مفروم|لحم بقري مفروم|لحم بقري|عقده|ground beef|minced beef|mince|بوبوتي لحم|كاري لحم مفروم
+    kebab: كباب|كفته|كباب لحم|kebab|kabob|kofta|meatball|كرات لحم|عروق عراقيه|كوفته|كارني|بليسكافيتسا|تشيفابتشيتشي|سلوبي جو|تشي كوفته|كنتاكي
     liver: كبده|كبد|كلاوي|مقلقل|مقلقل لحم|liver|kidney
-    salmon: سلمون|ساشيمي|سلمون مدخن|سلمون مشوي|salmon|sashimi
-    fishgrilled: سمك|سمك مشوي|هامور|هامور مشوي|ماكريل|سردين|فيليه|fish|sardine|mackerel|tilapia|grouper|trout|snapper|cod|sea bass|herring|anchovy|halibut
-    fishfried: سمك مقلي|سمك هامور مقلي|سمك صافي مقلي|فيش اند تشيبس|fried fish|fish and chips
-    tuna: تونه|سلطه تونه|tuna
-    shrimp: روبيان|جمبري|shrimp|prawn
-    squid: بلح البحر|mussel|oyster|clam|scallop|اسكالوب بحري|كالاماري|حبار|calamari|squid|octopus|اخطبوط
+    salmon: سلمون|ساشيمي|سلمون مدخن|سلمون مشوي|salmon|sashimi|غرافلاكس
+    fishgrilled: سمك|سمك مشوي|هامور|هامور مشوي|ماكريل|سردين|فيليه|fish|sardine|mackerel|tilapia|grouper|trout|snapper|cod|sea bass|herring|anchovy|halibut|سمكه حره|فسيخ|رنجه|هليشا|باكالاو|اكي وسمك
+    fishfried: سمك مقلي|سمك هامور مقلي|سمك صافي مقلي|فيش اند تشيبس|fried fish|fish and chips|حميسه تركيه|تشيبسي وسمك
+    tuna: تونه|سلطه تونه|tuna|ساشيمي تونه
+    shrimp: روبيان|جمبري|shrimp|prawn|اتشافي
+    squid: بلح البحر|mussel|oyster|clam|scallop|اسكالوب بحري|كالاماري|حبار|calamari|squid|octopus|اخطبوط|بلح بحر
     crab: سلطعون|لوبستر|استاكوزا|crab|lobster|crustacean|crayfish
     hotdog: هوت دوق|hot dog|hotdog
-    sausage: نقانق|سجق|sausage|frankfurter|salami|sucuk|bratwurst|chorizo
+    sausage: نقانق|سجق|sausage|frankfurter|salami|sucuk|bratwurst|chorizo|توكبوكي|زاوركراوت لحم|بويرفورس|مقانق
     deli: مرتديلا|لانشون|mortadella|bologna|luncheon meat|ham
-    kabsa: كبسه|كبسه دجاج|مضغوط|مضغوط دجاج|مجبوس|مجبوس دجاج|مدفون دجاج|kabsa|machboos
-    kabsameat: كبسه لحم|كبسه حاشي|كبسه كفته|مجبوس لحم|مدفون لحم|منسف|قوزي|رز كابلي|عيش ابو لحم|mansaf
-    mandi: مندي|مندي دجاج|مظبي|مظبي دجاج|نفر مندي دجاج|mandi
-    mandimeat: مندي لحم|مندي حاشي|مظبي لحم|حنيذ لحم|زربيان|زربيان لحم|نفر مندي لحم
-    biryani: برياني|biryani
+    kabsa: كبسه|كبسه دجاج|مضغوط|مضغوط دجاج|مجبوس|مجبوس دجاج|مدفون دجاج|kabsa|machboos|زرشك بولو|بلوف|قابلي بلاو|تييبوديين|مثلوثه|قبولي|تهشين|كوم تام|جامبالايا
+    kabsameat: كبسه لحم|كبسه حاشي|كبسه كفته|مجبوس لحم|مدفون لحم|منسف|قوزي|رز كابلي|عيش ابو لحم|mansaf|باقلا بولو|قابلي|تاماليس|مليحيه|قبولي لحم|دونبوري|فيجوادا|اوياكودون
+    mandi: مندي|مندي دجاج|مظبي|مظبي دجاج|نفر مندي دجاج|mandi|قدره خليليه|كاتشي
+    mandimeat: مندي لحم|مندي حاشي|مظبي لحم|حنيذ لحم|زربيان|زربيان لحم|نفر مندي لحم|بشبرمك
+    biryani: برياني|biryani|دجاج بيرياني
     bukhari: بخاري|رز بخاري|bukhari
     maqluba: مقلوبه|maqluba
     shrimprice: كبسه روبيان|مجبوس روبيان|برياني روبيان|باييلا|paella
-    fishrice: كبسه سمك|مجبوس سمك|صياديه|sayadieh
-    rice: رز|ارز|rice|risotto|ريزوتو
+    fishrice: كبسه سمك|مجبوس سمك|صياديه|sayadieh|بالك
+    rice: رز|ارز|rice|risotto|ريزوتو|فوفو|اوغالي|دجاج هاينان|كاوسا
     brownrice: رز بني|رز بالخلطه|مجدره|رز بري|brown rice|wild rice
-    yellowrice: رز اصفر|رز مقلي|رز كبسه|fried rice|yellow rice
+    yellowrice: رز اصفر|رز مقلي|رز كبسه|fried rice|yellow rice|بوها|لامبريه|ناسي|بهونا خيشوري|بيلاو|واكي
     jareesh: جريش|jareesh
-    harees: هريس|عصيده|عصيد|harees|porridge
-    saleeg: سليق|ساقو|saleeg
+    harees: هريس|عصيده|عصيد|harees|porridge|يريش|مدروبه|رقاق باللحم|كتفو
+    saleeg: سليق|ساقو|saleeg|كيشري|كونجي|باب
     qursan: قرصان|ثريد|فته|مبشور|شفوت|qursan
     margoog: مرقوق|margoog
-    matazeez: مطازيز|matazeez
-    hneini: حنيني|مفتوت|قشد|رنقينه|حيسه تمر|عفوسه|hneini
+    matazeez: مطازيز|matazeez|قبوط|مغربيه|شبيتزله|لينغويني بالماكولات
+    hneini: حنيني|مفتوت|قشد|رنقينه|حيسه تمر|عفوسه|hneini|مشغوثه|بازين|سلو
     masoub: معصوب|masoub
-    areeka: عريكه|خبيصه|areeka
-    mutabbaq: مطبق|مطبق لحم|بوريك|بيدا|حواوشي|كيش|mutabbaq|quiche
+    areeka: عريكه|خبيصه|areeka|خبيص|مثروده|قراصه|اوبما
+    mutabbaq: مطبق|مطبق لحم|بوريك|بيدا|حواوشي|كيش|mutabbaq|quiche|مسمن|حرشه|حواوشي اسكندراني|سباناكوبيتا|تيروبيتا|باجون|بان سيو|تورتانغ|اوكونومياكي|دوبلز
     bananamutabbaq: مطبق موز
-    samosa: سمبوسه|فطاير سبانخ|فطاير|سمبوسك|samosa|sambosa
-    springroll: سبرنق رول|spring roll|egg roll|مسخن رول
-    foul: فول|قلابه|فول مدمس|ful|fava bean|broadbean
-    tamees: تميس|خبز ملوح|خبز نان|خبز مفرود|خبز براتا|فطير|tamees|naan|paratha|flatbread
-    hummus: حمص بالطحينه|مسبحه|فته حمص|hummus
-    mutabbal: متبل|بابا غنوج|baba ghanoush
+    samosa: سمبوسه|فطاير سبانخ|فطاير|سمبوسك|samosa|sambosa|كبيبه جداويه|درابيل|بريوات|بوراك|بريك|سامبوسا|امبانادا|كورنيش باستي|كوشينيا|تشيبوركي|تورتيليني|عرايس|سمسه|فرموزا
+    springroll: سبرنق رول|spring roll|egg roll|مسخن رول|توران|لومبيا|نيم|رولات
+    foul: فول|قلابه|فول مدمس|ful|fava bean|broadbean|باقلاء|بصاره|بيصاره|باجيلا
+    tamees: تميس|خبز ملوح|خبز نان|خبز مفرود|خبز براتا|فطير|tamees|naan|paratha|flatbread|كيما نان
+    hummus: حمص بالطحينه|مسبحه|فته حمص|hummus|لبلابي|دوباره|كشك باذنجان|فاروفا
+    mutabbal: متبل|بابا غنوج|baba ghanoush|غواكامولي مدخن
     labneh: لبنه|labneh
     garlicsauce: صلصه ثوميه|ثوميه|توميه|garlic sauce
     tahini: طحينه|صوص طحينه|tahini
@@ -137,99 +137,99 @@ public enum DishArt {
     butter: زبده|مارجرين|butter|margarine
     taboula: تبوله|tabbouleh|taboula
     fattoush: فتوش|fattoush
-    salad: سلطه|سلطه خضراء|سلطه يونانيه|سلطه جرجير|salad
+    salad: سلطه|سلطه خضراء|سلطه يونانيه|سلطه جرجير|salad|غادو غادو|بودا بول|بيكو دي غايو|سلطه جانبيه
     caesar: سلطه سيزر|caesar salad
-    yogurtcucumber: سلطه زبادي بالخيار|سلطه روب|tzatziki
-    coleslaw: كول سلو|سلطه كول سلو|سلطه بطاطس|كيمتشي|coleslaw|kimchi
-    grapeleaves: ورق عنب|كبيبه حائل|ممبار|grape leaves|grape leaf
+    yogurtcucumber: سلطه زبادي بالخيار|سلطه روب|tzatziki|جاجيك|تاراتور|ماست وخيار|رايتا
+    coleslaw: كول سلو|سلطه كول سلو|سلطه بطاطس|كيمتشي|coleslaw|kimchi|زاوركراوت مخلل
+    grapeleaves: ورق عنب|كبيبه حائل|ممبار|grape leaves|grape leaf|دولمه|يبرق|يالنجي|دولماديس|دولما
     stuffedzucchini: محشي|محشي كوسا|كوسا باللبن
     stuffedpepper: محشي فلفل|محشي مشكل|stuffed pepper
-    molokhia: ملوخيه|سبانخ باللحم|بالاك بانير|molokhia
-    okra: باميه|okra
+    molokhia: ملوخيه|سبانخ باللحم|بالاك بانير|molokhia|قورمه سبزي|تيكل غومن|كادو
+    okra: باميه|okra|ملاح|بيندي
     vegstew: ايدام خضار|ايدام|مشكل خضار باللحم|فاصوليا خضراء باللحم|قرع باللحم|بازلاء باللحم|كاري خضار|vegetable stew
-    chickenstew: ايدام دجاج|طاجن دجاج|دجاج كونغ باو|دجاج حامض حلو|chicken stew
-    meatstew: سلته|فحسه|طاجن لحم|بطاطس باللحم|كرشه|نهاري|كراهي|كراهي لحم|طنجيه|لحم بالصوص البني|بيف ستروجانوف|كفته بالبطاطس|كفته داوود باشا|كاري لحم|تشيلي كون كارني|لحم بالبروكلي|stew|goulash
-    curry: كاري|كاري دجاج|كورما|كورما دجاج|دال|دال عدس|curry
-    butterchicken: دجاج بالزبده|دجاج تكا ماسالا|butter chicken|tikka masala
-    moussaka: مسقعه|باذنجان مقلي|محشي باذنجان|moussaka
+    chickenstew: ايدام دجاج|طاجن دجاج|دجاج كونغ باو|دجاج حامض حلو|chicken stew|طاجين الزيتون|طاجين دجاج|دجاج كاتشياتوري|بابريكاش|ادوبو
+    meatstew: سلته|فحسه|طاجن لحم|بطاطس باللحم|كرشه|نهاري|كراهي|كراهي لحم|طنجيه|لحم بالصوص البني|بيف ستروجانوف|كفته بالبطاطس|كفته داوود باشا|كاري لحم|تشيلي كون كارني|لحم بالبروكلي|stew|goulash|تشريب|عروق|سماقيه|طاجن عكاوي|طاجن ورقه|مغش|كادهاي|داك غالبي|زاوربراتن|ساتسيفي|تشاخوخبيلي|دورو وات|زيغني|روبا فييخا|غولاش|كاري كاري|كوك او فان|بيف بورغينيون|كالديريتا|مينودو|اخي دي غايينا|رومازافا|بوبوتي|كيما مطر|كيما|مافيه
+    curry: كاري|كاري دجاج|كورما|كورما دجاج|دال|دال عدس|curry|فسنجان|خورشت|كاري مطر|تشانا|راجما|الو غوبي|الو ماتار|بينغان بهارتا|شيرو|مسير|بيايناتو|لحم روغان|لحم فيندالو|دجاج فيندالو|قورمه|قورمه لحم|دجاج كوركما|دجاج تشيتيناد|دجاج كراهي|رندانغ|لحم الحلو|دجاج مولي|ياسا
+    butterchicken: دجاج بالزبده|دجاج تكا ماسالا|butter chicken|tikka masala|مطر بانير|كادهاي بانير|ساتسيفي بالجوز
+    moussaka: مسقعه|باذنجان مقلي|محشي باذنجان|moussaka|امام بايلدي|كارني ياريك|هنكار بغندي|راتاتوي|باستيتسيو|موساكا
     koshari: كشري|koshari
     bechamel: مكرونه بشاميل|مكرونه بالبشاميل|ماك اند تشيز|بطاطس بالفرن|macaroni and cheese|mac and cheese|casserole
     lasagna: لازانيا|lasagna|lasagne
-    spaghetti: سباغيتي|سباغيتي بولونيز|مكرونه باللحم|spaghetti|bolognese
-    alfredo: مكرونه الفريدو|مكرونه وايت صوص|مكرونه بيستو|مكرونه بالجبن|alfredo|fettuccine
-    redpasta: مكرونه بالصلصه|مكرونه بينك صوص|مكرونه ارابياتا|رافيولي|نوكي|ravioli|gnocchi
+    spaghetti: سباغيتي|سباغيتي بولونيز|مكرونه باللحم|spaghetti|bolognese|باستو صومالي
+    alfredo: مكرونه الفريدو|مكرونه وايت صوص|مكرونه بيستو|مكرونه بالجبن|alfredo|fettuccine|كاتشو|لينغويني
+    redpasta: مكرونه بالصلصه|مكرونه بينك صوص|مكرونه ارابياتا|رافيولي|نوكي|ravioli|gnocchi|رشته|بيني
     pasta: معكرونه|مكرونه|سلطه معكرونه|pasta|macaroni|penne|noodle pasta
-    noodles: نودلز|اندومي|رامن|شعيريه|تشاو مين|باد تاي|noodle|ramen|vermicelli
+    noodles: نودلز|اندومي|رامن|شعيريه|تشاو مين|باد تاي|noodle|ramen|vermicelli|لاغمان|خاو سوي|سوبا|جابتشاي|رابوكي|نينغميون|اسام لاكسا|كاري لاكسا|شار كواي|بانسيت|باد سي|اودون|رشته ايرانيه|باد كرا|لو مين|تشاو فون|جاجانغميون|فو|ياكيسوبا|مي قورينق|بون
     falafel: فلافل|طعميه|falafel
     falafelwrap: ساندويتش فلافل|راب فلافل|falafel wrap
-    wrap: شاورما|راب|بوريتو|تورتيلا دجاج|صاروخ|كباب اسكندر|shawarma|wrap|burrito|gyro
+    wrap: شاورما|راب|بوريتو|تورتيلا دجاج|صاروخ|كباب اسكندر|shawarma|wrap|burrito|gyro|دونر|جيروس|تشيميتشانغا|انتشيلادا|تانتوني
     shawarmaplate: شاورما عربي|شاورما دجاج صحن|شاورما لحم صحن|shawarma plate
-    kibbeh: كبه|كبه مقليه|بطاطس كروكيت|kibbeh|croquette
+    kibbeh: كبه|كبه مقليه|بطاطس كروكيت|kibbeh|croquette|مانتي|تورتيني|منتو افغاني|خنكالي|بيروغي|منتو|مومو|باو|دمبلينغ|غيوزا|شو ماي|شياو لونغ|ماندو|هار غاو|بيلميني|شيش برك|اشك|فارينيكي
     zaatarbread: مناقيش|مناقيش زعتر|زعتر|زعتر بالزيت|كمون|zaatar
-    cheesebread: مناقيش جبن|مناقيش لبنه|فطاير جبن|فطير بالجبن|فطاير لحم|مناقيش لحم|كالزوني|cheese bread
-    toast: خبز ابيض|توست|توست محمص|فرنش توست|شابوره|خبز البريوش|خبز بيض|toast|white bread|rusk
+    cheesebread: مناقيش جبن|مناقيش لبنه|فطاير جبن|فطير بالجبن|فطاير لحم|مناقيش لحم|كالزوني|cheese bread|خاتشابوري|بيروغي جبن|لانغوش
+    toast: خبز ابيض|توست|توست محمص|فرنش توست|شابوره|خبز البريوش|خبز بيض|toast|white bread|rusk|بروسكيتا|بانيني
     browntoast: خبز اسمر|خبز الجاودار|خبز شوفان|خبز نخاله|خبز ذره|brown bread|rye bread|whole wheat bread
-    pita: خبز|خبز عربي|خبز تورتيلا|خبز شباتي|خبز رقاق|خبز صاج|لحوح|pita|tortilla|chapati
-    brownpita: خبز بر|خبز عربي بر|خبز الشعير|خبز قرصان
-    samoli: خبز صامولي|صامولي|خبز فرنسي|خبز ايطالي|baguette|french bread|roll
-    croissant: كرواسون|croissant
-    bagel: بيقل|كعك بالسمسم|bagel
-    bun: خبز البرجر|خمير|خبز محلي|مافن انجليزي|bun|english muffin|biscuit bread
-    burger: برجر|برجر لحم|burger|hamburger|cheeseburger
+    pita: خبز|خبز عربي|خبز تورتيلا|خبز شباتي|خبز رقاق|خبز صاج|لحوح|pita|tortilla|chapati|بوري|حلوه بوري|اريبا
+    brownpita: خبز بر|خبز عربي بر|خبز الشعير|خبز قرصان|كسره سودانيه|بولينتا فطيره
+    samoli: خبز صامولي|صامولي|خبز فرنسي|خبز ايطالي|baguette|french bread|roll|صمون|كسكروت|بانديسال|بالك اكمك|بطاطس محشي بالخبز
+    croissant: كرواسون|croissant|كاهي|بان او شوكولا|كرونات|كانيليه
+    bagel: بيقل|كعك بالسمسم|bagel|كعكه جبنه بالسمسم|سيميت|كعك القدس
+    bun: خبز البرجر|خمير|خبز محلي|مافن انجليزي|bun|english muffin|biscuit bread|بوغاتشا|اتشما|بريوش|باو دي كيجو|كونتشا|انسايمادا|سكونز|باني تشاو|كروك|كاتلامه|بانيتوني|هوتوك|ميلون بان
+    burger: برجر|برجر لحم|burger|hamburger|cheeseburger|باف باجي|فادا باف
     chickenburger: برجر دجاج|برجر سمك|برجر نباتي|chicken burger|fish burger|chicken sandwich
-    sandwich: ساندويتش|كلوب ساندويتش|افوكادو توست|sandwich|sub
-    pizza: بيتزا|pizza
+    sandwich: ساندويتش|كلوب ساندويتش|افوكادو توست|sandwich|sub|بان مي|كاتسو ساندو|سموربرود|لوبستر رول
+    pizza: بيتزا|pizza|صفيحه|لحم بعجين|توشكا
     pepperoni: بيتزا بيبروني|بيتزا ببروني|pepperoni pizza|pepperoni
-    taco: تاكو|taco
-    sushi: سوشي|كيمباب|sushi
-    stirfry: فاهيتا|سجق اسكندراني|كبده اسكندراني|stir fry|fajita|chow mein
-    quesadilla: كيساديا|مسخن|بسطيله|quesadilla
-    nachos: ناتشوز|تورتيلا شيبس|nacho|tortilla chip|corn chip
-    sweet: كنافه|حلا|حلوي|بلاليط|knafeh|kunafa|dessert
+    taco: تاكو|taco|تاميه
+    sushi: سوشي|كيمباب|sushi|تشيراشي|بوكي|تيماكي|اونيغيري
+    stirfry: فاهيتا|سجق اسكندراني|كبده اسكندراني|stir fry|fajita|chow mein|بيبيمباب|كانغ باو|بيغوس|سوغار|تشوب سوي
+    quesadilla: كيساديا|مسخن|بسطيله|quesadilla|جلاش|رقاق باللحم المفروم|غوزلمه|محاجب|روتي|مرتبق|كاتمر|دبلز|بولاني|توستادا|غاليت
+    nachos: ناتشوز|تورتيلا شيبس|nacho|tortilla chip|corn chip|تشيلاكيليس
+    sweet: كنافه|حلا|حلوي|بلاليط|knafeh|kunafa|dessert|مدلوقه|كعكه جبنه|هيطليه|قطايف عصافيري|كيليويلي حلو
     basbousa: بسبوسه|هريسه حلو|نموره|basbousa
-    baklava: بقلاوه|وربات|baklava
-    luqaimat: لقيمات|عوامه|بلح الشام|مشبك|خنفروش|زلابيه|dumpling dessert
-    maamoul: معمول|غريبه|كعك العيد|مقرود|بيتي فور|maamoul|shortbread
-    kleija: كليجا|قطايف|كعك|kleija
-    umali: ام علي|حلاوه الجبن|عاشوراء|umm ali|bread pudding
-    pudding: مهلبيه|كاسترد|سحلب|بودينج|بودينج شيا|pudding|custard
+    baklava: بقلاوه|وربات|baklava|جلاش حلو|غالاكتوبوريكو|ميل فوي|بقلاوه نابلسيه
+    luqaimat: لقيمات|عوامه|بلح الشام|مشبك|خنفروش|زلابيه|dumpling dessert|لقمه القاضي|لزاقيات|رموش الست|صوابع زينب|بمبالوني|لوكوماديس|جولاب جامن|جاليبي|بيسانغ|ماندازي|بف بف|كوكسيستر|داطلي|لونغوش|كرات السمسم
+    maamoul: معمول|غريبه|كعك العيد|مقرود|بيتي فور|maamoul|shortbread|كحك|مقروط|مقروض|كعب الغزال|الفاخوريس|لامينغتون|بريغاديرو
+    kleija: كليجا|قطايف|كعك|kleija|كليجه
+    umali: ام علي|حلاوه الجبن|عاشوراء|umm ali|bread pudding|موي موي
+    pudding: مهلبيه|كاسترد|سحلب|بودينج|بودينج شيا|pudding|custard|مديده|كازان ديبي|سوتلاتش|فرني|كير هندي|شله زرد|ميشتي دوي|راسمالاي|كريم بروليه|كريما كتالانا|ترايفل|دولسي دي ليتشي|اتشما حليب
     ricepudding: رز بحليب|rice pudding
     flan: كريم كراميل|creme caramel|flan
     chocolatecake: كيك شوكولاته|مولتن كيك|كب كيك|chocolate cake|fudge cake
     cheesecake: تشيز كيك|سان سباستيان|cheesecake
-    datecake: كيك تمر|كيك انجليزي|تيراميسو|كيكه لوتس|كيكه الجزر|كيكه العسل|tiramisu|carrot cake|fruitcake|gingerbread
-    cake: كيك|كيكه|ريد فيلفت|cake
-    donut: دونات|سينابون|كيك بوبس|donut|doughnut|cinnamon roll|sweet roll
-    icecream: ايس كريم|جيلاتو|فروزن يوغرت|سوربيه|موتشي|ساندويتش ايس كريم|ice cream|gelato|frozen yogurt|sorbet|sherbet
+    datecake: كيك تمر|كيك انجليزي|تيراميسو|كيكه لوتس|كيكه الجزر|كيكه العسل|tiramisu|carrot cake|fruitcake|gingerbread|كعكه القمر|زاخر|مالفا
+    cake: كيك|كيكه|ريد فيلفت|cake|بافلوفا|زاخر تورته|كيك التوفي
+    donut: دونات|سينابون|كيك بوبس|donut|doughnut|cinnamon roll|sweet roll|شباكيه|تشوروس|باني بوري|بروفيترول|لفايف قرفه
+    icecream: ايس كريم|جيلاتو|فروزن يوغرت|سوربيه|موتشي|ساندويتش ايس كريم|ice cream|gelato|frozen yogurt|sorbet|sherbet|بوظه|دوندورما|بينغسو|هالو هالو|كولفي|افوغاتو|تشيندول|بستني|بارفيه|هوكي بوكي
     chocolate: شوكولاته|شوكولاته بالحليب|بروتين بار|شوكولاته بالبندق|chocolate|chocolate bar|protein bar|candy bar|milk chocolate
     darkchocolate: شوكولاته داكنه|كاكاو|ترافل شوكولاته|dark chocolate|cocoa|cocoa powder|truffle
-    cookies: كوكيز|cookie
-    biscuits: بسكويت|ويفر|برازق|biscuit|wafer|graham cracker
+    cookies: كوكيز|cookie|بلوندي|باركي|رايس كريسبي
+    biscuits: بسكويت|ويفر|برازق|biscuit|wafer|graham cracker|تاياكي|بيسكوتي|مادلين|ماكرون|انزاك|تايياكي
     crackers: كراكرز|كعك رز|cracker|rice cake|crispbread
-    brownie: براونيز|brownie
-    pancakes: بان كيك|تشباب|pancake
-    crepe: كريب|crepe
+    brownie: براونيز|brownie|حلي قهوه
+    pancakes: بان كيك|تشباب|pancake|بغرير|بليني|بوفرتيس|كاك انجيرو|انجيرا|هوبرز|اوتابام|ادلي|كايزرشمارن|دوراياكي|مارتاباك حلو|بروتين بان كيك
+    crepe: كريب|crepe|ماسالا دوسا|دوسا|بريك بالبيض
     waffle: وافل|waffle
     muffin: مافن|كب كيك فانيلا|muffin|cupcake
-    pie: فطيره تفاح|تارت|pie|tart|strudel|pastry
+    pie: فطيره تفاح|تارت|pie|tart|strudel|pastry|باستيل دي ناتا|سماقيه حلوه|كانولي|ميلوف|فطيره لحم|فطيره ستيك|فطيره دجاج|بيف ويلينغتون|باتي|سوسج رول
     popcorn: فشار|popcorn
-    chips: شيبس|بطاطس شيبس|رقايق الذره بالجبن|chip|crisp|potato chip|puff
+    chips: شيبس|بطاطس شيبس|رقايق الذره بالجبن|chip|crisp|potato chip|puff|بيل بوري|فوشكا
     pretzel: برتزل|pretzel
-    marshmallow: مارشميلو|marshmallow
-    candy: حلوي صلبه|جيلي بين|علكه|راحه الحلقوم|candy|candies|gum|gummy|jellybean
+    marshmallow: مارشميلو|marshmallow|سمورز
+    candy: حلوي صلبه|جيلي بين|علكه|راحه الحلقوم|candy|candies|gum|gummy|jellybean|من السما|گز|تشورتشخيلا|دورين
     jello: جيلي|gelatin|gelatin dessert
-    halawa: حلاوه طحينيه|حلاوه|halva|halavah|halawa
+    halawa: حلاوه طحينيه|حلاوه|halva|halavah|halawa|راحه|برفي|لادو|بولتونغ حلو
     cheeseslices: جبن شرايح|جبن شيدر|جبن مثلثات|cheese|cheese slice|processed cheese|cheddar
-    hardcheese: جبن|جبن سويسري|جبن جودا|جبن بارميزان|جبن قشقوان|parmesan|swiss cheese|gouda|emmental
+    hardcheese: جبن|جبن سويسري|جبن جودا|جبن بارميزان|جبن قشقوان|parmesan|swiss cheese|gouda|emmental|خاتشابوري جبن
     feta: جبن فيتا|جبن حلومي|جبن نابلسي|جبن عكاوي|جبن ماعز|feta|halloumi|goat cheese
     mozzarella: جبن موزاريلا|موزاريلا|mozzarella
-    cottage: جبن قريش|جبن ريكوتا|cottage cheese|ricotta
-    creamcheese: جبن كريمي|قشطه|كريمه حامضه|كريمه|cream cheese|cream|sour cream|whipped cream
-    yogurt: زبادي|روب|yogurt|yoghurt
+    cottage: جبن قريش|جبن ريكوتا|cottage cheese|ricotta|جمي
+    creamcheese: جبن كريمي|قشطه|كريمه حامضه|كريمه|cream cheese|cream|sour cream|whipped cream|قيمر|بانا كوتا|شاهي بانير|فالوده
+    yogurt: زبادي|روب|yogurt|yoghurt|راسغولا
     milk: حليب|حليب نوق|milk
     chocomilk: حليب شوكولاته|ميلك شيك شوكولاته|ميلك شيك|موكا|chocolate milk|milkshake|shake|mocha
-    laban: لبن|لبن عيران|كفير|شاكريه|كبه لبنيه|ششبرك|laban|buttermilk|kefir|ayran
-    nutmilk: سوبيا|حليب لوز|حليب صويا|حليب شوفان|حليب جوز الهند|حليب مكثف|almond milk|soymilk|soy milk|oat milk|coconut milk|rice milk
+    laban: لبن|لبن عيران|كفير|شاكريه|كبه لبنيه|ششبرك|laban|buttermilk|kefir|ayran|لاسي مالح|ملاح روب
+    nutmilk: سوبيا|حليب لوز|حليب صويا|حليب شوفان|حليب جوز الهند|حليب مكثف|almond milk|soymilk|soy milk|oat milk|coconut milk|rice milk|اورتشاتا
     almonds: لوز|almond
     walnuts: جوز|جوز عين الجمل|عين جمل|بيكان|walnut|pecan
     cashews: كاجو|cashew
@@ -246,35 +246,35 @@ public enum DishArt {
     cornflakes: كورن فليكس|رقايق ارز|corn flake|cornflake|cereal|flake
     granola: جرانولا|موسلي|granola|muesli|granola bar
     quinoa: كينوا|سلطه كينوا|quinoa
-    bulgur: برغل|فريك|bulgur|freekeh
-    couscous: كسكس|couscous
+    bulgur: برغل|فريك|bulgur|freekeh|كيسير|تهديك
+    couscous: كسكس|couscous|مفتول|اتييكيه|شخشوخه|رفيسه
     barley: شعير|barley|farro|wheat
-    lentils: عدس|عدس بحامض|lentil
+    lentils: عدس|عدس بحامض|lentil|قيمه نجفيه|حراق اصبعه|مسير وات|دال بهات|لوبيه بالبقوليات
     chickpeas: حمص|حمص حب|بليله|ترمس|chickpea|garbanzo bean|lupin
-    kidneybeans: فاصوليا حمراء|فاصوليا|kidney bean
-    whitebeans: فاصوليا بيضاء|لوبيا|فول صويا|white bean|navy bean|cowpea|soybean
+    kidneybeans: فاصوليا حمراء|فاصوليا|kidney bean|بابيون كريويو|باندييخا|تشيلي لحم
+    whitebeans: فاصوليا بيضاء|لوبيا|فول صويا|white bean|navy bean|cowpea|soybean|ناتو|لوبيو|غيغانتس|فاصوليا علي
     blackbeans: فاصوليا سوداء|black bean
     edamame: ادامامي|فول اخضر|edamame
     tofu: توفو|تمبيه|ميسو|tofu|tempeh
-    lentilsoup: شوربه عدس|شوربه قرع|lentil soup
+    lentilsoup: شوربه عدس|شوربه قرع|lentil soup|سامبار|شيرو وات|شوربه يقطين|اش رشته
     oatsoup: شوربه شوفان|شوربه حب|حريره|شوربه سمك|شوربه كوارع|oat soup
-    tomatosoup: شوربه طماطم|tomato soup
-    chickensoup: شوربه دجاج|شوربه خضار|شوربه ذره|مرق|مرق دجاج|شوربه بصل|chicken soup|chicken noodle soup|broth|stock|bouillon
+    tomatosoup: شوربه طماطم|tomato soup|رمانيه|شربه|بورش|غازباتشو|ثوكبا|توم يوم|رسام|راسام|شوربه مينستروني|ريبوليتا|كيمتشي جيغاي|سوندوبو|دوينجانغ|جامبونغ|هوت بوت|سينيغانغ|غامبو|مينستروني
+    chickensoup: شوربه دجاج|شوربه خضار|شوربه ذره|مرق|مرق دجاج|شوربه بصل|chicken soup|chicken noodle soup|broth|stock|bouillon|ابگوشت|سوتو ايام|سامغيتانغ|سيولونغتانغ|بويابيس|بولالو|سانكوتشو|دجاج تينولا|كلام تشاودر|لامبريه حساء|توم كا|بوزوليه|حليم
     mushroomsoup: شوربه فطر|شوربه بروكلي|mushroom soup|cream soup
-    coffee: قهوه|امريكانو|قهوه سوداء|كولد برو|قهوه بارده|coffee|americano|cold brew
+    coffee: قهوه|امريكانو|قهوه سوداء|كولد برو|قهوه بارده|coffee|americano|cold brew|سلغم حار
     espresso: اسبريسو|قهوه تركيه|espresso|turkish coffee
     arabiccoffee: قهوه عربيه|arabic coffee
     latte: لاتيه|فلات وايت|كورتادو|سبانش لاتيه|قهوه نسكافيه|نسكافيه|latte|flat white|cortado
     cappuccino: كابتشينو|كراميل ماكياتو|cappuccino|macchiato
     icedlatte: ايس لاتيه|ايس امريكانو|فرابتشينو|iced latte|iced coffee|frappe|frappuccino
-    karak: شاي بالحليب|كرك|شاي عدني|karak|milk tea|chai
+    karak: شاي بالحليب|كرك|شاي عدني|karak|milk tea|chai|تيه تاريك|ماسالا شاي
     tea: شاي|شاي مثلج|كركديه|بابونج|tea|iced tea|black tea
     greentea: شاي اخضر|شاي ماتشا|ماتشا|green tea|matcha
     orangejuice: عصير برتقال|orange juice
     mangojuice: عصير مانجو|قمر الدين|عصير كوكتيل|mango juice|nectar
-    lemonade: ليمون بالنعناع|عصير ليمون|عصير ليمونادة|ماء بالليمون|lemonade|lemon juice|lime juice
+    lemonade: ليمون بالنعناع|عصير ليمون|عصير ليمونادة|ماء بالليمون|lemonade|lemon juice|lime juice|موهيتو
     applejuice: عصير تفاح|عصير اناناس|عصير قصب|عصير|apple juice|pineapple juice|juice
-    berryjuice: فيمتو|عصير رمان|عصير توت|عصير فراوله|عصير بطيخ|جلاب|cranberry juice|pomegranate juice|berry juice|juice cocktail|fruit punch|punch
+    berryjuice: فيمتو|عصير رمان|عصير توت|عصير فراوله|عصير بطيخ|جلاب|cranberry juice|pomegranate juice|berry juice|juice cocktail|fruit punch|punch|سلغم|كفاس|سموذي توت بري|شربت
     grapejuice: عصير عنب|grape juice
     carrotjuice: عصير جزر|carrot juice
     tomatojuice: عصير طماطم|tomato juice|vegetable juice
@@ -283,10 +283,10 @@ public enum DishArt {
     energy: مشروب طاقه|مشروب رياضي|ميرندا|شراب شعير|energy drink|sports drink|orange soda|malt beverage
     water: ماء|مياه|water
     coconutwater: ماء جوز الهند|coconut water
-    smoothie: سموذي|ميلك شيك فراوله|عصير موز|عصير افوكادو|smoothie
+    smoothie: سموذي|ميلك شيك فراوله|عصير موز|عصير افوكادو|smoothie|بينا كولادا
     protein: واي بروتين|بروتين|protein powder|whey|whey protein|protein shake
     soup: شوربه|حساء|soup
-    bread: عيش|bread
+    bread: عيش|bread|فوكاتشيا
     beans: بقوليات|bean|pinto bean|legume
     drink: مشروب|شراب|drink|beverage
     hotchocolate: شوكولاته ساخنه|كاكاو بالحليب|hot chocolate|hot cocoa|cocoa mix

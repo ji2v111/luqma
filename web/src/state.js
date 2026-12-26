@@ -37,7 +37,7 @@ class Disk {
   }
 }
 const failed = e => { console.error(e); app.saveError = L('ما قدرنا نحفظ التغيير.') + ' ' + (e?.message ?? ''); refresh(); };
-/** Progress photos and photos waiting for Claude. They never enter the backup or the sync. */
+/** Progress photos and photos waiting to be read. Progress photos go into the backup file; none of them sync. */
 export const Photos = {
   put: (id, blob) => wait(app.db.transaction('photos', 'readwrite').objectStore('photos').put(blob, id)),
   get: id => wait(app.db.transaction('photos').objectStore('photos').get(id)),
@@ -97,6 +97,27 @@ export const app = {
     if (done) app.show(done);
     refresh();
     return true;
+  },
+  // The user's own copy: one file that this app opens again, on the web or on iPhone.
+  async exportAll() {
+    const photos = {};
+    for (const m of app.store.all('measure')) if (m.photo) { const b = await Photos.get(m.photo).catch(() => null); if (b) photos[m.photo] = await base64(b); }
+    return app.store.backup(photos);
+  },
+  async importAll(text) {
+    const photos = app.store.restore(text);
+    for (const [k, v] of Object.entries(photos)) if (typeof v === 'string') await Photos.put(k, new Blob([Uint8Array.from(atob(v), c => c.charCodeAt(0))], { type: 'image/jpeg' })).catch(failed);
+    Cloud.changed(); refresh();
+  },
+  /** Leaves nothing of the user's on this device. False when the linked server could not be told to erase as well. */
+  async eraseAll() {
+    const told = !Cloud.link || await Cloud.disconnect();
+    Cloud.jobs = []; Cloud.keepJobs();
+    await Photos.clear().catch(() => {});
+    app.store.eraseAll(); app.store.setMeta('cursor', null); app.store.setMeta('lastSync', null);
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('luqma.') && !['luqma.theme', 'luqma.lang'].includes(k)) localStorage.removeItem(k); } catch { /* private mode */ }
+    app.tab = 'today'; app.day = Day.key(); refresh();
+    return told;
   },
   show(text) { app.toast = { text, id: newID() }; const id = app.toast.id; refresh(); setTimeout(() => { if (app.toast?.id === id) { app.toast = null; refresh(); } }, 2200); },
   get settings() { return app.journal.settings; },
