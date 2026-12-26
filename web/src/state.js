@@ -119,6 +119,13 @@ export const app = {
     app.tab = 'today'; app.day = Day.key(); refresh();
     return told;
   },
+  /** Once a week the goal follows the user's own diary; say so when it moved enough to notice. */
+  retune() {
+    if (!app.journal.isSetUp) return;
+    const s = app.settings.tuning?.day, by = app.journal.retune();
+    if (s !== app.settings.tuning?.day) Cloud.changed();
+    if (Math.abs(by) >= 30) app.show(by > 0 ? L('زاد هدفك %@ سعرة حسب سجلك', Fmt.int(by)) : L('نقص هدفك %@ سعرة حسب سجلك', Fmt.int(-by)));
+  },
   show(text) { app.toast = { text, id: newID() }; const id = app.toast.id; refresh(); setTimeout(() => { if (app.toast?.id === id) { app.toast = null; refresh(); } }, 2200); },
   get settings() { return app.journal.settings; },
   get profile() { return app.journal.profile; },

@@ -343,6 +343,16 @@ public struct Reminder: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+/// Worked out once a week from the user's own diary, and kept in the settings so every device and the server agree.
+public struct Tuning: Codable, Hashable, Sendable {
+    /// First day of the week it was worked out in.
+    public var day: String
+    /// Added to the formula's daily burn.
+    public var kcal: Double
+    /// Set for someone who trains with weights.
+    public var proteinG: Double?
+}
+
 public struct AppSettings: Record, Hashable {
     public static let kind = "settings"
     public var id = "me"
@@ -368,7 +378,13 @@ public struct AppSettings: Record, Hashable {
     public var showTimestamps = true
     public var reminders: [Reminder] = []
     public var recalcWeightKg: Double?
+    public var tuning: Tuning?
+    public var useTuning = true
+    /// Nil until the user decides: on while the macros are the app's own.
+    public var proteinByWeight: Bool?
     public init() {}
+    public var tunedCalories: Double { useTuning ? tuning?.kcal ?? 0 : 0 }
+    public var tunedProtein: Double? { proteinByWeight ?? (split == .standard) ? tuning?.proteinG : nil }
 }
 
 // MARK: Days and number formatting

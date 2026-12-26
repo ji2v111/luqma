@@ -107,12 +107,12 @@ struct RootView: View {
         .popup(item: $model.sheet) { SheetView(sheet: $0) }
         .onChange(of: tab) { _, t in Self.last = t }
         .onAppear { model.covered = 0 }
-        .task { await Steps.shared.sync(model) }
+        .task { model.retune(); await Steps.shared.sync(model) }
         .onChange(of: phase) { old, p in
             guard p == .active else { return }
             // After midnight, move from "yesterday's today" to the new day.
             if model.day == Day.add(Day.key(), -1), old == .background { model.day = Day.key() }
-            model.cloud.soonSync(0.5)
+            model.retune(); model.cloud.soonSync(0.5)
             Task { await Steps.shared.sync(model) }
         }
     }

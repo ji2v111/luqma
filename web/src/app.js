@@ -87,7 +87,7 @@ function demo() {
   }
   for (let w = 0; w < 9; w++) j.logMeasure('weight', 84 - w * 0.27, Day.add(today, -28 + w * 3));
   j.store.save('exercise', { id: newID(), date: today, name: 'مشي سريع (6.5 كم/س)', isCardio: true, minutes: 30, calories: 160, sets: 0, reps: 0, weightKg: 0 });
-  j.store.save('fast', { id: newID(), start: toRef() - 5 * 3600, goalHours: 16 }); j.setSettings({ showFasting: true });
+  j.store.save('fast', { id: newID(), start: toRef() - 5 * 3600, goalHours: 16 }); j.setSettings({ showFasting: true }); j.retune();
 }
 
 async function worker() {
@@ -117,8 +117,9 @@ async function worker() {
   addEventListener('popstate', e => Nav.popped(e));
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (app.adding) { app.adding = false; refresh(); } else if (!app.dialog && !app.menu) app.layers.at(-1)?.nav.close(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { app.applyTheme(); refresh(); });
+  app.retune();
   let today = Day.key();
-  const midnight = () => { if (document.hidden || Day.key() === today) return; if (app.day === today) app.day = Day.key(); today = Day.key(); refresh(); };
+  const midnight = () => { if (document.hidden || Day.key() === today) return; if (app.day === today) app.day = Day.key(); today = Day.key(); app.retune(); refresh(); };
   document.addEventListener('visibilitychange', midnight); setInterval(midnight, 30000);
   if (history.state?.depth) history.replaceState(null, '');
   document.getElementById('app').textContent = '';

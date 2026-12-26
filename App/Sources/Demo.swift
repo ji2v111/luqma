@@ -37,7 +37,7 @@ extension AppModel {
         for w in 0..<9 { try journal.logMeasure(.weight, 84 - Double(w) * 0.27, day: Day.add(today, -28 + w * 3)) }
         try journal.store.save(ExerciseEntry(date: today, name: "مشي سريع (6.5 كم/س)", isCardio: true, minutes: 30, calories: 160))
         try journal.store.save(Fast(start: Date().addingTimeInterval(-5 * 3600), goalHours: 16))
-        var s = journal.settings; s.showFasting = true; try journal.update(settings: s)
+        var s = journal.settings; s.showFasting = true; try journal.update(settings: s); try journal.retune()
     }
     #endif
 }

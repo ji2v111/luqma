@@ -65,6 +65,7 @@ public final class Journal {
         var s = settings
         s.recalcWeightKg = p.startWeightKg
         try update(settings: s)
+        try retune(today: today)
     }
 
     // MARK: Goals
@@ -74,7 +75,24 @@ public final class Journal {
     }
 
     /// The calorie goal only moves when the user accepts a recalculation, so it is based on `recalcWeightKg`.
-    public var suggestedCalories: Double { GoalMath.calories(profile, weightKg: settings.recalcWeightKg ?? profile.startWeightKg) }
+    public var suggestedCalories: Double { GoalMath.calories(profile, weightKg: settings.recalcWeightKg ?? profile.startWeightKg, tuned: settings.tunedCalories) }
+
+    /// Once a week, compares what was eaten with how the weight moved over the last four weeks. Returns how far the calorie goal moved.
+    @discardableResult public func retune(today: String = Day.key()) throws -> Double {
+        let week = Day.add(today, 1 - Day.weekday(today))
+        guard isSetUp, settings.tuning?.day != week else { return 0 }
+        let old = suggestedCalories, first = Day.add(week, -28), last = Day.add(week, -1)
+        let days = (0..<28).map { Day.add(first, $0) }
+        let net = try summaries(days).filter { $0.food.calories >= 800 }.map(\.netCalories)
+        let p = profile, seen = try measures(.weight).filter { $0.date >= first && $0.date <= last }
+        let weights = seen.compactMap { m in days.firstIndex(of: m.date).map { (x: Double($0), kg: m.value) } }
+        let lifts = try store.between(ExerciseEntry.self, first, today).filter { !$0.isCardio }.count
+        var s = settings
+        s.tuning = Tuning(day: week, kcal: GoalMath.correction(net: net, weights: weights) { GoalMath.maintenance(p, weightKg: $0) } ?? 0,
+                          proteinG: lifts >= 2 || p.goals.contains(GoalMath.muscle) ? (try weight(on: today) * GoalMath.proteinPerKg).rounded() : nil)
+        try update(settings: s)
+        return settings.customCalories == nil ? suggestedCalories - old : 0
+    }
 
     /// True after a 4.5 kg (10 lb) change since the goal was last worked out.
     public func needsRecalculation() throws -> Bool {
@@ -85,13 +103,16 @@ public final class Journal {
         var s = settings
         s.recalcWeightKg = try weight()
         s.customCalories = nil
+        s.tuning = nil   // it belongs to the old plan, so it is worked out again
         try update(settings: s)
+        try retune()
     }
 
     public func goal(on day: String, exercise: Double = 0) -> DayGoal {
-        let d = settings.weekdayGoals[Day.weekday(day)] ?? DailyGoal(calories: settings.customCalories ?? suggestedCalories, split: settings.split)
+        let own = settings.weekdayGoals[Day.weekday(day)], protein = own == nil ? settings.tunedProtein ?? 0 : 0
+        let d = own ?? DailyGoal(calories: settings.customCalories ?? suggestedCalories, split: settings.split)
         func full(_ kcal: Double) -> Nutrients {
-            var n = GoalMath.defaultMicros(sex: profile.sex, calories: kcal) + GoalMath.macros(calories: kcal, split: d.split)
+            var n = GoalMath.defaultMicros(sex: profile.sex, calories: kcal) + GoalMath.macros(calories: kcal, split: d.split, proteinG: protein)
             for (k, v) in settings.nutrientGoals { if let key = Nutrient(rawValue: k) { n.set(key, v) } }
             return n
         }
@@ -130,7 +151,7 @@ public final class Journal {
         let s = try summary(day)
         guard s.food.calories >= 1000 else { return nil }
         let w = try weight(on: day)
-        return GoalMath.projectedWeight(current: w, maintenance: GoalMath.maintenance(profile, weightKg: w), netCalories: s.netCalories)
+        return GoalMath.projectedWeight(current: w, maintenance: GoalMath.maintenance(profile, weightKg: w) + settings.tunedCalories, netCalories: s.netCalories)
     }
 
     // MARK: Food
@@ -140,6 +161,14 @@ public final class Journal {
     }
     public func copy(_ entries: [DiaryEntry], to day: String, meal: Int? = nil) throws {
         try store.save(all: entries.map { DiaryEntry(date: day, meal: meal ?? $0.meal, portion: $0.portion, quick: $0.quick) })
+    }
+
+    /// Plain foods people have at breakfast, lunch, dinner and in between, for a diary with no habits yet.
+    static let mealIdeas = [["بيض مسلوق", "فول مدمس", "خبز عربي بر", "لبنة", "شكشوكة", "شوفان جاف", "تميس"], ["كبسة دجاج", "صدر دجاج مشوي", "رز بسمتي مطبوخ", "سلطة خضراء", "مندي دجاج", "لبن"], ["شوربة عدس", "شيش طاووق", "سلطة خضراء", "سلمون مطبوخ", "شاورما دجاج", "زبادي يوناني"], ["تمر", "تفاح", "موز", "لوز", "قهوة عربية", "زبادي يوناني"]]
+    /// What to offer first for a meal: the user's own habits there, then common foods. `named` finds a food by its name.
+    public func ideas(meal: Int, limit: Int = 5, named: (String) -> Food?) throws -> [Portion] {
+        let own = try history(meal: meal, byFrequency: true, limit: limit - 1), have = Set(own.map(\.food.id))
+        return Array((own + Self.mealIdeas[min(meal, 3)].compactMap(named).filter { !have.contains($0.id) }.map { Portion(food: $0) }).prefix(limit))
     }
 
     /// Foods from the last 90 days; each keeps the amount last used, as in the history list.
