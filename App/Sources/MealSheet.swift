@@ -32,11 +32,12 @@ struct MealSheet: View {
     private static let art = ["shakshuka", "kabsa", "soup", "dates", "sandwich", "fruit"]
     var body: some View {
         let s = model.summary(), names = model.settings.mealNames
+        let rows = (names.count + 1) / 2, height = CGFloat(150 + rows * 164 + (item.later ? 74 : 0))
         ScrollView {
             VStack(spacing: 18) {
                 VStack(spacing: 2) {
                     Text(L("وين تضيفها؟")).lq(23, .bold).accessibilityAddTraits(.isHeader)
-                    Text([item.name, item.kcal > 0 ? "\(model.energy(item.kcal)) \(model.energyUnit)" : nil].compactMap { $0 }.joined(separator: L("، "))).lq(15, .regular, .mute).multilineTextAlignment(.center).lineLimit(2)
+                    Text(line).lq(15, .regular, .mute).multilineTextAlignment(.center).lineLimit(2)
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(names.indices, id: \.self) { i in tile(i, s.mealTotal(i).calories) }
@@ -46,9 +47,10 @@ struct MealSheet: View {
             .padding(.horizontal, 20).padding(.top, 34).padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize).font(.lq(16)).foregroundStyle(Color.ink)
-        .presentationDetents([.height(CGFloat(150 + (names.count + 1) / 2 * 164 + (item.later ? 74 : 0))), .large])
+        .presentationDetents([.height(height), .large])
         .presentationDragIndicator(.visible).presentationCornerRadius(38).presentationBackground(Color.page)
     }
+    private var line: String { item.kcal > 0 ? item.name + L("، ") + model.energy(item.kcal) + " " + model.energyUnit : item.name }
     private func tile(_ i: Int, _ kcal: Double) -> some View {
         let on = got == i, near = model.day == Day.key() && i == model.mealNow
         return Button {
