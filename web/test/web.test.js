@@ -344,7 +344,7 @@ test('any AI service: key check, model choice, answers, photos and clear errors'
   await p.locator('.askbar textarea').fill('سؤال'); await p.locator('.askbar button').click();
   await p.locator('.ainotice:has-text("وصلت حد الطلبات")').waitFor();
   assert.match(await p.locator('.ainotice .pill').first().innerText(), /1:3\d/); assert.ok(await p.locator('.ainotice .pill').first().isDisabled());
-  assert.equal(await p.locator('.askbar textarea').inputValue(), 'سؤال');
+  await p.waitForFunction(() => document.querySelector('.askbar textarea').value === 'سؤال'); // the question comes back one render after the notice
   const kinds = await p.evaluate(async () => {
     const { readError } = await import('/src/ai.js'), k = (s, m, o) => { const e = readError(s, JSON.stringify(m), { name: 'X', ...o }); return [e.kind, e.until ? Math.round((e.until - Date.now()) / 1000) : null]; };
     return [k(429, { error: { code: 'insufficient_quota' } }), k(402, {}), k(429, { error: { message: 'Please try again in 1m20s. tokens per minute' } }), k(429, [{ error: { details: [{ quotaId: 'GenerateRequestsPerDayPerProject' }, { retryDelay: '34s' }] } }]), k(400, { error: { message: 'API key not valid. Please pass a valid API key.' } }),
