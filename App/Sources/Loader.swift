@@ -1,4 +1,5 @@
 import SwiftUI
+import LuqmaCore
 
 /// Loading: the outer ring of the logo turns once, then the inner ring, then the center, and again.
 /// The measures and the timing are those of brand/source/build.py.
