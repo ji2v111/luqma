@@ -206,7 +206,7 @@ struct KitchenTile: View {
         }
         .frame(maxWidth: 118, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, minHeight: 124, maxHeight: 124, alignment: .topLeading)
-        .background(alignment: .bottomTrailing) { Plate(food, 104).shadow(color: .black.opacity(0.24), radius: 7, y: 6).offset(x: Lang.isEnglish ? 24 : -24, y: 26) }
+        .background(alignment: .bottomTrailing) { Plate(food, 104).shadow(color: .black.opacity(0.24), radius: 7, y: 6).offset(x: 24, y: 26) }
         .background(LinearGradient(colors: [t.top, t.deep.opacity(0.75)], startPoint: .top, endPoint: .bottom)).background(Color.card)
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
     }
@@ -322,7 +322,7 @@ struct KitchenRecipes: View {
         return VStack(alignment: .leading, spacing: 4) { Text(shelf.title).font(.lq(26, .bold)).accessibilityAddTraits(.isHeader); Text(about).font(.lq(14)).opacity(0.85) }
             .foregroundStyle(ai ? Color.white : .ink).frame(maxWidth: 200, alignment: .leading).padding(22).frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
             .background(alignment: .bottomTrailing) {
-                if let food { Plate(food, 150).shadow(color: .black.opacity(0.26), radius: 10, y: 9).offset(x: Lang.isEnglish ? 18 : -18, y: 22) }
+                if let food { Plate(food, 150).shadow(color: .black.opacity(0.26), radius: 10, y: 9).offset(x: 18, y: 22) }
                 else { Round(ai ? "sparkle" : shelf == .people ? "users" : "chef-hat", 84, fill: ai ? .white.opacity(0.18) : .brandSoft, tint: ai ? .white : .brand).padding(24) }
             }
             .background { ShelfGround(ai: ai, tint: Tint.of(shelf.title)) }.clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))

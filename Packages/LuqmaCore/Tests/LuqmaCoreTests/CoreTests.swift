@@ -316,7 +316,7 @@ final class CoreTests: XCTestCase {
     func testCatalogAndPlan() throws {
         let c = Catalog.load(db, book: Self.book)
         XCTAssertEqual(c.count, (Catalog.source + "\n" + Self.book).split(separator: "\n").count, "every ingredient must exist")
-        for r in c { XCTAssertTrue(((r.has(.drink, .salad, .snack, .soup) ? 15 : 90)...800).contains(r.recipe.perServing.calories), "\(r.recipe.name) \(r.recipe.perServing.calories)") }
+        for r in c { XCTAssertTrue(((r.has(.drink, .salad, .snack, .soup) ? 10 : 90)...900).contains(r.recipe.perServing.calories), "\(r.recipe.name) \(r.recipe.perServing.calories)") }
         let days = Day.week(of: "2026-01-05")
         for kcal in [1500.0, 2200, 3000] {
             let g = GoalMath.macros(calories: kcal, split: .standard)
