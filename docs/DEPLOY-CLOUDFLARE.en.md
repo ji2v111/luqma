@@ -132,3 +132,5 @@ When there is an update, open your fork on GitHub and press **Sync fork**. Your 
 
 - From the command line: `npm ci`, `npm run deploy`, then `npx wrangler secret put OWNER_CODE`
 - A site without a server on Cloudflare Pages: build command `npm run build`, output directory `web/dist`. It builds itself without server linking, and each person's data stays on their device
+- The shared recipe book runs on the public Pages site; its code is in `server/src/shared.js`. For your own copy, create a D1 database and bind it to the Pages project as `RECIPES`; the tables are made on the first request. You can also bind Workers AI as `AI` to settle close matches; without it, a recipe very close to an existing one is not added. Then change the address in `web/src/shared.js` and `App/Sources/Shared.swift`
+- To hide a recipe from the book, open the D1 database → **Console** and run `update recipe set hidden=1 where id='…'`; it leaves people's devices at their next daily update

@@ -15,16 +15,25 @@ const cos = (a, b) => { if (a.size > b.size) [a, b] = [b, a]; let t = 0; for (co
 const unit = m => { let n = 0; for (const v of m.values()) n += v * v; n = Math.sqrt(n) || 1; for (const [k, v] of m) m.set(k, v / n); return m; };
 
 export class Alike {
-  /** book: [{ id, names: [name, ...], foods: [[name, grams], ...] }], the recipes every phone already has. */
+  /** book: [{ id, names: [name, ...], foods: [[name, grams], ...] }], the recipes every phone already has.
+      Only the words are read here: a recipe is weighed when a new one shares enough with it, so a book of thousands costs a request little. */
   constructor(book) {
-    this.n = book.length || 1; this.wf = new Map(); this.ff = new Map();
-    for (const r of book) {
-      for (const w of new Set(r.names.flatMap(x => words(x, PLAIN)))) this.wf.set(w, (this.wf.get(w) ?? 0) + 1);
-      for (const f of new Set(r.foods.map(x => this.key(x[0])))) this.ff.set(f, (this.ff.get(f) ?? 0) + 1);
-    }
-    this.list = book.map(r => this.sign(r));
+    this.n = book.length || 1; this.wf = new Map(); this.ff = new Map(); this.book = book; this.keyed = new Map(); this.signed = []; this.at = new Map();
+    book.forEach((r, i) => {
+      const has = k => { const l = this.at.get(k); if (l) l.push(i); else this.at.set(k, [i]); };
+      for (const w of new Set(r.names.flatMap(x => words(x, PLAIN)))) { this.wf.set(w, (this.wf.get(w) ?? 0) + 1); has('n:' + w); }
+      for (const f of new Set(r.foods.map(x => this.key(x[0])))) { this.ff.set(f, (this.ff.get(f) ?? 0) + 1); has('f:' + f); }
+    });
   }
-  key(name) { return words(name, STATE).slice(0, 2).join(' '); }
+  key(name) { let k = this.keyed.get(name); if (k === undefined) { k = words(name, STATE).slice(0, 2).join(' '); if (this.keyed.size < 5000) this.keyed.set(name, k); } return k; }
+  /** The recipes of the book that have most in common with this one, by its weighed foods and the words of its name. */
+  close(r, s, most = 80) {
+    const sum = new Map(), add = (k, v) => { for (const i of this.at.get(k) ?? []) sum.set(i, (sum.get(i) ?? 0) + v); };
+    for (const [f, v] of s.foods) add('f:' + f, v * v);
+    const w = [...new Set(r.names.flatMap(x => words(x, PLAIN)))].map(x => [x, this.rare(this.wf, x)]), all = w.reduce((t, x) => t + x[1], 0) || 1;
+    for (const [x, v] of w) add('n:' + x, v / all);
+    return [...sum].sort((a, b) => b[1] - a[1]).slice(0, most).map(([i]) => (this.signed[i] ??= this.sign(this.book[i])));
+  }
   rare(m, k) { return Math.log(1 + this.n / (1 + (m.get(k) ?? 0))); }
   sign(r) {
     const names = r.names.filter(Boolean).map(x => { const m = new Map(); for (const w of new Set(words(x, PLAIN))) { const t = thirds(w), v = this.rare(this.wf, w) / Math.sqrt(t.length); for (const k of t) m.set(k, (m.get(k) ?? 0) + v); } return unit(m); });
@@ -50,7 +59,7 @@ export class Alike {
   /** The few that come closest, for a closer look by someone who can read. */
   near(r, more = [], n = 6) {
     const s = this.sign(r), out = [];
-    for (const o of [...this.list, ...more.map(x => this.sign(x))]) { if (o.id === r.id) continue; const x = Alike.score(s, o), v = x.food + x.name; if (v >= 0.6 || x.food >= 0.45 || x.name >= 0.4) out.push({ id: o.id, of: o.of, v, same: x.same }); }
+    for (const o of [...this.close(r, s), ...more.map(x => this.sign(x))]) { if (o.id === r.id) continue; const x = Alike.score(s, o), v = x.food + x.name; if (v >= 0.6 || x.food >= 0.45 || x.name >= 0.4) out.push({ id: o.id, of: o.of, v, same: x.same }); }
     return out.sort((a, b) => b.same - a.same || b.v - a.v).slice(0, n);
   }
   /** The recipe that this one repeats, or null. */

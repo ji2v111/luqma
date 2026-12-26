@@ -134,5 +134,7 @@
 
 - من سطر الأوامر: `npm ci` ثم `npm run deploy` ثم `npx wrangler secret put OWNER_CODE`
 - موقع بدون سيرفر على Cloudflare Pages: أمر البناء `npm run build` والمجلد `web/dist`. ينبني لحاله بدون ربط سيرفر، وبيانات كل شخص تبقى في جهازه
+- مكتبة الوصفات المشتركة تشتغل في موقع Pages العام، وكودها في `server/src/shared.js`. لنسختك أنت: سو قاعدة D1 واربطها بمشروع Pages باسم `RECIPES`، والجداول تنبني لحالها أول طلب. وتقدر تضيف ربط Workers AI باسم `AI` عشان يحسم الوصفات المتشابهة، وبدونه أي وصفة قريبة مرة من وصفة موجودة ما تنضاف. بعدها غيّر العنوان في `web/src/shared.js` و`App/Sources/Shared.swift`
+- تخفي وصفة من المكتبة: افتح قاعدة D1 ← **Console** واكتب `update recipe set hidden=1 where id='…'`، وتختفي من الأجهزة مع أول تحديث يومي
 
 </div>
