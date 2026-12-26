@@ -79,16 +79,9 @@ struct GoalsView: View {
     @State private var p = 20
     @State private var f = 30
     var body: some View {
-        let prof = model.profile, st = model.settings, now = model.read(prof.startWeightKg) { try $0.weight() }
+        let prof = model.profile, st = model.settings
         LQForm {
-            Section(L("الوزن")) {
-                LabeledContent(L("البداية"), value: model.weight(prof.startWeightKg)); LabeledContent(L("الحالي"), value: model.weight(now))
-                NumberField(title: L("المستهدف"), value: $goalW, unit: model.weightUnit)
-                Picker(L("الهدف الأسبوعي"), selection: Binding(get: { prof.weeklyKg }, set: { v in edit { $0.weeklyKg = v } })) {
-                    ForEach(Array(Set(WeeklyRate.options(from: now, to: prof.goalWeightKg) + [prof.weeklyKg])).sorted(), id: \.self) { Text(WeeklyRate.name($0)).tag($0) } }
-                Picker(L("مستوى النشاط"), selection: Binding(get: { prof.activity }, set: { v in edit { $0.activity = v } })) { ForEach(Activity.allCases) { Text($0.name).tag($0) } }
-                if let d = GoalMath.daysToGoal(prof, from: now, tuned: st.tunedCalories) { LabeledContent(L("الوصول المتوقع"), value: Day.date(Day.add(Day.key(), d)).ar(.dateTime.month(.wide).year())) }
-            }
+            weight(prof, st)
             Section {
                 NumberField(title: L("السعرات اليومية"), value: $kcal, unit: L("سعرة"))
                 if model.settings.customCalories != nil { Button(L("ارجع للحساب التلقائي (\(Fmt.int(model.journal.suggestedCalories)))")) { model.change { try $0.recalculate() }; kcal = model.journal.suggestedCalories } }
@@ -109,9 +102,33 @@ struct GoalsView: View {
             } footer: { Text(L("الخطوات تنحسب بعد خصم اللي يغطيه مستوى نشاطك")) }
         }
         .titled(L("الأهداف"))
-        .onAppear { goalW = (model.weightValue(prof.goalWeightKg) * 10).rounded() / 10; kcal = model.settings.customCalories ?? model.journal.suggestedCalories; let s = model.settings.split; (c, p, f) = (s.carbs, s.protein, s.fat) }
+        .onAppear { showGoal(); kcal = model.settings.customCalories ?? model.journal.suggestedCalories; let s = model.settings.split; (c, p, f) = (s.carbs, s.protein, s.fat) }
         .onDisappear(perform: save)
     }
+    private func weight(_ prof: Profile, _ st: AppSettings) -> some View {
+        let now = model.read(prof.startWeightKg) { try $0.weight() }, way = WeightWay(rate: prof.weeklyKg)
+        return Section(L("الوزن")) {
+            Picker(L("هدف الوزن"), selection: Binding(get: { way }, set: { w in edit { $0.aim(w, now: now) }; showGoal() })) { ForEach(WeightWay.allCases) { Text($0.name).tag($0) } }
+            LabeledContent(L("البداية"), value: model.weight(prof.startWeightKg)); LabeledContent(L("الحالي"), value: model.weight(now))
+            if way != .keep {
+                NumberField(title: L("المستهدف"), value: $goalW, unit: model.weightUnit).id(way)
+                goalNote(way, now)
+                Picker(L("الهدف الأسبوعي"), selection: Binding(get: { prof.weeklyKg }, set: { v in edit { $0.weeklyKg = v } })) {
+                    ForEach(way.rates + (way.rates.contains(prof.weeklyKg) ? [] : [prof.weeklyKg]), id: \.self) { Text(WeeklyRate.name($0)).tag($0) } }
+            }
+            Picker(L("مستوى النشاط"), selection: Binding(get: { prof.activity }, set: { v in edit { $0.activity = v } })) { ForEach(Activity.allCases) { Text($0.name).tag($0) } }
+            if let d = GoalMath.daysToGoal(prof, from: now, tuned: st.tunedCalories) { LabeledContent(L("الوصول المتوقع"), value: Day.date(Day.add(Day.key(), d)).ar(.dateTime.month(.wide).year())) }
+        }
+    }
+    /// Says why a goal weight on the wrong side is not kept, or that the goal has been reached.
+    @ViewBuilder private func goalNote(_ way: WeightWay, _ now: Double) -> some View {
+        let g = model.kilograms(goalW)
+        if (30...350).contains(g), !way.fits(g, now: now) {
+            if abs(g - model.profile.goalWeightKg) <= 0.06 { Text(L("وصلت وزنك المستهدف. اكتب رقم جديد أو اختر أثبت وزني")).foregroundStyle(Color.brand) }
+            else { Text(way == .lose ? L("هدفك تنزل وزنك، فلازم يكون المستهدف أقل من \(model.weight(now)). ما انحفظ الرقم") : L("هدفك تزيد وزنك، فلازم يكون المستهدف أكثر من \(model.weight(now)). ما انحفظ الرقم")).foregroundStyle(Color.over) }
+        }
+    }
+    private func showGoal() { goalW = (model.weightValue(model.profile.goalWeightKg) * 10).rounded() / 10 }
     private func tuning(_ st: AppSettings) -> some View {
         let k = Int(st.tunedCalories)
         return Section {
@@ -137,10 +154,12 @@ struct GoalsView: View {
         let s = MacroSplit(carbs: c, protein: p, fat: f), k = kcal, auto = model.journal.suggestedCalories, g = model.kilograms(goalW)
         if s.isValid, s != model.settings.split { model.set { $0.split = s } }
         if (800...10000).contains(k), k != (model.settings.customCalories ?? auto) { model.set { $0.customCalories = k == auto ? nil : k } }
-        if (30...350).contains(g), abs(g - model.profile.goalWeightKg) > 0.06 { var x = model.profile; x.goalWeightKg = g
-            let now = model.read(x.startWeightKg) { try $0.weight() }, flipped = (g - now) * x.weeklyKg < 0   // the old rate would move away from the new goal
-            if flipped { x.weeklyKg = g < now ? -0.5 : 0.25 }
-            let n = x; model.change { try $0.update(profile: n); if flipped { try $0.recalculate() } } }
+        if (30...350).contains(g), abs(g - model.profile.goalWeightKg) > 0.06 {
+            var x = model.profile
+            let way = WeightWay(rate: x.weeklyKg), now = model.read(x.startWeightKg) { try $0.weight() }
+            guard way != .keep, way.fits(g, now: now) else { return }
+            x.goalWeightKg = g; let n = x; model.change { try $0.update(profile: n) }
+        }
     }
 }
 

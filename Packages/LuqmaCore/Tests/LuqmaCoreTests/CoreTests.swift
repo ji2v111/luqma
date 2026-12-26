@@ -317,6 +317,15 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Planner.plan(days: days, goal: { _ in GoalMath.macros(calories: 1800, split: .standard) }, catalog: c, options: o, seed: 1).count, 28)
         XCTAssertFalse(Planner.suggestions(c, remaining: Nutrients(calories: 600, protein: 40)).isEmpty)
     }
+    func testWeightWay() {
+        var p = person(); p.startWeightKg = 80; p.goalWeightKg = 75; p.goals = ["أنزل وزني", "أبني عضل"]
+        XCTAssertEqual(WeightWay(goals: p.goals), .lose); XCTAssertNil(WeightWay(goals: ["أبني عضل"]))
+        p.aim(.lose, now: 80); XCTAssertEqual(p.goalWeightKg, 75); XCTAssertEqual(p.weeklyKg, -0.5)
+        p.aim(.gain, now: 80); XCTAssertEqual(p.goalWeightKg, 84); XCTAssertEqual(p.weeklyKg, 0.25); XCTAssertEqual(p.goals, ["أزيد وزني", "أبني عضل"])
+        p.aim(.keep, now: 80); XCTAssertEqual(p.goalWeightKg, 80); XCTAssertEqual(p.weeklyKg, 0)
+        XCTAssertFalse(WeightWay.gain.fits(80, now: 80)); XCTAssertFalse(WeightWay.gain.fits(75, now: 80)); XCTAssertTrue(WeightWay.gain.fits(80.1, now: 80)); XCTAssertFalse(WeightWay.lose.fits(81, now: 80))
+        for w in [WeightWay.lose, .gain] { XCTAssertFalse(w.rates.contains(0)); for kg in stride(from: 30.0, to: 250, by: 7) { XCTAssertTrue(w.fits(w.target(from: kg), now: kg)) } }
+    }
     func testNoFullStopAtTheEnd() {
         XCTAssertEqual(sentences("حفظنا اليوم", "", "The disk is full."), "حفظنا اليوم. The disk is full")
         XCTAssertEqual("One. Two.\n**Three.**\nWait...\n1.5".undotted, "One. Two\n**Three**\nWait...\n1.5")

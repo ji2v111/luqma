@@ -136,7 +136,23 @@ export const defaultSettings = () => ({
 });
 export const defaultLog = day => ({ id: day, waterMl: 0, steps: 0, foodNote: '', exerciseNote: '', isComplete: false });
 
+/** What the user wants for their weight: down, the same, or up. The sign is the sign of the weekly rate. */
+export const WAYS = { '-1': 'أنزل وزني', 0: 'أثبت وزني', 1: 'أزيد وزني' };
+const RATES = { '-1': [-0.25, -0.5, -0.75, -1], 0: [0], 1: [0.25, 0.5] };
 export const Goal = {
+  /** Null until one is chosen. */
+  way: goals => [-1, 0, 1].find(w => goals.includes(WAYS[w])) ?? null,
+  rates: way => RATES[way],
+  suggested: way => [-0.5, 0, 0.25][way + 1],
+  /** A goal weight has to lie on the side the user chose. */
+  fits: (way, goal, now) => way === 0 || (goal - now) * way > 0.05,
+  target: (way, now) => Math.round(now + way * Math.max(2, now * (way < 0 ? 0.07 : 0.05))),
+  /** The profile changes that make goal weight and weekly rate agree with the chosen way. */
+  aim: (p, way, now, goal = p.goalWeightKg) => ({
+    goals: [WAYS[way], ...p.goals.filter(g => !Object.values(WAYS).includes(g))],
+    goalWeightKg: way === 0 ? now : Goal.fits(way, goal, now) ? goal : Goal.target(way, now),
+    weeklyKg: RATES[way].includes(p.weeklyKg) ? p.weeklyKg : Goal.suggested(way),
+  }),
   age(birthRef, now = new Date()) {
     const b = fromRef(birthRef);
     const had = now.getMonth() > b.getMonth() || (now.getMonth() === b.getMonth() && now.getDate() >= b.getDate());

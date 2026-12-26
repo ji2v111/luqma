@@ -2,7 +2,7 @@ import { html, useState, useEffect, useRef, Icon, Round, Rise, Form, Section, Li
 import { L, tr, Lang, Fmt, Day, ACTIVITY, NUTRIENTS, Goal, Journal, toRef, fromRef, newID } from './core.js';
 import { SERVER } from './data.js';
 import { app, Nav, Cloud, Prefs, Photos, refresh } from './state.js';
-import { rates, rateName } from './onboarding.js';
+import { ways, rateName } from './onboarding.js';
 import { NutritionView, DigestView } from './progress.js';
 import { FastingView, GLP1View } from './habits.js';
 import { StepsView, unitOf } from './today.js';
@@ -28,21 +28,22 @@ export function ProfileView({ nav }) {
 }
 
 export function GoalsView({ nav }) {
-  const p = app.profile, st = app.settings, j = app.journal, now = j.weight(), auto = j.suggestedCalories, [split, setSplit] = useState(st.split), kcal = st.customCalories ?? auto, sum = split.carbs + split.protein + split.fat, min = Goal.minimum(p.sex);
+  const p = app.profile, st = app.settings, j = app.journal, now = j.weight(), auto = j.suggestedCalories, [split, setSplit] = useState(st.split), kcal = st.customCalories ?? auto, sum = split.carbs + split.protein + split.fat, min = Goal.minimum(p.sex), way = Math.sign(p.weeklyKg), [wrong, setWrong] = useState(false);
   /** Changing the plan goes back to the calculated calories. */
   const edit = c => app.change(null, x => { x.setProfile({ ...x.profile, ...c }); x.recalculate(); });
   const goalWeight = v => {
     const g = app.kilograms(v);
-    if (g < 30 || g > 350 || Math.abs(g - p.goalWeightKg) < 0.01) return;
-    if ((g - now) * p.weeklyKg < 0) edit({ goalWeightKg: g, weeklyKg: g < now ? -0.5 : 0.25 });   // the old rate would move away from the new goal
-    else app.change(null, x => x.setProfile({ ...x.profile, goalWeightKg: g }));
+    if (g < 30 || g > 350) return setWrong(false);
+    setWrong(!Goal.fits(way, g, now));
+    if (Goal.fits(way, g, now) && Math.abs(g - p.goalWeightKg) >= 0.01) app.change(null, x => x.setProfile({ ...x.profile, goalWeightKg: g }));
   };
   const step = (k, t, c) => html`<${Stepper} a=${t} b=${L('%@%، %@غ', split[k], Fmt.int(kcal * split[k] / 100 / c))} v=${split[k]} on=${v => { const n = { ...split, [k]: v }; setSplit(n); if (n.carbs + n.protein + n.fat === 100) app.set({ split: n }); }} />`;
   const tuned = st.useTuning ? st.tuning?.kcal ?? 0 : 0, grams = j.tunedProtein, days = Goal.daysToGoal(p, now, tuned);
-  const weekly = [...new Set([...rates(now, p.goalWeightKg), p.weeklyKg])].sort((a, b) => a - b);
+  const weekly = [...new Set([...Goal.rates(way), p.weeklyKg])];
   return html`<${Page} t=${L('الأهداف')} nav=${nav}><${Form}>
-    <${Section} t=${L('الوزن')}><${Line} a=${L('البداية')} b=${app.weight(p.startWeightKg)} /><${Line} a=${L('الحالي')} b=${app.weight(now)} /><${NumberField} a=${L('المستهدف')} v=${Math.round(app.weightValue(p.goalWeightKg) * 10) / 10} on=${goalWeight} unit=${app.weightUnit} />
-      <${Select} a=${L('الهدف الأسبوعي')} v=${p.weeklyKg} items=${weekly.map(r => [r, rateName(r)])} on=${weeklyKg => edit({ weeklyKg })} /><${Select} a=${L('مستوى النشاط')} v=${p.activity} items=${Object.entries(ACTIVITY).map(([k, a]) => [k, tr(a[0])])} on=${activity => edit({ activity })} />${days && html`<${Line} a=${L('الوصول المتوقع')} b=${when(Day.add(Day.key(), days), { month: 'long', year: 'numeric' })} />`}<//>
+    <${Section} t=${L('الوزن')}><${Select} a=${L('هدف الوزن')} v=${way} items=${ways()} on=${w => { setWrong(false); edit(Goal.aim(p, w, now)); }} /><${Line} a=${L('البداية')} b=${app.weight(p.startWeightKg)} /><${Line} a=${L('الحالي')} b=${app.weight(now)} />${way !== 0 && html`<${NumberField} key=${way} a=${L('المستهدف')} v=${Math.round(app.weightValue(p.goalWeightKg) * 10) / 10} on=${goalWeight} unit=${app.weightUnit} />
+      ${wrong ? html`<p class="line bad" role="alert">${way < 0 ? L('هدفك تنزل وزنك، فلازم يكون المستهدف أقل من %@. ما انحفظ الرقم', app.weight(now)) : L('هدفك تزيد وزنك، فلازم يكون المستهدف أكثر من %@. ما انحفظ الرقم', app.weight(now))}</p>` : !Goal.fits(way, p.goalWeightKg, now) && html`<p class="line brand">${L('وصلت وزنك المستهدف. اكتب رقم جديد أو اختر أثبت وزني')}</p>`}
+      <${Select} a=${L('الهدف الأسبوعي')} v=${p.weeklyKg} items=${weekly.map(r => [r, rateName(r)])} on=${weeklyKg => edit({ weeklyKg })} />`}<${Select} a=${L('مستوى النشاط')} v=${p.activity} items=${Object.entries(ACTIVITY).map(([k, a]) => [k, tr(a[0])])} on=${activity => edit({ activity })} />${days && html`<${Line} a=${L('الوصول المتوقع')} b=${when(Day.add(Day.key(), days), { month: 'long', year: 'numeric' })} />`}<//>
     <${Section} t=${L('السعرات')}><${NumberField} a=${L('السعرات اليومية')} v=${kcal} unit=${L('سعرة')} on=${v => v >= 800 && v <= 10000 && app.set({ customCalories: v === auto ? null : v })} />
       ${st.customCalories != null && html`<${Act} on=${() => app.change(null, x => x.recalculate())}>${L('ارجع للحساب التلقائي (%@)', Fmt.int(auto))}<//>`}${kcal < min && html`<p class="line bad">${L('أقل من %@ سعرة ما ننصح به بدون إشراف طبي', Fmt.int(min))}</p>`}<//>
     <${Section} foot=${L('كل أسبوع نقارن أكلك المسجل بتغيّر وزنك ونعدّل الهدف. يحتاج 14 يوم مسجل و4 قياسات وزن خلال 4 أسابيع')}><${Toggle} a=${L('صحّح السعرات من سجلي')} v=${st.useTuning} on=${v => app.set({ useTuning: v })} />${st.useTuning && html`<${Line} a=${L('التصحيح الحالي')} b=${tuned ? html`<bdi>${(tuned > 0 ? '+' : '−') + Fmt.int(Math.abs(tuned))}</bdi> ${L('سعرة')}` : L('ما فيه بعد')} />`}<//>

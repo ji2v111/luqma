@@ -7,12 +7,14 @@ struct OnboardingView: View {
     @State private var ahead = true
     @State private var p = Profile()
     @State private var age = 28.0
+    @State private var aimed = false
     private let last = 9
+    private var way: WeightWay? { WeightWay(goals: p.goals) }
 
     private var valid: Bool {
         switch step {
         case 0: !p.name.trimmingCharacters(in: .whitespaces).isEmpty
-        case 1: !p.goals.isEmpty
+        case 1: way != nil
         default: true
         }
     }
@@ -39,10 +41,14 @@ struct OnboardingView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: step)
     }
 
-    private func move(_ d: Int) { ahead = d > 0; animate(.spring(response: 0.5, dampingFraction: 0.88)) { step += d } }
+    private func move(_ d: Int) {
+        var s = step + d
+        while way == .keep, s == 7 || s == 8 { s += d }   // keeping the weight needs no goal weight and no rate
+        ahead = d > 0; animate(.spring(response: 0.5, dampingFraction: 0.88)) { step = s }
+    }
     private func next() {
         guard step == last else {
-            if step == 7 { p.weeklyKg = p.goalWeightKg < p.startWeightKg ? -0.5 : p.goalWeightKg > p.startWeightKg ? 0.25 : 0 }
+            if step == 6, let way { if !aimed { p.goalWeightKg = p.startWeightKg }; p.aim(way, now: p.startWeightKg) }
             if step == 4 { p.birth = Day.calendar.date(byAdding: .year, value: -Int(age), to: Date())! }
             return move(1)
         }
@@ -72,7 +78,7 @@ struct OnboardingView: View {
     private func toggle(_ list: WritableKeyPath<Profile, [String]>, _ v: String, max: Int) {
         if let i = p[keyPath: list].firstIndex(of: v) { p[keyPath: list].remove(at: i) } else if p[keyPath: list].count < max { p[keyPath: list].append(v) }
     }
-    private static let goals = ["أنزل وزني", "أثبت وزني", "أزيد وزني", "أبني عضل", "أحسّن أكلي", "أخطط وجباتي", "أزيد حركتي"]
+    private static let goals = ["أبني عضل", "أحسّن أكلي", "أخطط وجباتي", "أزيد حركتي"]
     private static let barriers = ["ضيق الوقت", "صعوبة الالتزام", "الجوع والرغبة بالأكل", "العزايم والمطاعم", "أكل صحي ما يعجبني", "أول مرة أجرب"]
 
     @ViewBuilder private var page: some View {
@@ -83,8 +89,10 @@ struct OnboardingView: View {
             TextField(L("اسمك"), text: $p.name).textContentType(.givenName).font(.lq(20, .semi)).submitLabel(.next).padding(.horizontal, 22).frame(minHeight: 60).background(Color.card, in: Capsule())
             RestoreButton(title: L("عندي نسخة محفوظة"), replacing: false).frame(maxWidth: .infinity, minHeight: 48)
         case 1:
-            title(L("وش أهدافك؟"), L("اختر لين 3 أهداف"))
-            ForEach(Array(Self.goals.enumerated()), id: \.1) { i, g in choice(i, tr(g), on: p.goals.contains(g)) { toggle(\.goals, g, max: 3) } }
+            title(L("وش هدفك؟"), L("اختر واحد لوزنك"))
+            HStack(alignment: .top, spacing: 10) { ForEach(WeightWay.allCases) { w in wayTile(w) } }.fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: 8) { Text(L("وش تبي بعد؟")).lq(20, .bold); Text(L("اختياري")).lq(14, .regular, .mute) }.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).padding(.top, 14)
+            ForEach(Array(Self.goals.enumerated()), id: \.1) { i, g in choice(i + 3, tr(g), on: p.goals.contains(g)) { toggle(\.goals, g, max: 5) } }
         case 2:
             title(L("وش اللي وقف طريقك قبل؟"), L("اختياري، تقدر تتخطاه"))
             ForEach(Array(Self.barriers.enumerated()), id: \.1) { i, g in choice(i, tr(g), on: p.barriers.contains(g)) { toggle(\.barriers, g, max: 6) } }
@@ -97,11 +105,11 @@ struct OnboardingView: View {
             RulerField(value: $age, range: 18...95, step: 1, unit: L("سنة"), label: L("العمر"), places: 0).padding(.top, 30).padding(.horizontal, -24)
         case 5: ruler(L("كم طولك؟"), $p.heightCm, 120...220, L("سنتيمتر"), 0.5)
         case 6: ruler(L("كم وزنك الآن؟"), $p.startWeightKg, 30...250, L("كيلوغرام"), 0.1)
-        case 7: ruler(L("كم الوزن اللي تبيه؟"), $p.goalWeightKg, 30...250, L("كيلوغرام"), 0.1)
+        case 7: goalWeight
         case 8:
             title(L("هدفك الأسبوعي"), L("التغيير الهادي أسهل في الاستمرار"))
-            ForEach(Array(WeeklyRate.options(from: p.startWeightKg, to: p.goalWeightKg).enumerated()), id: \.1) { i, r in
-                choice(i, WeeklyRate.name(r), r == -0.5 ? L("المقترح") : nil, on: p.weeklyKg == r) { p.weeklyKg = r }
+            ForEach(Array((way ?? .keep).rates.enumerated()), id: \.1) { i, r in
+                choice(i, WeeklyRate.name(r), r == way?.suggested ? L("المقترح") : nil, on: p.weeklyKg == r) { p.weeklyKg = r }
             }
         default:
             let kcal = GoalMath.calories(p, weightKg: p.startWeightKg), m = GoalMath.macros(calories: kcal, split: .standard, proteinG: p.goals.contains(GoalMath.muscle) ? (p.startWeightKg * GoalMath.proteinPerKg).rounded() : 0)
@@ -118,13 +126,43 @@ struct OnboardingView: View {
             Text(L("الأرقام تقدير عام وليست نصيحة طبية. بياناتك تنحفظ في جوالك")).lq(13, .regular, .mute)
         }
     }
-    @ViewBuilder private func ruler(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, _ unit: String, _ s: Double) -> some View {
-        title(t, L("اسحب المسطرة، وتقدر تعدله بعدين"))
+    private func wayTile(_ w: WeightWay) -> some View {
+        let on = way == w
+        return Button { animate { p.goals = [w.goal] + p.goals.filter { Self.goals.contains($0) } } } label: {
+            VStack(spacing: 10) {
+                Icon(w.icon, 26).foregroundStyle(on ? Color.onBrand : .brand).frame(width: 56, height: 56)
+                    .background(on ? Color.onBrand.opacity(0.18) : .brandSoft, in: Circle()).scaleEffect(on ? 1.08 : 1)
+                Text(w.name).lq(16, .semi, on ? .onBrand : .ink).multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 18).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(on ? Color.brand : .card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+        .buttonStyle(.press).accessibilityAddTraits(on ? .isSelected : []).rise(w.rawValue + 1)
+    }
+    /// The ruler stops at today's weight, so the goal can only lie on the side the user chose.
+    @ViewBuilder private var goalWeight: some View {
+        let now = p.startWeightKg, lose = way == .lose
+        let edge = ((now + (lose ? -0.1 : 0.1)) * 10).rounded() / 10
+        let v = Binding(get: { p.goalWeightKg }, set: { p.goalWeightKg = $0; aimed = true })
+        ruler(L("كم الوزن اللي تبيه؟"), v, lose ? 25...edge : edge...300, L("كيلوغرام"), 0.1,
+              lose ? L("لازم يكون أقل من وزنك الآن، \(Fmt.num(now)) كغ") : L("لازم يكون أكثر من وزنك الآن، \(Fmt.num(now)) كغ"))
+        HStack(spacing: 8) {
+            Icon(lose ? "arrow-down" : "arrow-up", 20)
+            Text(lose ? L("تنزل \(Fmt.num(now - p.goalWeightKg)) كغ") : L("تزيد \(Fmt.num(p.goalWeightKg - now)) كغ")).font(.lq(16, .semi)).monospacedDigit()
+        }
+        .foregroundStyle(Color.brand).padding(.horizontal, 20).padding(.vertical, 10).background(Color.card, in: Capsule()).frame(maxWidth: .infinity).padding(.top, 8)
+    }
+    @ViewBuilder private func ruler(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, _ unit: String, _ s: Double, _ sub: String = L("اسحب المسطرة، وتقدر تعدله بعدين")) -> some View {
+        title(t, sub)
         RulerField(value: v, range: r, step: s, unit: unit, label: t, size: 92).padding(.top, 44).padding(.horizontal, -24)
     }
 }
 
+extension WeightWay {
+    var name: String { tr(goal) }
+    var icon: String { switch self { case .lose: "arrow-down"; case .keep: "scales"; case .gain: "arrow-up" } }
+}
+
 enum WeeklyRate {
-    static func options(from a: Double, to b: Double) -> [Double] { b < a ? [-0.25, -0.5, -0.75, -1, 0] : b > a ? [0.25, 0.5, 0] : [0, -0.25, 0.25] }
-    static func name(_ r: Double) -> String { r == 0 ? L("أثبت على وزني") : r < 0 ? L("أنزل \(Fmt.num(-r, 2)) كغ في الأسبوع") : L("أزيد \(Fmt.num(r, 2)) كغ في الأسبوع") }
+    static func name(_ r: Double) -> String { r < 0 ? L("أنزل \(Fmt.num(-r, 2)) كغ في الأسبوع") : L("أزيد \(Fmt.num(r, 2)) كغ في الأسبوع") }
 }

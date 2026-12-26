@@ -34,11 +34,11 @@ final class ScreensTests: XCTestCase {
         launch("-empty")
         let name = app.textFields["اسمك"]
         wait(name, "onboarding", 20); shot("01-onboarding"); name.tap(); name.typeText("Sara\n")
-        tap("التالي"); has("أنزل وزني").tap(); shot("02-goals")
+        tap("التالي"); has("أزيد وزني").tap(); has("أنزل وزني").tap(); shot("02-goals")
         for _ in 0..<3 { tap("التالي"); sleep(1) }
         shot("03-about")
         tap("التالي"); sleep(1); shot("04-height")
-        tap("التالي"); tap("التالي"); tap("التالي"); sleep(1); shot("05-weekly")
+        tap("التالي"); tap("التالي"); sleep(1); shot("05-goal-weight"); tap("التالي"); sleep(1); shot("05-weekly")
         tap("التالي")
         let start = app.buttons["ابدأ التسجيل"]
         wait(start, "summary"); sleep(1); shot("06-summary"); start.tap(); allow()

@@ -49,7 +49,7 @@ const mcp = async (link, name, args = {}) => { const r = await (await fetch(link
 test('first run, logging, staying after a reload, and Back', async () => {
   const p = await open('?still&nosw');
   await p.locator('.pillinput').fill('سارة');
-  for (let i = 0; i < 9; i++) { if (i === 1) await p.locator('.choice').first().click(); await p.locator('.actions .btn').click(); }
+  for (let i = 0; i < 9; i++) { if (i === 1) await p.locator('.way').first().click(); await p.locator('.actions .btn').click(); }
   await p.getByText('خطتك جاهزة يا سارة').waitFor();
   await p.locator('.actions .btn').click();
   await p.locator('.tabbar').waitFor();
@@ -61,6 +61,32 @@ test('first run, logging, staying after a reload, and Back', async () => {
   while (await p.evaluate(() => luqma.layers.length)) { await p.goBack(); await settled(p); }
   await p.reload(); await p.waitForFunction(() => window.luqma?.journal.isSetUp);
   assert.equal(await p.evaluate(() => luqma.summary().food.calories), eaten);
+  await p.end();
+});
+
+test('the goal weight can only be on the side the user chose', async () => {
+  const p = await open('?still&nosw'), next = () => p.locator('.actions .btn').click(), way = i => p.locator('.way').nth(i).click();
+  await p.locator('.pillinput').fill('سارة'); await next();
+  assert.ok(await p.locator('.actions .btn').isDisabled());
+  await way(0); await way(2); assert.equal(await p.locator('.way.on').count(), 1);   // gaining replaces losing
+  for (let i = 0; i < 6; i++) await next();
+  const goal = p.locator('.ruler'), rate = () => p.locator('.choice').allInnerTexts();
+  assert.ok(+await goal.getAttribute('aria-valuemin') > 75); assert.ok(+await goal.getAttribute('aria-valuenow') > 75);
+  await next(); assert.deepEqual((await rate()).map(t => /أزيد/.test(t)), [true, true]);
+  for (let i = 0; i < 7; i++) await p.locator('.steps .ic').first().click();
+  await way(0); for (let i = 0; i < 6; i++) await next();
+  assert.ok(+await goal.getAttribute('aria-valuemax') < 75); assert.ok(+await goal.getAttribute('aria-valuenow') < 75);
+  await next(); assert.deepEqual((await rate()).map(t => /أنزل/.test(t)), [true, true, true, true]);
+  for (let i = 0; i < 7; i++) await p.locator('.steps .ic').first().click();
+  await way(1); for (let i = 0; i < 6; i++) await next();   // keeping skips the goal weight and the rate
+  await p.getByText('خطتك جاهزة يا سارة').waitFor(); await next(); await p.locator('.tabbar').waitFor();
+  assert.deepEqual(await p.evaluate(() => { const { goalWeightKg: g, startWeightKg: s, weeklyKg: w } = luqma.profile; return [g === s, w]; }), [true, 0]);
+  await p.evaluate(() => luqma.change(null, j => j.setProfile({ ...j.profile, goals: ['أنزل وزني'], goalWeightKg: 70, weeklyKg: -0.5 })));
+  await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), { GoalsView } = await import('/src/more.js'); Nav.open(GoalsView); }); await settled(p);
+  const field = top(p, 'input[aria-label="المستهدف"]'), target = () => p.evaluate(() => luqma.profile.goalWeightKg);
+  await field.fill('90'); await top(p, '[role=alert]').waitFor(); assert.equal(await target(), 70);
+  await field.fill('68'); assert.equal(await top(p, '[role=alert]').count(), 0); assert.equal(await target(), 68);
+  await top(p, 'select[aria-label="هدف الوزن"]').selectOption({ label: 'أزيد وزني' }); assert.ok(await target() > 75);
   await p.end();
 });
 

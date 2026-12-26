@@ -1,5 +1,30 @@
 import Foundation
 
+/// What the user wants for their weight: down, the same, or up. The sign is the sign of the weekly rate.
+public enum WeightWay: Int, CaseIterable, Identifiable, Sendable {
+    case lose = -1, keep = 0, gain = 1
+    public var id: Int { rawValue }
+    /// The text kept in `Profile.goals`.
+    public var goal: String { switch self { case .lose: "أنزل وزني"; case .keep: "أثبت وزني"; case .gain: "أزيد وزني" } }
+    public var rates: [Double] { switch self { case .lose: [-0.25, -0.5, -0.75, -1]; case .keep: [0]; case .gain: [0.25, 0.5] } }
+    public var suggested: Double { switch self { case .lose: -0.5; case .keep: 0; case .gain: 0.25 } }
+    public init(rate: Double) { self = rate < 0 ? .lose : rate > 0 ? .gain : .keep }
+    /// Nil until one is chosen.
+    public init?(goals: [String]) { guard let w = Self.allCases.first(where: { goals.contains($0.goal) }) else { return nil }; self = w }
+    /// A goal weight has to lie on the side the user chose.
+    public func fits(_ goal: Double, now: Double) -> Bool { self == .keep || (goal - now) * Double(rawValue) > 0.05 }
+    public func target(from now: Double) -> Double { (now + Double(rawValue) * max(2, now * (self == .lose ? 0.07 : 0.05))).rounded() }
+}
+
+extension Profile {
+    /// Makes goal weight and weekly rate agree with the chosen way.
+    public mutating func aim(_ way: WeightWay, now: Double) {
+        goals = [way.goal] + goals.filter { g in !WeightWay.allCases.contains { $0.goal == g } }
+        goalWeightKg = way == .keep ? now : way.fits(goalWeightKg, now: now) ? goalWeightKg : way.target(from: now)
+        if !way.rates.contains(weeklyKg) { weeklyKg = way.suggested }
+    }
+}
+
 public enum GoalMath {
     public static let kcalPerKg = 7700.0
 
