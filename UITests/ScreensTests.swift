@@ -117,7 +117,7 @@ final class ScreensTests: XCTestCase {
         has("تناسب الباقي من يومك").tap(); wait(app.buttons["الوصفة بالتفصيل"], "recipe"); sleep(1); shot("26-recipe"); app.swipeUp(); shot("27-recipe-lower"); app.swipeDown(velocity: .fast); sleep(1)
         tap("الوصفة بالتفصيل"); wait(app.buttons["ابدأ الطبخ"], "full recipe"); shot("28-full"); app.swipeUp(); shot("29-full-steps")
         app.buttons["ابدأ الطبخ"].tap(); sleep(1); shot("29b-cook")
-        for _ in 0..<12 where !app.buttons["سجّل اللي أكلته"].exists { (app.buttons["التالي"].exists ? app.buttons["التالي"] : app.buttons["خلصت"]).firstMatch.tap(); usleep(400_000) }
+        for _ in 0..<40 where !app.buttons["سجّل اللي أكلته"].exists { (app.buttons["التالي"].exists ? app.buttons["التالي"] : app.buttons["خلصت"]).firstMatch.tap(); usleep(400_000) }
         wait(app.buttons["سجّل اللي أكلته"], "end of cooking"); shot("29c-cooked")
     }
 
