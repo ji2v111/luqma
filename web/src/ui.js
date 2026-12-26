@@ -113,7 +113,7 @@ export const Segments = ({ items, pick, on, label }) => {
 };
 
 // ── Food rows ──
-export const portionDetail = p => [amountText(p), p.food.brand ?? (p.food.source === 'usda' ? null : tr(SOURCE[p.food.source] ?? ''))].filter(Boolean).join(L('، '));
+export const portionDetail = p => [amountText(p), p.food.brand ? tr(p.food.brand) : (p.food.source === 'usda' ? null : tr(SOURCE[p.food.source] ?? ''))].filter(Boolean).join(L('، '));
 export function FoodRow({ p, name, detail, n, food, add, open, noPlate }) {
   const [done, set] = useState(false), nut = n ?? amount(p), t = name ?? title(p.food), f = food === undefined ? p?.food : food;
   return html`<div class="food">

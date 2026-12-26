@@ -6,6 +6,8 @@ import { rates, rateName } from './onboarding.js';
 import { NutritionView, DigestView } from './progress.js';
 import { FastingView, GLP1View } from './habits.js';
 import { StepsView, unitOf } from './today.js';
+import { AIKeys, titleOf } from './ai.js';
+import { AIView } from './aiview.js';
 import { MealEditor, RecipeEditor, RecipeImport, CreateFood } from './food.js';
 
 export function MoreView({ nav }) {
@@ -13,7 +15,7 @@ export function MoreView({ nav }) {
   return html`<${Page} t=${L('المزيد')} nav=${nav}><div class="stack pad"><${Rise}><button class="me" onClick=${() => nav.page(ProfileView)}><i>${[...app.profile.name][0]}</i><span class="grow"><b class="one">${app.profile.name}</b><small>${L('الهدف %@', app.weight(app.profile.goalWeightKg))}</small></span><${Icon} n=${forward()} s=${18} /></button><//>
     <div class="grid2">${tile('target', L('الأهداف'), 1, GoalsView)}${tile('chart-pie-slice', L('التغذية'), 2, NutritionView)}${tile('book-open', L('مكتبتي'), 3, LibraryView)}${tile('chart-line-up', L('التقرير الأسبوعي'), 4, DigestView, { days: Day.last(7) })}</div>
     <div class="box">${row('timer', L('الصيام المتقطع'), () => Nav.open(FastingView, {}, 'full'))}${row('syringe', L('متابعة GLP-1'), () => nav.sheet(GLP1View))}${row('sneaker-move', L('الخطوات'), () => nav.page(StepsView))}${row('bell', L('التذكيرات'), () => nav.page(RemindersView))}</div>
-    <div class="box">${row('gear', L('الإعدادات'), () => nav.page(SettingsView))}${row('export', L('التصدير والنسخ الاحتياطي'), () => nav.page(DataView))}${row('info', L('عن التطبيق ومصادر البيانات'), () => nav.page(AboutView))}</div></div><//>`;
+    <div class="box">${row('gear', L('الإعدادات'), () => nav.page(SettingsView))}${row('sparkle', L('الذكاء الاصطناعي'), () => nav.page(AIView))}${row('export', L('التصدير والنسخ الاحتياطي'), () => nav.page(DataView))}${row('info', L('عن التطبيق ومصادر البيانات'), () => nav.page(AboutView))}</div></div><//>`;
 }
 
 export function ProfileView({ nav }) {
@@ -113,7 +115,7 @@ function SettingsView({ nav }) {
 
 /** The connector and the API key: everything that leaves the device starts here. */
 export function AdvancedView({ nav }) {
-  const c = Cloud, [other, setO] = useState(''), [busy, setB] = useState(null), [key, setK] = useState(''), has = !!Prefs.get('claudeKey');
+  const c = Cloud, [other, setO] = useState(''), [busy, setB] = useState(null);
   const link = async (text, code) => {
     setB(text ? 2 : 1); const ok = await c.connect(text, code); setB(null);
     if (ok) { app.show(L('انربط السيرفر')); setO(''); } else if (c.locked && !code) await unlock(text);
@@ -128,28 +130,38 @@ export function AdvancedView({ nav }) {
       : !SERVER ? html`<${Section} t=${L('الربط مع Claude')} foot=${L('الربط يحتاج سيرفر خاص فيك. انشر نسختك على حسابك في Cloudflare، وافتح لقمة من رابطها. بدون الربط كل شي يشتغل ويبقى في جهازك.')}><${Act} icon="link" href="https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE.md">${L('خطوات تجهيز السيرفر')}<//><//>`
       : html`<${Section} t=${L('الربط مع Claude')} foot=${L('بعد الربط يقدر Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات. بدون الربط كل شي يبقى في جهازك.')}><${Act} icon="link" disabled=${busy || !c.online} on=${() => link('')}>${busy === 1 ? html`<${Spin} />${L('نتأكد من السيرفر')}` : L('أنشئ رابط الكونيكتور')}<//>${!c.online && html`<p class="line mute">${L('الربط يحتاج نت.')}</p>`}${c.error && html`<p class="line bad">${c.error}</p>`}<//>
         <${Section} t=${L('عندك رابط من جهاز ثاني؟')} foot=${L('نفس الرابط على الجهازين يعني نفس اليوميات. جديد جهازك الثاني يوصل من آخر 7 أيام.')}><${Field} ltr v=${other} on=${setO} type="url" autocomplete="off" placeholder=${`${location.origin}/mcp/…`} aria-label=${L('عندك رابط من جهاز ثاني؟')} /><${Act} disabled=${busy || !other.trim() || !c.online} on=${() => link(other)}>${busy === 2 ? html`<${Spin} />` : L('اربط')}<//><//>${facts}`}
-    <${Section} t=${L('مفتاح API (اختياري)')} foot=${L('بديل فوري للكونيكتور: يشغّل تقدير الوجبة من الصورة وسؤال المدرب داخل التطبيق. الاستخدام مدفوع على حسابك في Anthropic، ولا يُرسل شي إلا لما تطلب أنت.') + ' ' + L('المفتاح ينحفظ في هالمتصفح فقط، فلا تحفظه على جهاز مشترك.')}>
-      ${has ? html`<${Line} a=${L('مفتاح Claude')} b=${L('محفوظ')} /><${Act} bad on=${() => { Prefs.set('claudeKey', null); refresh(); }}>${L('حذف المفتاح')}<//>` : html`<${Field} ltr v=${key} on=${setK} type="password" autocomplete="off" placeholder=${L('مفتاح Claude API')} aria-label=${L('مفتاح Claude API')} /><${Act} disabled=${!key.trim()} on=${() => { Prefs.set('claudeKey', key.trim()); setK(''); refresh(); }}>${L('حفظ المفتاح')}<//>`}<//><//><//>`;
+    <${Section} t=${L('الذكاء الاصطناعي داخل التطبيق')} foot=${L('يشغّل سؤال المدرب وقراءة صور الوجبات والملصقات فورًا، بمفتاحك من أي مزود.')}><${Go} icon="sparkle" a=${L('مزودو الذكاء الاصطناعي')} b=${AIKeys.active ? titleOf(AIKeys.active) : L('لا يوجد')} on=${() => nav.page(AIView)} /><//><//><//>`;
+}
+
+/** Reads a saved copy. Used here and on the first screen of a new install. */
+export async function restoreFrom(e, replacing) {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || (replacing && !await ask({ title: L('الاستعادة تستبدل كل بياناتك الحالية'), ok: L('استبدال'), bad: true }))) return;
+  try { await app.importAll(await f.text()); app.show(L('رجعت بياناتك')); } catch (x) { tell(x.message); }
+}
+const saveCopy = async () => save(`luqma-${Day.key()}.json`, await app.exportAll(), 'application/json');
+
+/** Save a copy, then delete everything from this device. */
+function EraseView({ nav }) {
+  const [saved, setSaved] = useState(false), [busy, setB] = useState(false), all = k => app.store.all(k), days = new Set(all('entry').map(e => e.date)).size, shots = all('measure').filter(m => m.photo).length;
+  const rows = [['fork-knife', L('الأكل المسجل'), L('%@ تسجيل في %@ يوم', Fmt.int(all('entry').length), Fmt.int(days))], ['scales', L('القياسات وصور التقدم'), L('%@ قياس و%@ صورة', Fmt.int(all('measure').length), Fmt.int(shots))], ['book-open', L('وصفاتك ووجباتك وأصنافك'), Fmt.int(all('recipe').length + all('meal').length + all('food').length)], ['link', L('المفاتيح والربط والإعدادات'), null]];
+  const erase = async () => {
+    if (!await ask({ title: L('ينحذف كل شي من هالجهاز نهائيًا'), body: saved ? L('ترجعه بأي وقت من ملف النسخة اللي حفظته.') : L('ما حفظت نسخة. بعد الحذف ما نقدر نرجع شي.'), ok: L('حذف نهائي'), bad: true })) return;
+    setB(true); const told = await app.eraseAll(); nav.home();
+    if (!told) tell(L('انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.'));
+  };
+  return html`<${Page} t=${L('حذف بياناتك')} nav=${nav}><${Form}>
+    <${Section} t=${L('وش ينحذف')}>${rows.map(([i, a, b]) => html`<${Line} icon=${i} a=${a} sub=${b} />`)}<//>
+    <${Section} t=${L('1. احفظ نسخة')} foot=${L('ملف واحد فيه كل شي ما عدا مفاتيح الذكاء الاصطناعي. لقمة تقرأه وترجّع لك بياناتك على أي جهاز.')}><${Act} icon=${saved ? 'check' : 'export'} on=${async () => { if (await saveCopy() !== false) setSaved(true); }}>${saved ? L('انحفظت النسخة') : L('حفظ النسخة')}<//><//>
+    <${Section} t=${L('2. احذف من الجهاز')} foot=${L('التطبيق نفسه يبقى، ويرجع كأنه جديد.')}><${Act} bad icon="trash" disabled=${busy} on=${erase}>${L('حذف نهائي')}<//><//><//><//>`;
 }
 
 function DataView({ nav }) {
   const [a, setA] = useState(Day.add(Day.key(), -30)), [b, setB] = useState(Day.key());
-  const restore = async e => {
-    const f = e.target.files[0]; e.target.value = '';
-    if (!f || !await ask({ title: L('الاستعادة تستبدل كل بياناتك الحالية'), ok: L('استبدال'), bad: true })) return;
-    try { const t = await f.text(); app.store.restore(t); Cloud.changed(); app.show(L('رجعت بياناتك')); refresh(); } catch (x) { tell(x.message); }
-  };
-  const erase = async () => {
-    if (!await ask({ title: L('ينحذف كل شي نهائيًا'), ok: L('حذف الكل'), bad: true })) return;
-    let left = false;
-    if (Cloud.link) left = !await Cloud.disconnect();
-    Cloud.jobs = []; Cloud.keepJobs(); await Photos.clear().catch(() => {}); for (const k of ['claudeKey', 'groceries', 'tab']) Prefs.set(k, null);
-    app.store.eraseAll(); app.store.setMeta('cursor', null); app.store.setMeta('lastSync', null); nav.home(); refresh();
-    if (left) tell(L('انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.'));
-  };
-  return html`<${Page} t=${L('بياناتك')} nav=${nav}><${Form}><${Section} t=${L('تصدير CSV')}><${When} a=${L('من')} v=${a} on=${setA} max=${b} /><${When} a=${L('إلى')} v=${b} on=${setB} min=${a} />${[L('ملف الأكل'), L('ملف التمارين'), L('ملف القياسات')].map((t, i) => html`<${Act} icon="export" on=${() => save(...app.journal.csv(a, b)[i], 'text/csv')}>${t}<//>`)}<//>
-    <${Section} t=${L('نسخة احتياطية')} foot=${L('النسخة فيها كل بياناتك ما عدا صور التقدم ومفتاح Claude. المتصفح قد يمسح بيانات المواقع اللي ما تفتحها فترة طويلة، فثبّت التطبيق على الشاشة الرئيسية واحفظ نسخة كل فترة. نفس الملف يفتح في تطبيق الآيفون.')}><${Act} icon="export" on=${() => save(`luqma-${Day.key()}.json`, app.store.backup(), 'application/json')}>${L('حفظ النسخة')}<//><label class="line act"><${Icon} n="arrows-clockwise" s=${19} />${L('استعادة من نسخة')}<input type="file" accept=".json,application/json" onChange=${restore} /></label><//>
-    <${Section}><${Act} bad icon="trash" on=${erase}>${L('حذف كل البيانات')}<//><//><//><//>`;
+  return html`<${Page} t=${L('بياناتك')} nav=${nav}><${Form}>
+    <${Section} t=${L('نسخة احتياطية')} foot=${L('ملف واحد فيه كل بياناتك وصور تقدمك، يفتح في لقمة على الويب وعلى الآيفون. المتصفح قد يمسح بيانات المواقع اللي ما تفتحها فترة طويلة، فثبّت التطبيق على الشاشة الرئيسية واحفظ نسخة كل فترة.')}><${Act} icon="export" on=${saveCopy}>${L('حفظ النسخة')}<//><label class="line act"><${Icon} n="arrows-clockwise" s=${19} />${L('استعادة من نسخة')}<input type="file" accept=".json,application/json" onChange=${e => restoreFrom(e, true)} /></label><//>
+    <${Section} t=${L('تصدير CSV')} foot=${L('جداول تفتح في Excel. للعرض فقط، ما ترجع للتطبيق.')}><${When} a=${L('من')} v=${a} on=${setA} max=${b} /><${When} a=${L('إلى')} v=${b} on=${setB} min=${a} />${[L('ملف الأكل'), L('ملف التمارين'), L('ملف القياسات')].map((t, i) => html`<${Act} icon="export" on=${() => save(...app.journal.csv(a, b)[i], 'text/csv')}>${t}<//>`)}<//>
+    <${Section}><button class="line act bad" onClick=${() => nav.page(EraseView)}><${Icon} n="trash" s=${19} />${L('حذف بياناتك من الجهاز')}</button><//><//><//>`;
 }
 
 function AboutView({ nav }) {

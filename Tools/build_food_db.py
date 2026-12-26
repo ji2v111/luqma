@@ -26,13 +26,22 @@ def fix_energy(e, p, f, c):
     if e is None: return a
     return e/4.184 if a > 2 and e/a > 1.6 else e   # fibre can only lower the real figure
 
+def lines(name):
+    return [l.rstrip("\n").split("\t") for l in open(f"{HERE}/{name}", encoding="utf8") if l.strip() and not l.startswith("# ")]
+
 def dish_rows():
-    for l in open(f"{HERE}/dishes_estimated.tsv", encoding="utf8"):
-        if l.startswith("#") or not l.strip(): continue
-        x = l.rstrip("\n").split("\t"); v = [float(i) for i in x[2:10]]
+    """Yields name, English name, kitchen, serving, its grams and the values per 100 g."""
+    kitchen = dict(lines("kitchens.tsv"))
+    for x in lines("dishes_estimated.tsv"):
+        v = [float(i) for i in x[2:10]]
         a = atwater(v[1], v[2], v[3]); b = a - 2*v[4]
         assert min(abs(a-v[0]), abs(b-v[0])) <= max(12, .12*a), (x[0], v[0], a)
-        yield x, v[:7]+[None,None,v[7]]+[None]*5
+        yield x[0], x[1], kitchen.get(x[0]), x[10], float(x[11]), v[:7]+[None,None,v[7]]+[None]*5
+    now = None
+    for x in lines("dishes_world.tsv"):
+        if x[0].startswith("## "): now = x[0][3:]; continue
+        p, f, c, fiber, sodium = map(float, x[2:7])
+        yield x[0], x[1], now, x[7], float(x[8]), [round(atwater(p, f, c) - 2*fiber), p, f, c, fiber, None, None, None, None, sodium]+[None]*5
 
 def main(usda, off, out):
     if os.path.exists(out): os.remove(out)
@@ -41,6 +50,8 @@ def main(usda, off, out):
       pragma page_size=4096;
       create table food(id integer primary key, ref text, name text not null, name_en text, brand text, barcode text,
         src integer not null, pop integer not null, serving text, grams real, {", ".join(k+" real" for k in KEYS)});
+      create index food_name on food(name) where src<2;
+      create index food_kitchen on food(brand) where src=1;
       create virtual table food_fts using fts5(t, content='', tokenize='unicode61 remove_diacritics 2', prefix='2 3');
     """)
     n = 0
@@ -69,8 +80,8 @@ def main(usda, off, out):
         used.add(r[0]); add("usda:"+r[0], ar, r[1], None, None, 0, 1000, unit, float(grams), vals(r))
     assert not missing, missing
     # 2: Arabic dishes, estimated
-    for x, v in dish_rows():
-        add("dish:"+x[1], x[0], x[1], None, None, 1, 900, x[10], float(x[11]), v)
+    for ar, en, kitchen, unit, grams, v in dish_rows():
+        add("dish:"+en, ar, en, kitchen, None, 1, 900, unit, grams, v)
     # 3: the rest of USDA's generic foods
     for r in c.execute("select * from g where e is not null order by fdc_id").fetchall():
         if r[0] in used or re.search(r"alcoholic|babyfood|infant formula|\bpork\b|\bbacon\b|\bham\b|\bbeer\b|\bwine\b|lard", r[1], re.I): continue

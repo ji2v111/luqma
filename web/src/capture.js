@@ -1,9 +1,11 @@
 // Barcode, voice and photos.
 import { html, useState, useEffect, useRef, Icon, Round, Btn, Notice, Form, Section, Act, Page, Chips, Spin, Rise, cx, buzz } from './ui.js';
-import { L, Lang, portion, total, amount } from './core.js';
-import { parsePhrase, resolveItem, normalizeBarcode, offProduct, Claude } from './logic.js';
+import { L, Lang, portion, total, amount, title } from './core.js';
+import { parsePhrase, resolveItem, normalizeBarcode, offProduct } from './logic.js';
+import { AI, AIKeys, titleOf } from './ai.js';
+import { AIView, AISetup, AINotice } from './aiview.js';
 import { app, Cloud, Prefs, Photos, shrink, base64, refresh } from './state.js';
-import { FoodDetail, CreateFood, Portions, MacroLine, MealChips } from './food.js';
+import { FoodDetail, CreateFood, Portions, MacroLine, intoMeal } from './food.js';
 import { openClaude } from './today.js';
 import { AdvancedView } from './more.js';
 
@@ -67,15 +69,15 @@ export function BarcodeView({ nav, meal }) {
     <div class="camera"><video ref=${video} playsinline muted></video>
       ${cam === 'on' ? html`<div class=${cx('frame', busy && 'busy')}><i></i><i></i><i></i><i></i><u></u>${busy && html`<${Spin} s=${34} />`}</div>` : cam === 'off' && html`<div class="camoff"><${Icon} n="camera" s=${34} /><b>${L('الكاميرا مقفلة')}</b><p>${L('اسمح للموقع بالكاميرا من إعدادات المتصفح، أو اكتب رقم الباركود تحت.')}</p></div>`}</div>
     ${miss ? html`<section class="card up"><h3>${miss.offline ? L('المنتج مو محفوظ في جوالك') : L('ما لقينا هالمنتج')}</h3><p class="mute s">${miss.offline ? L('نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت.') : L('صوّر ملصق القيم الغذائية ويقراه Claude، أو اكتبه بنفسك.')}</p>
-        <${Btn} icon="camera" onClick=${photo}>${L('صوّر الملصق')}<//><div class="row"><${Btn} cls="soft" onClick=${() => nav.page(CreateFood, { barcode: miss.code, saved: p => { app.log([p], meal); nav.close(); } })}>${L('أضفه يدويًا')}<//><${Btn} cls="soft" onClick=${() => { S.last = null; setMiss(null); }}>${L('امسح غيره')}<//></div></section>`
+        <${Btn} icon="camera" onClick=${photo}>${L('صوّر الملصق')}<//><div class="row"><${Btn} cls="soft" onClick=${() => nav.page(CreateFood, { barcode: miss.code, saved: p => intoMeal(meal, i => { app.log([p], i); nav.close(); }, { name: title(p.food), kcal: p.food.nutrients.calories }) })}>${L('أضفه يدويًا')}<//><${Btn} cls="soft" onClick=${() => { S.last = null; setMiss(null); }}>${L('امسح غيره')}<//></div></section>`
       : html`<form class="row" onSubmit=${e => { e.preventDefault(); find(typed); }}><input class="pillinput" inputmode="numeric" dir="auto" placeholder=${L('أو اكتب رقم الباركود')} aria-label=${L('أو اكتب رقم الباركود')} value=${typed} onInput=${e => setT(e.target.value)} /><button class="plus" disabled=${!normalizeBarcode(typed) || busy} aria-label=${L('بحث')}><${Round} n="magnifying-glass" s=${52} bg="var(--brand)" fg="var(--on)" /></button></form>
         <${Btn} cls="soft" icon="image" onClick=${photo}>${L('ما فيه باركود؟ صوّر الملصق')}<//>`}<//>`;
 }
 
-function Review({ nav, items, on, meal: m, t }) {
-  const [meal, setMeal] = useState(m);
-  return html`<${Page} t=${t} nav=${nav} foot=${html`<${Btn} disabled=${!items.length} onClick=${() => app.log(items, meal) && nav.close()}>${L('تسجيل %@ أصناف', items.length)}<//>`}><${Form}>
-    <${Section}><${MacroLine} n=${total(items.map(amount))} /><div class="padb"><${MealChips} v=${meal} on=${setMeal} /></div><//><${Portions} t=${L('راجع الأصناف والكميات')} items=${items} on=${on} nav=${nav} /><//><//>`;
+function Review({ nav, items, on, meal, t }) {
+  const n = total(items.map(amount)), add = () => intoMeal(meal, i => app.log(items, i) && nav.close(), { name: items.map(p => title(p.food)).slice(0, 3).join(L('، ')), kcal: n.calories });
+  return html`<${Page} t=${t} nav=${nav} foot=${html`<${Btn} disabled=${!items.length} onClick=${add}>${L('تسجيل %@ أصناف', items.length)}<//>`}><${Form}>
+    <${Section}><${MacroLine} n=${n} /><//><${Portions} t=${L('راجع الأصناف والكميات')} items=${items} on=${on} nav=${nav} /><//><//>`;
 }
 
 export function VoiceView({ nav, meal }) {
@@ -110,10 +112,10 @@ export function VoiceView({ nav, meal }) {
     <p class="mute">${on ? L('نسمعك، قل وش أكلت وكم') : L('اضغط وتكلم، أو اكتب فوق')}</p></div><//>`;
 }
 
-/** A photo of a meal or a product's label. A barcode in the picture is looked up first; the rest needs Claude. */
-export function PhotoView({ nav, kind, meal: m, barcode = '' }) {
-  const [meal, setMeal] = useState(m), [shot, setShot] = useState(null), [note, setNote] = useState(''), [items, set] = useState(null), [busy, setB] = useState(false), [sent, setSent] = useState(false), [err, setE] = useState(null), code = useRef(barcode);
-  const product = kind === 'product', key = Prefs.get('claudeKey'), linked = !!Cloud.link, title = product ? L('تصوير منتج') : L('تصوير الوجبة');
+/** A photo of a meal or a product's label. A barcode in the picture is looked up first; the rest needs an AI service or the linked Claude. */
+export function PhotoView({ nav, kind, meal, barcode = '' }) {
+  const [shot, setShot] = useState(null), [note, setNote] = useState(''), [items, set] = useState(null), [busy, setB] = useState(false), [sent, setSent] = useState(false), [err, setE] = useState(null), code = useRef(barcode);
+  const product = kind === 'product', ai = AIKeys.active, linked = !!Cloud.link, title = product ? L('تصوير منتج') : L('تصوير الوجبة');
   useEffect(() => () => shot && URL.revokeObjectURL(shot.url), [shot]);
   const take = async e => {
     const file = e.target.files[0]; e.target.value = '';
@@ -128,21 +130,21 @@ export function PhotoView({ nav, kind, meal: m, barcode = '' }) {
     } catch { setE(L('ما قدرنا نفتح الصورة.')); }
     setB(false);
   };
-  const send = async () => { try { await Cloud.send(shot.blob, { kind, day: app.day, meal, note: note.trim(), barcode: code.current }); setSent(true); } catch { setE(L('ما قدرنا نحفظ الصورة.')); } };
+  const send = () => intoMeal(meal, sendTo, { name: note.trim() || (product ? L('منتج') : L('وجبة')) });
+  const sendTo = async meal => { try { await Cloud.send(shot.blob, { kind, day: app.day, meal, note: note.trim(), barcode: code.current }); setSent(true); } catch { setE(L('ما قدرنا نحفظ الصورة.')); } };
   const scan = async () => {
     setB(true); setE(null);
-    try { const f = await Claude.meal(key, await base64(shot.blob), note.trim()); if (f.length) set(f.map(x => portion(x, 0, 1))); else setE(L('ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.')); } catch (e) { setE(e.shown ? e.message : L('تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.')); }
+    try { const f = await AI.photo(ai, await base64(shot.blob), { label: product, hint: note.trim() }); if (f.length) set(f.map(x => portion(x, 0, 1))); else setE(product ? L('ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة.') : L('ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.')); } catch (e) { setE(e.kind ? e : L('تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.')); }
     setB(false);
   };
   if (items) return html`<${Review} nav=${nav} t=${title} items=${items} on=${set} meal=${meal} />`;
   if (sent) return html`<${Page} t=${title} nav=${nav} foot=${html`<${Btn} onClick=${() => { openClaude(); nav.close(); }}>${L('انسخ الطلب وافتح Claude')}<//><${Btn} cls="soft" onClick=${nav.close}>${L('تمام')}<//>`}><div class="sentpage"><${Rise}><${Round} n="sparkle" s=${96} bg="var(--brand)" fg="var(--on)" /><//><${Rise} i=${1}><h2>${Cloud.online ? L('في الطريق إلى Claude') : L('محفوظة لين يرجع النت')}</h2><//><${Rise} i=${2}><p class="mute">${L('افتح Claude وقل له: اقرأ صور لقمة. بعدها ترجع القيم والكميات ليومك لحالها.')}</p><//></div><//>`;
   const picker = (camera, icon, t, cls) => html`<label class=${'btn ' + cls}><${Icon} n=${icon} s=${20} /><span>${t}</span><input type="file" accept="image/*" capture=${camera ? 'environment' : undefined} onChange=${take} /></label>`;
-  return html`<${Page} t=${title} nav=${nav} foot=${shot && (linked || (key && !product)) && html`${linked && html`<${Btn} icon="sparkle" disabled=${busy} onClick=${send}>${L('أرسلها إلى Claude')}<//>`}${key && !product && html`<${Btn} cls=${linked ? 'soft' : 'primary'} disabled=${busy} onClick=${scan}>${L('حلّلها الآن بمفتاحي')}<//>`}`}><div class="stack pad">
+  return html`<${Page} t=${title} nav=${nav} foot=${shot && (linked || ai) && html`${linked && html`<${Btn} icon="sparkle" disabled=${busy} onClick=${send}>${L('أرسلها إلى Claude')}<//>`}${ai && html`<${Btn} cls=${linked ? 'soft' : 'primary'} disabled=${busy} onClick=${scan}>${L('اقرأها الآن مع %@', titleOf(ai))}<//>`}`}><div class="stack pad">
     <div class=${cx('shot', product && 'product')}>${shot ? html`<img src=${shot.url} alt="" />` : html`<${Icon} n=${product ? 'barcode' : 'fork-knife'} s=${54} /><p>${product ? L('صوّر الباركود أو جدول القيم الغذائية') : L('صوّر الصحن من فوق وخله كامل في الصورة')}</p>`}${busy && html`<div class="wait"><${Spin} s=${36} /></div>`}</div>
     <div class="row pair">${picker(true, 'camera', shot ? L('صورة ثانية') : L('التقط صورة'), shot ? 'soft' : 'primary')}${picker(false, 'image', L('من الصور'), 'soft')}</div>
-    <${MealChips} v=${meal} on=${setMeal} />
-    ${(linked || key) && html`<input class="pillinput" dir="auto" maxlength="300" placeholder=${product ? L('كم أكلت؟ مثل: نص علبة (اختياري)') : L('ملاحظة تساعد التقدير (اختياري)')} aria-label=${L('ملاحظة تساعد التقدير (اختياري)')} value=${note} onInput=${e => setNote(e.target.value)} />`}
-    ${err && html`<${Notice} text=${err} />`}
-    <p class="mute s">${linked ? L('تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى.') : product ? L('إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج ربط Claude.') : key ? L('تُرسل الصورة إلى Claude لتقدير الكميات. النتيجة تقديرية وتقدر تعدلها.') : L('تقدير الوجبة من الصورة يحتاج ربط Claude. بدونه سجّلها بالبحث أو بالصوت.')}</p>
-    ${!linked && (product || !key) && html`<${Btn} cls="soft" icon="link" onClick=${() => nav.sheet(AdvancedView)}>${L('اربط Claude من الإعدادات المتقدمة')}<//>`}</div><//>`;
+    ${(linked || ai) && html`<input class="pillinput" dir="auto" maxlength="300" placeholder=${product ? L('كم أكلت؟ مثل: نص علبة (اختياري)') : L('ملاحظة تساعد التقدير (اختياري)')} aria-label=${L('ملاحظة تساعد التقدير (اختياري)')} value=${note} onInput=${e => setNote(e.target.value)} />`}
+    ${err && (err.kind ? html`<${AINotice} e=${err} retry=${scan} fix=${() => nav.page(AISetup, { id: ai.id })} />` : html`<${Notice} text=${err} />`)}
+    <p class="mute s">${ai ? L('تُرسل الصورة من جهازك إلى %@ لما تضغط. النتيجة تقديرية وتقدر تعدلها.', titleOf(ai)) : linked ? L('تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى.') : product ? L('إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج مزود ذكاء اصطناعي.') : L('تقدير الوجبة من الصورة يحتاج مزود ذكاء اصطناعي. بدونه سجّلها بالبحث أو بالصوت.')}</p>
+    ${!linked && !ai && html`<${Btn} cls="soft" icon="sparkle" onClick=${() => nav.sheet(AIView)}>${L('أضف مزود ذكاء اصطناعي')}<//>`}</div><//>`;
 }

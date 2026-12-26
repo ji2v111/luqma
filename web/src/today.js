@@ -2,7 +2,7 @@ import { html, Look, useState, useEffect, useRef, useShown, Icon, Plate, Round, 
 import { L, tr, Lang, Fmt, Day, NUTRIENTS, LIMITS, netCarbs, entryNutrients, entryTitle, amountText, fromRef, macros4, newID } from './core.js';
 import { foodKind } from './logic.js';
 import { app, Nav, Cloud, Prefs, refresh } from './state.js';
-import { SearchView, FoodDetail, MealChips } from './food.js';
+import { SearchView, FoodDetail, intoMeal } from './food.js';
 import { FastingCard, GLP1Card, WaterView, ExerciseView } from './habits.js';
 import { MeasureEntry, NutritionView } from './progress.js';
 import { MoreView, AdvancedView } from './more.js';
@@ -158,10 +158,10 @@ function Note({ k, t, day }) {
   return html`<${Field} area inputRef=${ref} v=${v} on=${set} onBlur=${save} placeholder=${t} aria-label=${t} maxlength="2000" />`;
 }
 
-export function QuickAdd({ nav, meal: m }) {
-  const [meal, setMeal] = useState(m), [kcal, setK] = useState(200), [c, setC] = useState(0), [p, setP] = useState(0), [f, setF] = useState(0), calc = c * 4 + p * 4 + f * 9;
-  return html`<${Page} t=${L('إضافة سريعة')} nav=${nav} foot=${html`<${Btn} disabled=${kcal <= 0} onClick=${() => { if (app.change(L('انضافت السعرات'), j => j.quickAdd(macros4(kcal, c, f, p), app.day, meal))) nav.close(); }}>${L('أضف إلى %@', app.mealName(meal))}<//>`}>
-    <div class="stack pad"><${MealChips} v=${meal} on=${setMeal} /><${RulerField} v=${kcal} on=${setK} min=${0} max=${5000} step=${10} unit=${L('سعرة')} label=${L('السعرات')} places=${0} />
+export function QuickAdd({ nav, meal }) {
+  const [kcal, setK] = useState(200), [c, setC] = useState(0), [p, setP] = useState(0), [f, setF] = useState(0), calc = c * 4 + p * 4 + f * 9;
+  return html`<${Page} t=${L('إضافة سريعة')} nav=${nav} foot=${html`<${Btn} disabled=${kcal <= 0} onClick=${() => intoMeal(meal, i => { if (app.change(L('انضافت السعرات'), j => j.quickAdd(macros4(kcal, c, f, p), app.day, i))) nav.close(); }, { name: L('إضافة سريعة'), kcal })}>${meal == null ? L('إضافة') : L('أضف إلى %@', app.mealName(meal))}<//>`}>
+    <div class="stack pad"><${RulerField} v=${kcal} on=${setK} min=${0} max=${5000} step=${10} unit=${L('سعرة')} label=${L('السعرات')} places=${0} />
     <div class="box"><${NumberField} a=${L('الكربوهيدرات')} v=${c} on=${setC} unit=${L('غ')} /><${NumberField} a=${L('البروتين')} v=${p} on=${setP} unit=${L('غ')} /><${NumberField} a=${L('الدهون')} v=${f} on=${setF} unit=${L('غ')} /></div>
     ${calc > 0 && Math.abs(calc - kcal) > 20 && html`<${Btn} cls="soft" onClick=${() => setK(Math.round(calc))}>${L('استخدم مجموع الماكروز: %@ سعرة', Fmt.int(calc))}<//>`}</div><//>`;
 }

@@ -3,14 +3,27 @@ import { L, tr, Lang, Fmt, Day, NUTRIENTS, SOURCE, fold, newID, title, servingLa
 import { foodKind, offSearch, normalizeBarcode, parseLine, resolveItem, parseRecipePage } from './logic.js';
 import { app, Nav, Cloud, refresh } from './state.js';
 import { BarcodeView, VoiceView, PhotoView } from './capture.js';
+import { Kitchens, KitchenView, places } from './recipes.js';
 import { QuickAdd, short, unitOf } from './today.js';
 
 export const MealChips = ({ v, on }) => html`<${Chips} items=${app.settings.mealNames.map((_, i) => [i, app.mealName(i)])} pick=${v} on=${on} />`;
+const MEAL_ART = ['shakshuka', 'kabsa', 'soup', 'dates', 'sandwich', 'fruit'];
+/** Comes up once a food is confirmed and asks which meal it goes to. */
+function MealSheet({ nav, add, name, kcal, near, later }) {
+  const s = app.summary(), names = app.settings.mealNames, [got, setGot] = useState(null);
+  const choose = i => { if (got != null) return; setGot(i); buzz(14); setTimeout(() => { nav.close(); add(i); }, still() ? 0 : 240); };
+  return html`<div class="mealsheet"><header><h2>${L('وين تضيفها؟')}</h2><p class="mute">${[name, kcal > 0 && `${app.energy(kcal)} ${app.energyUnit}`].filter(Boolean).join(L('، '))}</p></header>
+    <div class="mealgrid">${names.map((_, i) => { const k = s.mealTotal(i).calories; return html`<button class=${cx('mealtile rise', i === near && 'near', got === i && 'got')} style=${{ animationDelay: 60 + i * 45 + 'ms' }} onClick=${() => choose(i)} aria-label=${app.mealName(i)}>
+      <${Plate} kind=${MEAL_ART[i]} s=${66} /><b>${app.mealName(i)}</b><span class="mute s">${k > 0 ? `${app.energy(k)} ${app.energyUnit}` : L('فاضية')}</span><i><${Icon} n="check" s=${15} /></i></button>`; })}</div>
+    ${later && html`<${Btn} cls="soft" onClick=${nav.close}>${L('مو الآن')}<//>`}</div>`;
+}
+/** `meal` is a number when the user started from that meal; otherwise they are asked. `add` logs to the meal it is given. */
+export const intoMeal = (meal, add, about = {}) => (meal == null ? Nav.open(MealSheet, { add, near: app.mealNow, ...about }, 'small') : add(meal));
 const mealsMenu = (e, on) => menu(e, app.settings.mealNames.map((_, i) => [app.mealName(i), () => on(i)]));
 const Link = ({ t, icon, on }) => html`<button class="linkrow" onClick=${on}><${Round} n=${icon} s=${40} /><b class="grow">${t}</b><span class="mute"><${Icon} n=${forward()} s=${15} /></span></button>`;
 
 /** Finds foods and logs them. With `pick`, a tapped food is returned instead (for meals and recipes). */
-export function SearchView({ nav, meal: m = app.mealNow, pick }) {
+export function SearchView({ nav, meal: m = null, pick }) {
   const [meal, setMeal] = useState(m), [scope, setScope] = useState('all'), [text, setText] = useState(''), [results, setR] = useState([]), [online, setO] = useState([]), [busy, setB] = useState(false), [err, setE] = useState(null), [often, setOften] = useState(false), [added, setA] = useState(0), field = useRef(), asked = useRef('');
   useEffect(() => { app.foods.warm(); }, []);
   asked.current = text;
@@ -24,7 +37,7 @@ export function SearchView({ nav, meal: m = app.mealNow, pick }) {
   }, [text]);
 
   const store = app.store, hits = (...s) => !text || s.some(x => fold(x).includes(fold(text)));
-  const quick = (list, name) => { if (pick) { nav.close(); pick(list[0]); } else if (app.log(list, meal)) setA(n => n + 1); };
+  const quick = (list, name) => { if (pick) { nav.close(); pick(list[0]); } else intoMeal(meal, i => { if (app.log(list, i)) setA(n => n + 1); }, { name: name ?? title(list[0].food), kcal: total(list.map(amount)).calories }); };
   const detail = p => { field.current?.blur(); nav.sheet(FoodDetail, { start: p, meal, pick: pick && (x => { nav.close(); pick(x); }), logged: () => setA(n => n + 1) }); };
   const row = p => html`<${FoodRow} p=${p} open=${() => detail(p)} add=${() => quick([p])} />`;
   const create = (props = {}) => nav.page(CreateFood, { name: text, saved: detail, ...props });
@@ -44,6 +57,7 @@ export function SearchView({ nav, meal: m = app.mealNow, pick }) {
     if (!text) {
       const fav = store.all('favorite'), h = app.journal.history({ byFrequency: often });
       return html`${!pick && html`<${Rise} cls="tools">${tool(BarcodeView, {}, 'barcode', L('باركود'), '#FFB3A0', '#5D1A10')}${tool(PhotoView, { kind: 'meal' }, 'camera', L('وجبة'), '#FFC45C', '#4A2C00')}${tool(PhotoView, { kind: 'product' }, 'image', L('ملصق منتج'), '#CBE9F8', '#0A3A57')}${tool(QuickAdd, {}, 'lightning', L('سريعة'), '#BDEBD3', '#0A4131')}<//>`}
+        <${Heading} t=${L('مطابخ العالم')} link=${[L('الكل'), () => nav.page(KitchenView, { meal, pick })]} /><${Kitchens} items=${places().slice(0, 14)} on=${name => nav.page(KitchenView, { name, meal, pick })} all=${() => nav.page(KitchenView, { meal, pick })} />
         ${fav.length > 0 && html`<${Heading} t=${L('المفضلة')} /><${Rows} items=${fav} row=${f => row(portion(f.food))} />`}
         <${Heading} t=${often ? L('الأكثر تسجيلًا') : L('آخر ما سجلت')} link=${h.length ? [often ? L('الأحدث') : L('الأكثر'), () => setOften(!often)] : null} />
         ${h.length ? html`<${Rise} i=${1}><${Rows} items=${h} id=${p => p.food.id} row=${row} /><//>` : html`<p class="card mute">${L('الأصناف اللي تسجلها تطلع هنا عشان تضيفها بضغطة.')}</p>`}`;
@@ -57,7 +71,7 @@ export function SearchView({ nav, meal: m = app.mealNow, pick }) {
   const meals = () => {
     const list = store.all('meal').filter(m => hits(m.name));
     return html`<div class="rows"><${Link} t=${L('إنشاء وجبة')} icon="plus" on=${() => nav.page(MealEditor)} /></div>
-      ${list.length > 0 && html`<${Rows} items=${list} row=${m => html`<${Swipe} on=${() => app.change(null, j => j.store.delete('meal', m.id))}><${FoodRow} name=${m.name} food=${m.items[0]?.food ?? null} detail=${m.items.map(p => title(p.food)).join(L('، '))} n=${{ calories: 0, ...total(m.items.map(amount)) }} open=${() => nav.page(MealEditor, { meal: m })} add=${() => quick(m.items)} /><//>`} />`}`;
+      ${list.length > 0 && html`<${Rows} items=${list} row=${m => html`<${Swipe} on=${() => app.change(null, j => j.store.delete('meal', m.id))}><${FoodRow} name=${m.name} food=${m.items[0]?.food ?? null} detail=${m.items.map(p => title(p.food)).join(L('، '))} n=${{ calories: 0, ...total(m.items.map(amount)) }} open=${() => nav.page(MealEditor, { meal: m })} add=${() => quick(m.items, m.name)} /><//>`} />`}`;
   };
   const recipes = () => {
     const list = store.all('recipe').filter(r => hits(r.name));
@@ -70,7 +84,7 @@ export function SearchView({ nav, meal: m = app.mealNow, pick }) {
       ${list.length > 0 && html`<${Rows} items=${list} row=${f => html`<${Swipe} on=${() => app.change(null, j => j.store.delete('food', f.id))}>${row(portion(f.food))}<//>`} />`}`;
   };
   return html`<header class="top"><button class="ic" onClick=${nav.close} aria-label=${L('إغلاق')}><${Icon} n="x" s=${20} /></button>
-      ${pick ? html`<h2>${L('اختر مكونًا')}</h2>` : html`<button class="mealpick" onClick=${e => mealsMenu(e, setMeal)}>${app.mealName(meal)}<${Icon} n="caret-down" s=${16} /></button>`}
+      ${pick ? html`<h2>${L('اختر مكونًا')}</h2>` : meal == null ? html`<h2>${L('إضافة أكل')}</h2>` : html`<button class="mealpick" onClick=${e => mealsMenu(e, setMeal)}>${app.mealName(meal)}<${Icon} n="caret-down" s=${16} /></button>`}
       ${added > 0 ? html`<button class="pill pop" onClick=${nav.close}>${L('تم، %@', added)}</button>` : null}<${Look} /></header>
     <div class="searchhead"><label class="search"><${Icon} n="magnifying-glass" s=${20} /><input ref=${field} type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck=${false} dir="auto" placeholder=${L('ابحث عن أكل')} value=${text} onInput=${e => setText(e.target.value)} onKeyDown=${e => e.key === 'Enter' && netSearch()} />
       ${text ? html`<button aria-label=${L('مسح')} onClick=${() => { setText(''); field.current.focus(); }}><${Icon} n="x" s=${17} /></button>` : !pick && html`<button aria-label=${L('تسجيل صوتي')} onClick=${() => nav.page(VoiceView, { meal })}><${Icon} n="microphone" s=${22} /></button>`}</label>
@@ -79,7 +93,7 @@ export function SearchView({ nav, meal: m = app.mealNow, pick }) {
 }
 
 /** One food: the plate, its values and how much was eaten. */
-export function FoodDetail({ nav, start, meal: m = app.mealNow, entry, pick, logged }) {
+export function FoodDetail({ nav, start, meal: m = null, entry, pick, logged }) {
   const [p, setP] = useState({ ...start }), [meal, setMeal] = useState(m), [time, setTime] = useState(hm(entry ? fromRef(entry.loggedAt) : new Date())), head = useRef(), on = useShown();
   const f = p.food, n = amount(p), kind = foodKind(f), g = gramIndex(f), gram = p.servingIndex === g, fav = app.isFavourite(f.id), goal = app.journal.goal(app.day).base, mine = !!app.store.get('food', f.id);
   const setQ = q => setP(x => ({ ...x, quantity: q }));
@@ -90,7 +104,7 @@ export function FoodDetail({ nav, start, meal: m = app.mealNow, entry, pick, log
   const save = () => {
     if (pick) { nav.close(); pick(p); return; }
     const at = Day.date(entry?.date ?? app.day), [h, min] = time.split(':'); at.setHours(+h, +min, 0, 0);
-    if (entry) { if (app.change(L('انحفظ التعديل'), j => j.store.save('entry', { ...entry, portion: p, meal, loggedAt: toRef(at) }))) nav.close(); } else if (app.log([p], meal, at)) { logged?.(); nav.close(); }
+    if (entry) { if (app.change(L('انحفظ التعديل'), j => j.store.save('entry', { ...entry, portion: p, meal, loggedAt: toRef(at) }))) nav.close(); } else intoMeal(meal, i => { if (app.log([p], i, at)) { logged?.(); nav.close(); } }, { name: title(f), kcal: n.calories });
   };
   const scroll = e => { const y = e.target.scrollTop; if (!still()) head.current.style.transform = `translateY(${-y * 0.35}px) rotate(${-y / 9}deg)`; };
   const cals = Math.max((n.carbs ?? 0) * 4 + (n.protein ?? 0) * 4 + (n.fat ?? 0) * 9, 0.001);
@@ -105,10 +119,10 @@ export function FoodDetail({ nav, start, meal: m = app.mealNow, entry, pick, log
       <section class="card amount"><header class="row sp"><b>${L('الكمية')}</b><button class="link" aria-label=${L('حجم الحصة')} onClick=${e => menu(e, f.servings.map((s, i) => [servingLabel(s.label), () => setServing(i)]))}>${servingLabel(f.servings[p.servingIndex].label)}<${Icon} n="caret-down" s=${14} /></button></header>
         <button class="qty" aria-label=${L('عدد الحصص')} onClick=${async () => { const t = await ask({ title: L('عدد الحصص'), input: Fmt.num(p.quantity, 2), numeric: true, ok: L('تم') }), v = t == null ? null : Fmt.parse(t); if (v > 0 && v <= 5000) setQ(v); }}>${Fmt.num(p.quantity, 2)}</button>
         ${gram ? html`<${Ruler} key="g" v=${p.quantity} on=${setQ} min=${1} max=${3000} step=${1} h=${70} label=${L('الكمية')} unit=${L('غ')} />` : html`<${Ruler} key=${'s' + p.servingIndex} v=${p.quantity} on=${setQ} min=${0.25} max=${50} step=${0.25} major=${4} gap=${15} h=${70} label=${L('الكمية')} />`}</section>
-      ${!pick && html`<${MealChips} v=${meal} on=${setMeal} /><div class="box"><${When} a=${L('الوقت')} type="time" v=${time} on=${setTime} /></div>`}
+      ${!pick && html`${entry && html`<${MealChips} v=${meal} on=${setMeal} />`}<div class="box"><${When} a=${L('الوقت')} type="time" v=${time} on=${setTime} /></div>`}
       <section class="card facts"><h3>${L('القيم الغذائية')}</h3>${Object.keys(NUTRIENTS).filter(k => n[k] != null).map(k => html`<div class="fact"><span class="grow">${tr(NUTRIENTS[k][0])}</span><b>${Fmt.num(n[k])} ${unitOf(k)}</b><span class="mute pc">${goal[k] > 0 ? Fmt.int(n[k] / goal[k] * 100) + '%' : ''}</span></div>`)}
         <p class="mute xs">${L('النسبة من هدفك اليومي. العناصر اللي ما تطلع ما ذكرها المصدر.')}</p></section></div></div>
-    <div class="actions"><${Btn} disabled=${!(p.quantity > 0)} onClick=${save}>${pick ? L('أضف المكون') : entry ? L('حفظ التعديل') : L('أضف إلى %@', app.mealName(meal))}<//></div></div>`;
+    <div class="actions"><${Btn} disabled=${!(p.quantity > 0)} onClick=${save}>${pick ? L('أضف المكون') : entry ? L('حفظ التعديل') : meal == null ? L('إضافة') : L('أضف إلى %@', app.mealName(meal))}<//></div></div>`;
 }
 
 export function MacroLine({ n }) {
@@ -138,16 +152,18 @@ export const Portions = ({ t, items, on, nav }) => html`<${Section} t=${t}>
   ${items.map(p => html`<${Swipe} key=${p.id} on=${() => on(x => x.filter(q => q.id !== p.id))}><${FoodRow} p=${p} open=${() => nav.sheet(FoodDetail, { start: p, pick: q => on(x => x.map(o => (o.id === p.id ? { ...q, id: p.id } : o))) })} /><//>`)}
   <${Act} icon="plus" on=${() => nav.sheet(SearchView, { meal: 0, pick: p => on(x => [...x, { ...p, id: newID() }]) })}>${L('إضافة صنف')}<//><//>`;
 
+/** A new meal or recipe was saved: log it now as well? */
+const offer = (items, name) => intoMeal(null, i => app.log(items, i), { name, kcal: total(items.map(amount)).calories, later: true });
 export function MealEditor({ nav, meal }) {
   const [name, setName] = useState(meal?.name ?? ''), [items, set] = useState(meal?.items ?? []);
-  return html`<${Page} t=${L('وجبة محفوظة')} nav=${nav} disabled=${!name.trim() || !items.length} action=${[L('حفظ'), () => app.change(L('انحفظت الوجبة'), j => j.store.save('meal', { id: meal?.id ?? newID(), name: name.trim(), items })) && nav.close()]}><${Form}>
+  return html`<${Page} t=${L('وجبة محفوظة')} nav=${nav} disabled=${!name.trim() || !items.length} action=${[L('حفظ'), () => app.change(L('انحفظت الوجبة'), j => j.store.save('meal', { id: meal?.id ?? newID(), name: name.trim(), items })) && (nav.close(), !meal && offer(items, name.trim()))]}><${Form}>
     <${Section}><${Field} v=${name} on=${setName} placeholder=${L('اسم الوجبة')} aria-label=${L('اسم الوجبة')} /><//><${Portions} t=${L('الأصناف')} items=${items} on=${set} nav=${nav} /><${Section} t=${L('المجموع')}><${MacroLine} n=${total(items.map(amount))} /><//><//><//>`;
 }
 export function RecipeEditor({ nav, recipe: r, unmatched = [] }) {
   const [name, setName] = useState(r?.name ?? ''), [servings, setS] = useState(r?.servings ?? 1), [items, set] = useState(r?.ingredients ?? []), [steps, setSteps] = useState((r?.steps ?? []).join('\n')), area = useRef();
   useEffect(() => fit(area.current), []);
   const now = { id: r?.id ?? newID(), name: name.trim(), servings, ingredients: items, steps: steps.split('\n').map(s => s.trim()).filter(Boolean), ...(r?.url && { url: r.url }) };
-  return html`<${Page} t=${L('وصفة')} nav=${nav} disabled=${!name.trim() || !items.length || !(servings > 0)} action=${[L('حفظ'), () => app.change(L('انحفظت الوصفة'), j => j.store.save('recipe', now)) && nav.close()]}><${Form}>
+  return html`<${Page} t=${L('وصفة')} nav=${nav} disabled=${!name.trim() || !items.length || !(servings > 0)} action=${[L('حفظ'), () => app.change(L('انحفظت الوصفة'), j => j.store.save('recipe', now)) && (nav.close(), !r?.id && offer([portion(recipeFood(now))], now.name))]}><${Form}>
     <${Section}><${Field} v=${name} on=${setName} placeholder=${L('اسم الوصفة')} aria-label=${L('اسم الوصفة')} /><${NumberField} a=${L('عدد الحصص')} v=${servings} on=${setS} /><//>
     <${Portions} t=${L('المكونات')} items=${items} on=${set} nav=${nav} />
     ${unmatched.length > 0 && html`<${Section} t=${L('مكونات ما لقيناها، أضفها يدويًا')}>${unmatched.map(u => html`<${Line} a=${u} />`)}<//>`}

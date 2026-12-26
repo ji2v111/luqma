@@ -2,6 +2,7 @@ import Foundation
 
 public enum RecipeTag: String, CaseIterable, Sendable, Identifiable {
     case breakfast = "فطور", main = "وجبة رئيسية", snack = "سناك", highProtein = "بروتين عالي", vegetarian = "نباتي", quick = "سريعة"
+    case soup = "شوربات", salad = "سلطات", sweet = "حلويات", drink = "مشروبات"
     public var id: String { rawValue }
 }
 
@@ -9,52 +10,29 @@ public struct CatalogRecipe: Identifiable, Sendable {
     public var recipe: Recipe
     public var tags: [RecipeTag]
     public var minutes: Int
-    public init(recipe: Recipe, tags: [RecipeTag], minutes: Int) { self.recipe = recipe; self.tags = tags; self.minutes = minutes }
+    public var kitchen: String
+    public var about: String
+    public init(recipe: Recipe, tags: [RecipeTag], minutes: Int, kitchen: String = "", about: String = "") {
+        self.recipe = recipe; self.tags = tags; self.minutes = minutes; self.kitchen = kitchen; self.about = about
+    }
     public var id: String { recipe.id }
 }
 
 public enum Catalog {
-    /// name | tags | minutes | servings | ingredient=grams; … | step; …   Nutrition is computed from the ingredients.
-    static let source = """
-    شوفان بالموز والعسل|فطور,نباتي,سريعة|10|1|شوفان جاف=50;حليب قليل الدسم=200;موز=100;عسل=10;لوز=10|اطبخ الشوفان مع الحليب 5 دقائق;أضف الموز والعسل واللوز
-    أومليت الخضار|فطور,بروتين عالي,نباتي,سريعة|12|1|بيض مسلوق=100;بياض بيض=66;سبانخ=30;طماطم=60;جبن فيتا=20;زيت زيتون=5|اخفق البيض مع البياض;شوّح السبانخ والطماطم بالزيت;أضف البيض ثم الجبن واطوه
-    شكشوكة خفيفة|فطور,نباتي|20|2|بيض مسلوق=200;طماطم=400;بصل=80;فلفل رومي=100;زيت زيتون=13|شوّح البصل والفلفل;أضف الطماطم حتى تتسبك;اكسر البيض فوقها وغطها 5 دقائق
-    توست أفوكادو وبيض|فطور,نباتي,سريعة|10|1|خبز أسمر=56;أفوكادو=60;بيض مسلوق=100;ليمون=10|حمّص الخبز;اهرس الأفوكادو مع الليمون;ضع البيض فوقه
-    زبادي يوناني بالفراولة|فطور,سناك,بروتين عالي,نباتي,سريعة|5|1|زبادي يوناني=200;فراولة=100;عسل=10;جوز عين الجمل=12|ضع الزبادي في صحن;أضف الباقي فوقه
-    فول بزيت الزيتون|فطور,نباتي,سريعة|10|1|فول مدمس=220;زيت زيتون=5;طماطم=60;خبز عربي بر=64|سخن الفول;أضف الطماطم والزيت;قدمه مع الخبز
-    لبنة وخيار بخبز البر|فطور,نباتي,سريعة|5|1|لبنة=50;خيار=100;خبز عربي بر=64;زيتون=15|افرد اللبنة على الخبز;أضف الخيار والزيتون
-    كبسة دجاج خفيفة|وجبة رئيسية,بروتين عالي|50|4|صدر دجاج مشوي=600;رز بسمتي مطبوخ=700;طماطم=200;بصل=120;جزر=100;زيت زيتون=20|شوّح البصل والبهارات;أضف الدجاج والطماطم والماء حتى ينضج;أضف الرز واطبخه 20 دقيقة
-    دجاج مشوي وبطاطا حلوة|وجبة رئيسية,بروتين عالي|35|2|صدر دجاج مشوي=320;بطاطا حلوة=360;بروكلي مطبوخ=250;زيت زيتون=14|تبّل الدجاج;اشوِ الدجاج والبطاطا 25 دقيقة على 200°;قدمه مع البروكلي
-    سلمون بالليمون والكينوا|وجبة رئيسية,بروتين عالي|25|2|سلمون مطبوخ=280;كينوا مطبوخة=300;سبانخ=80;ليمون=30;زيت زيتون=7|اشوِ السلمون 12 دقيقة;اخلط الكينوا بالسبانخ والليمون;قدمهما معًا
-    ستيك وبطاطس وسلطة|وجبة رئيسية,بروتين عالي|30|2|ستيك لحم=300;بطاطس مشوية=350;سلطة خضراء=240;زيت زيتون=10|اشوِ البطاطس;اشوِ الستيك 4 دقائق لكل جهة;قدمه مع السلطة
-    معكرونة بالتونة|وجبة رئيسية,بروتين عالي,سريعة|20|2|معكرونة مطبوخة=320;تونة معلبة بالماء=200;طماطم=250;زيتون=30;زيت زيتون=14|اسلق المعكرونة;اطبخ الطماطم بالزيت;أضف التونة والزيتون والمعكرونة
-    رز وروبيان بالخضار|وجبة رئيسية,بروتين عالي,سريعة|25|2|روبيان مطبوخ=300;رز بني مطبوخ=350;فلفل رومي=120;جزر=80;زيت نباتي=14|شوّح الخضار;أضف الروبيان 3 دقائق;أضف الرز وقلّب
-    شوربة عدس وخبز|وجبة رئيسية,نباتي|30|3|عدس مطبوخ=500;جزر=100;بصل=100;زيت زيتون=14;خبز عربي بر=130|اطبخ الخضار والعدس بالماء;اخلطها;قدمها مع الخبز
-    سلطة حمص وفيتا|وجبة رئيسية,نباتي,سريعة|10|2|حمص حب مطبوخ=330;خيار=150;طماطم=150;جبن فيتا=60;زيت زيتون=14|قطع الخضار;اخلط كل المكونات
-    راب دجاج|وجبة رئيسية,بروتين عالي,سريعة|15|1|خبز تورتيلا=60;صدر دجاج مشوي=130;خس=30;طماطم=50;زبادي يوناني=40|قطع الدجاج;افرد الزبادي على الخبز;أضف الباقي ولفه
-    كباب بيتي وبرغل|وجبة رئيسية,بروتين عالي|35|3|لحم بقري مفروم مطبوخ=330;برغل مطبوخ=450;سلطة زبادي بالخيار=300;بصل=60|اخلط اللحم بالبصل وشكّله;اشوه 12 دقيقة;قدمه مع البرغل والزبادي
-    جريش باللحم|وجبة رئيسية|60|4|جريش=900;لحم غنم مطبوخ=240;بصل=100;سمن=13|اطبخ الجريش;أضف اللحم المطبوخ;زيّنه بالبصل المقلي بالسمن
-    بول فاصوليا وأفوكادو|وجبة رئيسية,نباتي|20|2|فاصوليا حمراء=300;رز بني مطبوخ=300;أفوكادو=120;ذرة=120;طماطم=100|سخن الفاصوليا والذرة;رتب المكونات فوق الرز
-    سمك مشوي ورز|وجبة رئيسية,بروتين عالي|30|2|سمك مشوي=340;رز أبيض مطبوخ=320;كوسة=250;زيت زيتون=14|تبّل السمك واشوه 15 دقيقة;شوّح الكوسة;قدمها مع الرز
-    تفاح وزبدة فول سوداني|سناك,نباتي,سريعة|3|1|تفاح=180;زبدة فول سوداني=20|قطع التفاح;غمسه بالزبدة
-    تمر ولوز|سناك,نباتي,سريعة|1|1|تمر=28;لوز=15|قدمها معًا
-    سموذي بروتين|سناك,بروتين عالي,نباتي,سريعة|5|1|واي بروتين=30;موز=100;حليب قليل الدسم=250|اخلط كل المكونات
-    جبن قريش وفواكه|سناك,بروتين عالي,نباتي,سريعة|3|1|جبن قريش=180;خوخ=120|قطع الخوخ;ضعه فوق الجبن
-    حمص وجزر|سناك,نباتي,سريعة|3|1|حمص بالطحينة=60;جزر=120|قطع الجزر;غمسه بالحمص
-    """
-
     public static func load(_ db: FoodDatabase) -> [CatalogRecipe] {
-        source.split(separator: "\n").compactMap { line in
+        var known: [String: Food] = [:]
+        func food(_ n: String) -> Food? { if known[n] == nil { known[n] = db.named(n) }; return known[n] }
+        return source.split(separator: "\n").compactMap { line in
             let p = line.trimmingCharacters(in: .whitespaces).components(separatedBy: "|")
-            guard p.count == 6, let min = Int(p[2]), let servings = Double(p[3]) else { return nil }
-            let ing = p[4].components(separatedBy: ";").compactMap { s -> Portion? in
+            guard p.count == 8, let min = Int(p[3]), let servings = Double(p[4]) else { return nil }
+            let ing = p[5].components(separatedBy: ";").compactMap { s -> Portion? in
                 let kv = s.components(separatedBy: "=")
-                guard kv.count == 2, let g = Double(kv[1]), let f = db.named(kv[0]), let i = f.gramServingIndex else { return nil }
+                guard kv.count == 2, let g = Double(kv[1]), let f = food(kv[0]), let i = f.gramServingIndex else { return nil }
                 return Portion(id: kv[0], food: f, servingIndex: i, quantity: g)
             }
-            guard ing.count == p[4].components(separatedBy: ";").count else { return nil }
-            return CatalogRecipe(recipe: Recipe(id: "cat:" + p[0], name: p[0], servings: servings, ingredients: ing, steps: p[5].components(separatedBy: ";")),
-                                 tags: p[1].components(separatedBy: ",").compactMap(RecipeTag.init(rawValue:)), minutes: min)
+            guard ing.count == p[5].components(separatedBy: ";").count else { return nil }
+            return CatalogRecipe(recipe: Recipe(id: "cat:" + p[0], name: p[0], servings: servings, ingredients: ing, steps: p[7].components(separatedBy: ";")),
+                                 tags: p[1].components(separatedBy: ",").compactMap(RecipeTag.init(rawValue:)), minutes: min, kitchen: p[2], about: p[6])
         }
     }
 }
