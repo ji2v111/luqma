@@ -110,7 +110,7 @@ for f in sorted(here.glob('book-*.txt')):
             lost = [k for k in seen if k in food and k not in codes and not (k in ('oil',) )]
             if lost: raise ValueError(f'in the steps but not in the foods: {lost}')
             s = int(servings); k, pr, fa, ca = (sum(food[c][i] * g / 100 for c, g in ing) / s for i in range(4))
-            g = sum(g for _, g in ing) / s; low, high = {'d': (0, 420), 'l': (30, 650), 's': (40, 650), 'n': (30, 650), 'w': (50, 650), 'b': (120, 900), 'm': (180, 950)}[kind[-1] if kind[0] != 'b' else 'b']
+            g = sum(g for _, g in ing) / s; low, high = {'d': (0, 420), 'l': (30, 650), 's': (40, 650), 'n': (30, 650), 'w': (90, 650), 'b': (120, 900), 'm': (180, 950)}[kind[-1] if kind[0] != 'b' else 'b']
             if not low <= k <= high: raise ValueError(f'{k:.0f} kcal a serving, {g:.0f} g')
             if not (1 if 'd' in kind else 15) <= g <= 900: raise ValueError(f'{g:.0f} g a serving')
             if len(text) < 3: raise ValueError('fewer than 3 steps')

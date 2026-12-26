@@ -122,3 +122,7 @@ taste|ذقه وعدّل الملح والليمون|Taste and adjust the salt an
 flipout|اقلب القدر على صحن التقديم وارفعه بهدوء|Turn the pot over onto a serving dish and lift it off gently
 cut in|قطّع {0} مع {1}|Cut {0} with {1}
 rubin|افرك {0} {ب1} بأطراف أصابعك لين يتفتت|Rub {0} with {1} between your fingertips until crumbly
+rollup|لفّها لفّة محكمة|Roll it up tightly
+stand|غطّه واتركه {n}|Cover and leave it for {n}
+linep|رتّب {0} في القدر|Arrange {0} in the pot
+lineb|رتّب {0} في الصحن|Arrange {0} in the bowl
