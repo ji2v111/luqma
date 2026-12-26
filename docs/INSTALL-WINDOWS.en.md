@@ -1,0 +1,44 @@
+[العربية](INSTALL-WINDOWS.md)
+
+# Installing Luqma from Windows
+
+There are two ways. The first is easier and never expires.
+
+## 1. The web app
+
+[Deploy the site](DEPLOY-CLOUDFLARE.en.md), open it in Safari, then Share → **Add to Home Screen**. It needs no computer and no renewal, and works offline.
+
+How it differs from the iPhone app: steps come through an iOS shortcut, estimating a meal from a photo needs an AI provider or Claude, and reminders go into your phone's calendar.
+
+## 2. The iPhone app through AltStore
+
+You need an iPhone on iOS 17 or later, a cable and an Apple account. A second Apple account, not your main one, is the better choice.
+
+1. Install iTunes and iCloud from Apple's site, not from the Microsoft Store.
+2. Get AltServer from [altstore.io](https://altstore.io), install it and run it.
+3. Connect the iPhone and tap **Trust**. In iTunes, turn on Wi-Fi sync.
+4. From the AltServer icon next to the clock: **Install AltStore** → choose your iPhone.
+5. On the iPhone: Settings → General → VPN & Device Management → your account → **Trust**. Then Settings → Privacy & Security → **Developer Mode**.
+6. In AltStore: **Sources** → **+** → paste this link, then install Luqma:
+
+```
+https://github.com/ji2v111/luqma/releases/latest/download/apps.json
+```
+
+Updates appear inside AltStore.
+
+### How long it lasts
+
+| Account | Runs for | Limit |
+|---|---|---|
+| Free Apple account | 7 days; AltStore renews it while AltServer runs on the same network | 3 apps, AltStore included |
+| Apple Developer, $99 a year | A year | Without that limit |
+
+When the time is up the app stops opening but your data is not deleted, and it works again after renewal. Do not delete the app.
+
+### If something goes wrong
+
+- **The iPhone does not show up:** reinstall iTunes from Apple's site and try another cable.
+- **Maximum number of apps:** delete an app installed the same way.
+- **Unable to verify app:** check the internet connection and repeat step 5.
+- **AltServer not found:** make sure the phone and computer are on the same network, or connect the cable.
