@@ -76,9 +76,6 @@ enum Tab: Hashable { case today, plan, progress, coach }
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
-    @State private var tab = Self.last
-    /// Kept while a new language builds the pages again.
-    private static var last = Tab.today
     @State private var adding = false
 
     var body: some View {
@@ -95,7 +92,7 @@ struct RootView: View {
         return GeometryReader { g in
             let low = g.safeAreaInsets.bottom > 0 ? 10.0 : -12.0
             ZStack(alignment: .bottom) {
-                TabView(selection: $tab) {
+                TabView(selection: $model.tab) {
                     Group {
                         TodayView().tag(Tab.today)
                         PlanView().tag(Tab.plan)
@@ -105,7 +102,7 @@ struct RootView: View {
                     .toolbar(.hidden, for: .tabBar)
                 }
                 Group {
-                    FloatingBar(tab: $tab)
+                    FloatingBar(tab: $model.tab)
                     if adding { AddMenu { s in close { model.sheet = s } }.transition(.opacity) }
                     plus
                 }
@@ -115,7 +112,6 @@ struct RootView: View {
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .popup(item: $model.sheet) { SheetView(sheet: $0) }
-        .onChange(of: tab) { _, t in Self.last = t }
         .onAppear { model.covered = 0 }
         .task { model.retune(); await Steps.shared.sync(model) }
         .onChange(of: phase) { old, p in

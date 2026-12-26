@@ -11,7 +11,8 @@ struct Tint {
         Tint(top: Color(light: 0xF7CF97, dark: 0x4A3218), deep: Color(light: 0xEDA85A, dark: 0x70491F)), Tint(top: Color(light: 0xCFE8DB, dark: 0x1D4032), deep: Color(light: 0x93CDB2, dark: 0x2C6049)),
         Tint(top: Color(light: 0xCFE5F1, dark: 0x1B3947), deep: Color(light: 0x93C3DC, dark: 0x29566B)), Tint(top: Color(light: 0xE0DAF0, dark: 0x322B4A), deep: Color(light: 0xB9ADDD, dark: 0x4B4070)),
     ]
-    static func of(_ id: String) -> Tint { all[id.unicodeScalars.reduce(7) { ($0 * 31 + Int($1.value)) % 9973 } % 6] }
+    static func of(_ id: String) -> Tint { at(id.unicodeScalars.reduce(7) { ($0 * 31 + Int($1.value)) % 9973 }) }
+    static func at(_ i: Int) -> Tint { all[i % all.count] }
 }
 
 @MainActor private func facts(_ c: CatalogRecipe, _ model: AppModel) -> String {
@@ -32,76 +33,32 @@ extension Pending {
 struct RecipesTab: View {
     @Environment(AppModel.self) private var model
     @State private var tag: RecipeTag?
-    @State private var kitchen: String?
     @State private var text = ""
-    @State private var shown = Self.page
     @State private var eat: CatalogRecipe?
     @Namespace private var ns
-    private static let page = 20
 
     var body: some View {
-        let fav = Set(model.read([Favorite]()) { try $0.store.all(Favorite.self) }.map(\.id))
-        let s = model.summary(Day.key()), browsing = text.isEmpty && tag == nil && kitchen == nil
-        let hero = Planner.suggestions(model.catalog, remaining: Nutrients(calories: s.remaining, protein: max(0, s.goal.target.protein - s.food.protein))).first ?? model.catalog.first
-        let list = found(fav)
+        let browsing = text.isEmpty && tag == nil, fav = model.favouriteRecipes, list = model.recipes(model.myRecipes + model.catalog, tag, text)
         VStack(alignment: .leading, spacing: 16) {
-            if browsing, let hero { heroCard(hero, fav.contains("recipe:" + hero.id)) }
-            HStack(spacing: 12) {
-                Icon("magnifying-glass", 20).foregroundStyle(Color.mute)
-                TextField(L("ابحث باسم الوصفة أو مكوّن"), text: $text).autocorrectionDisabled()
-                if !text.isEmpty { Button { text = "" } label: { Icon("x", 17).foregroundStyle(Color.mute).frame(width: 36, height: 44) }.accessibilityLabel(L("مسح")) }
+            SearchBox(prompt: L("ابحث باسم الوصفة أو مكوّن"), text: $text)
+            if browsing {
+                KitchenWall()
+                if let hero = Planner.suggestions(model.suited, remaining: model.left, limit: 1).first ?? model.catalog.first { heroCard(hero, fav.contains("recipe:" + hero.id)) }
             }
-            .padding(.horizontal, 18).frame(minHeight: 54).background(Color.card, in: Capsule())
             Chips(items: [(RecipeTag?.none, L("كل الأنواع"))] + RecipeTag.allCases.map { (RecipeTag?.some($0), tr($0.rawValue)) }, pick: $tag)
-            Kitchens(items: model.recipeKitchens, pick: kitchen) { k in animate { kitchen = kitchen == k ? nil : k } }
             if browsing {
                 shelf(L("جاهزة بسرعة"), .quick); shelf(L("بروتين عالي"), .highProtein); shelf(L("فطورك"), .breakfast); shelf(L("شوربات تدفّي"), .soup); shelf(L("حلى بحساب"), .sweet)
             }
-            Heading(kitchen.map(tr) ?? (browsing ? L("كل الوصفات") : L("\(list.count) وصفة")))
-            if list.isEmpty { Empty(icon: "fork-knife", title: L("ما لقينا وصفة"), text: L("جرّب اسمًا ثانيًا أو نوعًا ثانيًا")).card(0) }
-            else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                    ForEach(Array(list.prefix(shown).enumerated()), id: \.element.id) { i, c in open(c, "card") { card(c, fav.contains("recipe:" + c.id)) }.rise(min(i % Self.page, 6)) }
-                }
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                if list.count > shown { Button(L("عرض المزيد (\(list.count - shown))")) { animate { shown += Self.page } }.buttonStyle(.soft) }
-            }
+            Heading(browsing ? L("كل الوصفات") : L("\(list.count) وصفة"))
+            if list.isEmpty { Empty(icon: "fork-knife", title: L("ما لقينا وصفة"), text: L("جرّب اسمًا ثانيًا أو نوعًا ثانيًا")).card(0) } else { RecipeGrid(list: list, fav: fav, reset: (tag?.rawValue ?? "") + text) }
+            if !text.isEmpty { AskCard(text: text) }
         }
-        .onChange(of: [tag?.rawValue, kitchen, text]) { shown = Self.page }
         .popup(item: $eat) { EatSheet(item: $0).feedback() }
-    }
-    private func found(_ fav: Set<String>) -> [CatalogRecipe] {
-        let q = TextNorm.fold(text)
-        let hits = model.catalog.filter { (tag == nil || $0.tags.contains(tag!)) && (kitchen == nil || $0.kitchen == kitchen) && (q.isEmpty || model.recipeWords[$0.id]?.contains(q) == true) }
-        guard !fav.isEmpty || !q.isEmpty else { return hits }
-        // Favourites first, then recipes named so, then those that only use it.
-        func rank(_ c: CatalogRecipe) -> Int { fav.contains("recipe:" + c.id) ? 0 : !q.isEmpty && !TextNorm.fold(tr(c.recipe.name)).contains(q) ? 2 : 1 }
-        return hits.enumerated().map { ($0.offset, rank($0.element), $0.element) }.sorted { ($0.1, $0.0) < ($1.1, $1.0) }.map(\.2)
     }
     private func open(_ c: CatalogRecipe, _ from: String, @ViewBuilder _ label: () -> some View) -> some View {
         NavigationLink { RecipeDetail(item: c).zoomTarget(from + c.id, ns).covers() } label: { label().zoomSource(from + c.id, ns) }.buttonStyle(.press)
     }
 
-    private func card(_ c: CatalogRecipe, _ fav: Bool) -> some View {
-        let t = Tint.of(c.id)
-        return VStack(alignment: .leading, spacing: 0) {
-            Plate(c.recipe.asFood, 118).shadow(color: .black.opacity(0.2), radius: 9, y: 9).offset(y: 14).frame(maxWidth: .infinity).frame(height: 122)
-                .background { RadialGradient(colors: [t.deep, t.top], center: UnitPoint(x: 0.5, y: 1.1), startRadius: 0, endRadius: 130).clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, bottomLeadingRadius: 54, bottomTrailingRadius: 54, topTrailingRadius: 30, style: .continuous)) }
-                .overlay(alignment: .topTrailing) { if fav { Icon("heart-fill", 16).foregroundStyle(Color.protein).frame(width: 30, height: 30).background(Color.card, in: Circle()).padding(10) } }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(tr(c.recipe.name)).lq(15, .semi, .ink).lineLimit(2)
-                Text(tr(c.about)).lq(12, .regular, .mute).lineLimit(2)
-                Spacer(minLength: 6)
-                HStack(spacing: 12) {
-                    HStack(spacing: 4) { Icon("flame", 13); Text(model.energy(c.recipe.perServing.calories)) }
-                    HStack(spacing: 4) { Icon("clock", 13); Text(L("\(c.minutes) د")) }
-                }
-                .lq(12, .semi, .brand).lineLimit(1)
-            }
-            .multilineTextAlignment(.leading).padding(.horizontal, 14).padding(.top, 28).padding(.bottom, 14)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.card, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-    }
     private func heroCard(_ c: CatalogRecipe, _ fav: Bool) -> some View {
         open(c, "hero") {
             ZStack(alignment: .bottomLeading) {
@@ -144,6 +101,228 @@ struct RecipesTab: View {
             }
             .frame(height: 212).scrollClipDisabled().dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
+    }
+}
+
+/// A round field to search a page with.
+struct SearchBox: View {
+    var prompt: String
+    @Binding var text: String
+    var body: some View {
+        HStack(spacing: 12) {
+            Icon("magnifying-glass", 20).foregroundStyle(Color.mute)
+            TextField(prompt, text: $text).autocorrectionDisabled()
+            if !text.isEmpty { Button { text = "" } label: { Icon("x", 17).foregroundStyle(Color.mute).frame(width: 36, height: 44) }.accessibilityLabel(L("مسح")) }
+        }
+        .padding(.horizontal, 18).frame(minHeight: 54).background(Color.card, in: Capsule())
+    }
+}
+
+/// Cards of recipes, a page of them at a time.
+struct RecipeGrid: View {
+    @Environment(AppModel.self) private var model
+    var list: [CatalogRecipe], fav: Set<String>, reset: String
+    @State private var shown = Self.page
+    @Namespace private var ns
+    private static let page = 20
+    var body: some View {
+        VStack(spacing: 12) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+                ForEach(Array(list.prefix(shown).enumerated()), id: \.element.id) { i, c in
+                    NavigationLink { RecipeDetail(item: c).zoomTarget("card" + c.id, ns).covers() } label: { card(c, fav.contains("recipe:" + c.id)).zoomSource("card" + c.id, ns) }.buttonStyle(.press).rise(min(i % Self.page, 6))
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            if list.count > shown { Button(L("عرض المزيد (\(list.count - shown))")) { animate { shown += Self.page } }.buttonStyle(.soft) }
+        }
+        .onChange(of: reset) { shown = Self.page }
+    }
+    private func card(_ c: CatalogRecipe, _ fav: Bool) -> some View {
+        let t = Tint.of(c.id)
+        return VStack(alignment: .leading, spacing: 0) {
+            Plate(c.recipe.asFood, 118).shadow(color: .black.opacity(0.2), radius: 9, y: 9).offset(y: 14).frame(maxWidth: .infinity).frame(height: 122)
+                .background { RadialGradient(colors: [t.deep, t.top], center: UnitPoint(x: 0.5, y: 1.1), startRadius: 0, endRadius: 130).clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, bottomLeadingRadius: 54, bottomTrailingRadius: 54, topTrailingRadius: 30, style: .continuous)) }
+                .overlay(alignment: .topLeading) { if c.fromChat { Icon("sparkle", 15).foregroundStyle(Color.brand).frame(width: 30, height: 30).background(Color.card, in: Circle()).padding(10) } }
+                .overlay(alignment: .topTrailing) { if fav { Icon("heart-fill", 16).foregroundStyle(Color.protein).frame(width: 30, height: 30).background(Color.card, in: Circle()).padding(10) } }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(tr(c.recipe.name)).lq(15, .semi, .ink).lineLimit(2)
+                Text(tr(c.about)).lq(12, .regular, .mute).lineLimit(2)
+                Spacer(minLength: 6)
+                HStack(spacing: 12) {
+                    HStack(spacing: 4) { Icon("flame", 13); Text(model.energy(c.recipe.perServing.calories)) }
+                    HStack(spacing: 4) { Icon("clock", 13); Text(L("\(c.minutes) د")) }
+                }
+                .lq(12, .semi, .brand).lineLimit(1)
+            }
+            .multilineTextAlignment(.leading).padding(.horizontal, 14).padding(.top, 28).padding(.bottom, 14)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.card, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+    }
+}
+
+/// What to do when a recipe is not here: the coach writes it.
+struct AskCard: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var text = ""
+    var body: some View {
+        Button { dismiss(); animate { if text.isEmpty { model.askCoach(L("اكتب لي وصفة "), type: true) } else { model.askCoach(L("اكتب لي وصفة \(text)")) } } } label: {
+            HStack(spacing: 14) {
+                Round("sparkle", 46, fill: .white.opacity(0.18), tint: .white)
+                VStack(alignment: .leading, spacing: 0) { Text(text.isEmpty ? L("ما لقيت وصفتك؟") : L("خل المدرب يكتب لك \(text)")).font(.lq(16, .semi)); Text(L("بالمقادير والأوقات، وتراجعها قبل ما تنضاف")).font(.lq(13)).opacity(0.88) }.multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Icon(Icon.forward, 18)
+            }
+            .foregroundStyle(.white).padding(16)
+            .background(LinearGradient(colors: [Color.leaf, Color.forest], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 30, style: .continuous)).shadow(color: Color.forest.opacity(0.22), radius: 12, y: 9)
+        }
+        .buttonStyle(Press(scale: 0.98))
+    }
+}
+
+// MARK: Kitchens on the recipes page
+
+/// Which recipes a page holds: those of a kitchen, those the coach wrote, or those the user wrote or brought in.
+enum Shelf: Hashable {
+    case kitchen(String), chat, own
+    @MainActor var title: String { switch self { case .kitchen(let k): tr(k); case .chat: L("من المدرب"); case .own: L("وصفاتي") } }
+    @MainActor func all(_ model: AppModel) -> [CatalogRecipe] {
+        switch self {
+        case .kitchen(let k): (model.myRecipes + model.catalog).filter { $0.kitchens.contains(k) }
+        case .chat: model.myRecipes.filter(\.fromChat)
+        case .own: model.myRecipes.filter { !$0.fromChat }
+        }
+    }
+}
+
+struct KitchenTile: View {
+    var name: String, food: Food?, count: Int, i: Int
+    var body: some View {
+        let t = Tint.at(i)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tr(name)).lq(17, .bold, .ink).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading).shadow(color: t.top, radius: 5)
+            Text(L("\(count) وصفة")).lq(13, .regular, .ink.opacity(0.8))
+        }
+        .frame(maxWidth: 118, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 124, maxHeight: 124, alignment: .topLeading)
+        .background(alignment: .bottomTrailing) { Plate(food, 104).shadow(color: .black.opacity(0.24), radius: 7, y: 6).offset(x: Lang.isEnglish ? 24 : -24, y: 26) }
+        .background(LinearGradient(colors: [t.top, t.deep.opacity(0.75)], startPoint: .top, endPoint: .bottom)).background(Color.card)
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+    }
+}
+private struct Tiles: View {
+    @Environment(AppModel.self) private var model
+    var names: [String]
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+            ForEach(Array(names.enumerated()), id: \.element) { i, k in
+                NavigationLink { KitchenRecipes(shelf: .kitchen(k)).covers() } label: { KitchenTile(name: k, food: model.face(k), count: model.kitchenCounts[k] ?? 0, i: i) }.buttonStyle(.press).accessibilityLabel(tr(k)).rise(min(i, 8))
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+}
+/// The world's kitchens, by region, with the user's own shelves under them.
+struct KitchenWall: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage("wall") private var at = 0
+    var body: some View {
+        let groups = PlanRules.kitchenGroups, g = groups[min(max(at, 0), groups.count - 1)]
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(L("اختر مطبخك")).lq(18, .semi, .ink).accessibilityAddTraits(.isHeader)
+                Spacer()
+                NavigationLink { AllKitchens().covers() } label: { Text(L("الكل")).lq(14, .semi, .brand).frame(minHeight: 32) }.buttonStyle(.press)
+            }
+            .padding(.top, 4)
+            Chips(items: groups.enumerated().map { ($0.offset, tr($0.element.name)) }, pick: $at)
+            Tiles(names: g.kitchens.filter { model.kitchenCounts[$0] != nil }).id(at).transition(.opacity)
+            HStack(spacing: 10) { mine(.chat); mine(.own) }.fixedSize(horizontal: false, vertical: true).dynamicTypeSize(...DynamicTypeSize.large)
+        }
+    }
+    private func mine(_ s: Shelf) -> some View {
+        let n = s.all(model).count, ai = s == .chat
+        return NavigationLink { KitchenRecipes(shelf: s).covers() } label: {
+            HStack(spacing: 11) {
+                Round(ai ? "sparkle" : "chef-hat", 46, fill: ai ? .white.opacity(0.18) : .brandSoft, tint: ai ? .white : .brand)
+                VStack(alignment: .leading, spacing: 0) { Text(s.title).font(.lq(15, .semi)); Text(n > 0 ? L("\(n) وصفة") : ai ? L("اطلب وصفة ما لقيتها") : L("أضف وصفتك")).font(.lq(12)).opacity(0.82) }.multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(ai ? Color.white : .ink).padding(13).frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity)
+            .background { ShelfGround(ai: ai) }.clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+        .buttonStyle(.press).accessibilityLabel(s.title)
+    }
+}
+private struct ShelfGround: View {
+    var ai: Bool, tint: Tint?
+    var body: some View {
+        if ai { LinearGradient(colors: [Color.leaf, Color.forest], startPoint: .topLeading, endPoint: .bottomTrailing) }
+        else if let tint { ZStack { Color.card; LinearGradient(colors: [tint.top, tint.deep.opacity(0.8)], startPoint: .top, endPoint: .bottom) } }
+        else { Color.card }
+    }
+}
+struct AllKitchens: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(PlanRules.kitchenGroups) { g in
+                    Heading(tr(g.name))
+                    ForEach(g.parts, id: \.name) { p in
+                        let l = p.kitchens.filter { model.kitchenCounts[$0] != nil }
+                        if !l.isEmpty { if p.name != g.name { Text(tr(p.name)).lq(14, .semi, .mute) }; Tiles(names: l) }
+                    }
+                }
+            }
+            .padding(18)
+        }
+        .background(Color.page).titled(L("مطابخ العالم")).navigationBarTitleDisplayMode(.inline)
+    }
+}
+/// One kitchen's recipes, or a shelf of the user's own.
+struct KitchenRecipes: View {
+    @Environment(AppModel.self) private var model
+    var shelf: Shelf
+    @State private var tag: RecipeTag?
+    @State private var text = ""
+    var body: some View {
+        let all = shelf.all(model), tags = RecipeTag.allCases.filter { t in all.contains { $0.tags.contains(t) } }, list = model.recipes(all, tag, text)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                hero(all).rise()
+                if all.count > 8 { SearchBox(prompt: L("ابحث باسم الوصفة أو مكوّن"), text: $text) }
+                if tags.count > 1 { Chips(items: [(RecipeTag?.none, L("كل الأنواع"))] + tags.map { (RecipeTag?.some($0), tr($0.rawValue)) }, pick: $tag) }
+                if !list.isEmpty { RecipeGrid(list: list, fav: model.favouriteRecipes, reset: (tag?.rawValue ?? "") + text) }
+                else if !all.isEmpty { Empty(icon: "fork-knife", title: L("ما لقينا وصفة"), text: L("جرّب اسمًا ثانيًا أو نوعًا ثانيًا")).card(0) }
+                if shelf == .own { add } else { AskCard(text: text) }
+            }
+            .padding(18)
+        }
+        .scrollDismissesKeyboard(.immediately).background(Color.page)
+        .navigationTitle(shelf.title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .topBarTrailing) { LookButtons(bare: true) } }
+    }
+    private var add: some View {
+        HStack(spacing: 10) {
+            NavigationLink { RecipeEditor(recipe: Recipe(name: "", servings: 1, ingredients: [])) } label: { HStack(spacing: 8) { Icon("plus", 19); Text(L("وصفة جديدة")) } }.buttonStyle(Primary(height: 52))
+            NavigationLink { RecipeImportView() } label: { HStack(spacing: 8) { Icon("link", 19); Text(L("من رابط")) } }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 52))
+        }
+    }
+    private func hero(_ all: [CatalogRecipe]) -> some View {
+        var food = all.first?.recipe.asFood, about = L("اللي كتبتها أو استوردتها")
+        switch shelf {
+        case .kitchen(let k): food = model.face(k) ?? food; about = L("\(all.count) وصفة بمقاديرها وأوقاتها")
+        case .chat: about = L("كتبها المدرب وراجعتها أنت، ومحفوظة في جوالك")
+        case .own: break
+        }
+        let ai = shelf == .chat
+        return VStack(alignment: .leading, spacing: 4) { Text(shelf.title).font(.lq(26, .bold)).accessibilityAddTraits(.isHeader); Text(about).font(.lq(14)).opacity(0.85) }
+            .foregroundStyle(ai ? Color.white : .ink).frame(maxWidth: 200, alignment: .leading).padding(22).frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+            .background(alignment: .bottomTrailing) {
+                if let food { Plate(food, 150).shadow(color: .black.opacity(0.26), radius: 10, y: 9).offset(x: Lang.isEnglish ? 18 : -18, y: 22) }
+                else { Round(ai ? "sparkle" : "chef-hat", 84, fill: ai ? .white.opacity(0.18) : .brandSoft, tint: ai ? .white : .brand).padding(24) }
+            }
+            .background { ShelfGround(ai: ai, tint: Tint.of(shelf.title)) }.clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
     }
 }
 
@@ -246,17 +425,22 @@ struct KitchenView: View {
 
 extension AppModel {
     func loadPlaces() -> [Place] { foods.kitchens().map { k in Place(name: k.name, count: k.count, food: FoodDatabase.faces[k.name].flatMap(foods.named) ?? foods.dishes(of: k.name).first) } }
-    func loadRecipeKitchens() -> [Place] {
-        var order: [String] = [], by: [String: Place] = [:]
-        for c in catalog where !c.kitchen.isEmpty { if by[c.kitchen] == nil { order.append(c.kitchen); by[c.kitchen] = Place(name: c.kitchen, count: 0, food: c.recipe.asFood) }; by[c.kitchen]!.count += 1 }
-        return order.compactMap { by[$0] }.enumerated().sorted { ($1.element.count, $0.offset) < ($0.element.count, $1.offset) }.map(\.element)
+    /// A kitchen's own dish, for its picture.
+    func face(_ kitchen: String) -> Food? { places.first { $0.name == kitchen }?.food }
+    var favouriteRecipes: Set<String> { Set(read([Favorite]()) { try $0.store.all(Favorite.self) }.map(\.id)) }
+    /// Those of a kind that hold the text: favourites first, then recipes named so, then those that only use it.
+    func recipes(_ all: [CatalogRecipe], _ tag: RecipeTag?, _ text: String) -> [CatalogRecipe] {
+        let q = TextNorm.fold(text), fav = favouriteRecipes
+        let hits = all.filter { c in (tag == nil || c.tags.contains(tag!)) && (q.isEmpty || (recipeWords[c.id] ?? Self.words(c)).contains(q)) }
+        guard !fav.isEmpty || !q.isEmpty else { return hits }
+        func rank(_ c: CatalogRecipe) -> Int { fav.contains("recipe:" + c.id) ? 0 : !q.isEmpty && !TextNorm.fold(tr(c.recipe.name)).contains(q) ? 2 : 1 }
+        return hits.enumerated().map { ($0.offset, rank($0.element), $0.element) }.sorted { ($0.1, $0.0) < ($1.1, $1.0) }.map(\.2)
     }
     /// Everything a recipe can be found by, in both languages.
-    func loadRecipeWords() -> [String: String] {
-        Dictionary(catalog.map { c in
-            let w = [c.recipe.name, c.kitchen] + c.recipe.ingredients.map(\.food.name)
-            return (c.id, (w + w.compactMap { Lang.table[$0] }).map(TextNorm.fold).joined(separator: "\n"))
-        }, uniquingKeysWith: { a, _ in a })
+    func loadRecipeWords() -> [String: String] { Dictionary(catalog.map { ($0.id, Self.words($0)) }, uniquingKeysWith: { a, _ in a }) }
+    private static func words(_ c: CatalogRecipe) -> String {
+        let w = [c.recipe.name] + c.kitchens + c.recipe.ingredients.map(\.food.name)
+        return (w + w.compactMap { Lang.table[$0] }).map(TextNorm.fold).joined(separator: "\n")
     }
     func favourite(_ f: Food, _ on: Bool) { let x = Favorite(food: f); change { try on ? $0.store.delete(x) : $0.store.save(x) } }
 }
@@ -268,10 +452,16 @@ struct DishPage<Top: View, Content: View, Foot: View>: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var food: Food, height: CGFloat
+    /// Not saved yet, so it cannot be a favourite.
+    var draft = false
+    /// The user's own recipe can be changed or deleted from its page.
+    var own: Recipe?
     @ViewBuilder var top: Top
     @ViewBuilder var content: Content
     @ViewBuilder var foot: Foot
     @State private var solid = false
+    @State private var editing: Recipe?
+    @State private var asking = false
     var body: some View {
         let fav = model.read(false) { try $0.store.get(Favorite.self, food.id) != nil }
         ScrollView {
@@ -289,8 +479,11 @@ struct DishPage<Top: View, Content: View, Foot: View>: View {
                 Button { dismiss() } label: { Icon(Icon.back, 20).frame(width: 44, height: 44).glass(Circle()) }.buttonStyle(.press).accessibilityLabel(L("رجوع"))
                 Spacer()
                 LookButtons()
-                Button { model.favourite(food, fav) } label: { Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color.berry : .ink).frame(width: 44, height: 44).glass(Circle()) }
-                    .buttonStyle(.press).sensoryFeedback(.impact(weight: .light), trigger: fav).accessibilityLabel(fav ? L("إزالة من المفضلة") : L("إضافة للمفضلة"))
+                if let own { options(own) }
+                if !draft {
+                    Button { model.favourite(food, fav) } label: { Icon(fav ? "heart-fill" : "heart", 21).foregroundStyle(fav ? Color.berry : .ink).frame(width: 44, height: 44).glass(Circle()) }
+                        .buttonStyle(.press).sensoryFeedback(.impact(weight: .light), trigger: fav).accessibilityLabel(fav ? L("إزالة من المفضلة") : L("إضافة للمفضلة"))
+                }
             }
             .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 14)
             .background { LinearGradient(stops: [.init(color: .page, location: 0.7), .init(color: .page.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea().opacity(solid ? 1 : 0) }
@@ -300,6 +493,14 @@ struct DishPage<Top: View, Content: View, Foot: View>: View {
                 .background { LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45)).ignoresSafeArea() }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .popup(item: $editing) { r in NavigationStack { RecipeEditor(recipe: r).toolbar { CloseButton() } }.presentationCornerRadius(38).feedback() }
+        .confirmationDialog(L("تحذف \(own?.name ?? "")؟"), isPresented: $asking, titleVisibility: .visible) {
+            Button(L("حذف"), role: .destructive) { if let own, model.change(L("انحذفت الوصفة"), { try $0.store.delete(own) }) { dismiss() } }
+        }
+    }
+    private func options(_ r: Recipe) -> some View {
+        Menu { Button(L("تعديل")) { editing = r }; Button(L("حذف"), role: .destructive) { asking = true } } label: { Icon("dots-three", 22).foregroundStyle(Color.ink).frame(width: 44, height: 44).glass(Circle()) }
+            .accessibilityLabel(L("خيارات \(r.name)"))
     }
 }
 
@@ -405,16 +606,17 @@ struct RecipeDetail: View {
     @State private var pot = 1
     @State private var n = 1.0
     @State private var ask: Pending?
-    var body: some View {
-        let r = item.recipe
-        DishPage(food: r.asFood, height: 380) {
+    var body: some View { page(item.mine ? model.recipe(item.id) ?? item : item) }
+    private func page(_ item: CatalogRecipe) -> some View {
+        let r = item.recipe, from = [item.kitchen.isEmpty ? nil : tr(item.kitchen), item.fromChat ? L("من المدرب") : nil].compactMap { $0 }.joined(separator: L("، "))
+        return DishPage(food: r.asFood, height: 380, own: item.mine ? r : nil) {
             ZStack {
                 LinearGradient(colors: [Color.lagoon, Color.night], startPoint: .top, endPoint: .bottom)
                 Plate(r.asFood, 262).padding(.top, 50).rise()
             }
         } content: {
             VStack(alignment: .leading, spacing: 4) {
-                if !item.kitchen.isEmpty { Text(tr(item.kitchen)).lq(14, .semi, .brand) }
+                if !from.isEmpty { Text(from).lq(14, .semi, .brand) }
                 Text(tr(r.name)).lq(26, .bold).accessibilityAddTraits(.isHeader)
                 if !item.about.isEmpty { Text(tr(item.about)).lq(15, .regular, .mute).lineSpacing(5) }
             }
@@ -539,7 +741,7 @@ struct RecipeFull: View {
 }
 
 /// The dish with its ingredients slowly circling it.
-private struct Orbit: View {
+struct Orbit: View {
     var item: CatalogRecipe
     @State private var turn = 0.0
     var body: some View {

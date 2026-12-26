@@ -20,10 +20,17 @@ final class AppModel {
     var layers = 0
     /// Pages pushed over a tab hide the floating bar.
     var covered = 0
+    var tab = Tab.today
+    /// 0 recipes, 1 plan, 2 groceries.
+    var planTab = 0
+    let chat = CoachChat()
     let cloud = Cloud()
     let ai = AIStore()
     @ObservationIgnored private(set) lazy var places = loadPlaces()
-    @ObservationIgnored private(set) lazy var recipeKitchens = loadRecipeKitchens()
+    @ObservationIgnored private(set) lazy var kitchenCounts = catalog.reduce(into: [String: Int]()) { m, c in for k in c.kitchens { m[k, default: 0] += 1 } }
+    @ObservationIgnored private(set) lazy var ingredientNames = Set(catalog.flatMap { $0.recipe.ingredients.map(\.food.name) })
+    @ObservationIgnored private(set) lazy var askIndex = AskIndex(foods)
+    @ObservationIgnored private var suits: (out: [String], list: [CatalogRecipe]) = ([], [])
     @ObservationIgnored private(set) lazy var recipeWords = loadRecipeWords()
     private(set) var revision = 0
 
@@ -64,6 +71,17 @@ final class AppModel {
     var profile: Profile { _ = revision; return journal.profile }
     var isSetUp: Bool { _ = revision; return journal.isSetUp }
     func set(_ f: (inout AppSettings) -> Void) { change { j in var s = j.settings; f(&s); try j.update(settings: s) } }
+
+    /// The user's own recipes, in the shape of the built-in ones, the newest first.
+    var myRecipes: [CatalogRecipe] { read([Recipe]()) { try $0.store.all(Recipe.self) }.map(CatalogRecipe.init(own:)).reversed() }
+    /// The built-in recipes without what the user leaves out of their food.
+    var suited: [CatalogRecipe] {
+        let out = PlanChoices.load().out; if out.isEmpty { return catalog }
+        if suits.out != out { let no = PlanRules.banned(out, in: ingredientNames); suits = (out, catalog.filter { c in !c.recipe.ingredients.contains { no.contains($0.food.name) } }) }
+        return suits.list
+    }
+    /// What is left of today, for suggestions.
+    var left: Nutrients { let s = summary(Day.key()); return Nutrients(calories: s.remaining, protein: max(0, s.goal.target.protein - s.food.protein)) }
 
     func summary(_ d: String? = nil) -> DaySummary {
         let d = d ?? day
@@ -134,10 +152,10 @@ final class AppModel {
         let told = await cloud.wipe()
         let fm = FileManager.default
         for u in [Self.photoFolder] + ((try? fm.contentsOfDirectory(at: .temporaryDirectory, includingPropertiesForKeys: nil)) ?? []) { try? fm.removeItem(at: u) }
-        ai.clear(); URLCache.shared.removeAllCachedResponses()
+        ai.clear(); chat.clear(); URLCache.shared.removeAllCachedResponses()
         Reminders.schedule([]); Reminders.fast(endsAt: nil)
         let d = UserDefaults.standard
-        for k in d.dictionaryRepresentation().keys where ["planOptions", "planVeg", "planQuick", "groceriesDone", "voiceLocale", "device"].contains(k) { d.removeObject(forKey: k) }
+        for k in d.dictionaryRepresentation().keys where ["planOptions", "planVeg", "planQuick", "groceriesDone", "voiceLocale", "device", "wall"].contains(k) { d.removeObject(forKey: k) }
         do { try journal.store.wipe(); try journal.reload() } catch { alert = sentences(L("ما قدرنا نحذف كل شي"), error.localizedDescription); return }
         sheet = nil; day = Day.key(); revision += 1
         if !told { alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع") }

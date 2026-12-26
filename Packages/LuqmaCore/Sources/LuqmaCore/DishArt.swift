@@ -331,6 +331,8 @@ public enum DishArt {
         return nil
     }
 
+    /// The whole of a folded name is a kind of dish.
+    static func isDish(_ t: String) -> Bool { find(words(t)[...]) != nil }
     private static func words(_ s: String) -> [String] { TextNorm.fold(s).split { !$0.isLetter && !$0.isNumber }.map(String.init) }
 
     private static func find(_ w: ArraySlice<String>) -> String? {

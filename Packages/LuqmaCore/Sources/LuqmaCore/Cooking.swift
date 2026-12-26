@@ -5,7 +5,7 @@ public enum Cooking {
     /// Minutes named in a step, for its timer.
     public static func minutes(_ step: String) -> Int? {
         let w = step.split(separator: " ")
-        for (i, x) in w.enumerated().dropFirst() where x.hasPrefix("دقيق") || x.hasPrefix("دقائق") { if let n = Int(w[i - 1]) { return n } }
+        for (i, x) in w.enumerated().dropFirst() where ["دقيق", "دقائق", "min"].contains(where: x.hasPrefix) { if let n = Int(w[i - 1]) { return n } }
         return nil
     }
     /// "أضف {4c} ماء" is written for the whole recipe: cups (c) and spoons (s) follow the number of people.

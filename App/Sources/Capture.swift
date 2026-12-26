@@ -205,6 +205,8 @@ struct ReviewList: View {
     @Binding var items: [Portion]
     var meal: Int?
     @State private var ask: Pending?
+    /// The meal they went to, for whoever says so.
+    var logged: (Int) -> Void = { _ in }
     var done: () -> Void
     var body: some View {
         LQForm {
@@ -213,7 +215,7 @@ struct ReviewList: View {
         }
         .safeAreaInset(edge: .bottom) {
             Button(L("تسجيل \(items.count) أصناف")) {
-                let list = items, add = { (i: Int) in model.log(list, meal: i); done() }
+                let list = items, add = { (i: Int) in model.log(list, meal: i); logged(i); done() }
                 if let meal { add(meal) } else { ask = Pending(name: list.prefix(3).map(\.food.title).joined(separator: L("، ")), kcal: list.map(\.nutrients).total().calories, add: add) }
             }.buttonStyle(.primary).disabled(items.isEmpty).padding(.horizontal, 18).padding(.bottom, 8)
         }

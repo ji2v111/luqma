@@ -20,8 +20,10 @@ public struct CatalogRecipe: Identifiable, Sendable {
     }
     public var id: String { recipe.id }
     /// A dish that several kitchens share names them all; the first is its own.
-    public var kitchens: [String] { others.isEmpty ? [kitchen] : [kitchen] + others }
+    public var kitchens: [String] { (kitchen.isEmpty ? [] : [kitchen]) + others }
     public var others: [String] = []
+    /// Kept by the user, not built in.
+    public var mine = false
     public func has(_ t: RecipeTag...) -> Bool { t.contains { tags.contains($0) } }
 }
 

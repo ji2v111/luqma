@@ -100,7 +100,7 @@ export function SearchView({ nav, meal: m = null, pick }) {
 }
 
 /** One food: the plate, its values and how much was eaten. */
-export function FoodDetail({ nav, start, meal: m = null, entry, pick, change, logged }) {
+export function FoodDetail({ nav, start, meal: m = null, entry, pick, change, drop, logged }) {
   const [p, setP] = useState({ ...start }), [meal, setMeal] = useState(m), [time, setTime] = useState(hm(entry ? fromRef(entry.loggedAt) : new Date())), head = useRef(), on = useShown();
   const f = p.food, n = amount(p), kind = foodKind(f), g = gramIndex(f), gram = p.servingIndex === g, fav = app.isFavourite(f.id), goal = app.journal.goal(app.day).base, mine = !!app.store.get('food', f.id);
   const setQ = q => setP(x => ({ ...x, quantity: q }));
@@ -129,7 +129,7 @@ export function FoodDetail({ nav, start, meal: m = null, entry, pick, change, lo
       ${!pick && html`${entry && html`<${MealChips} v=${meal} on=${setMeal} />`}<div class="box"><${When} a=${L('الوقت')} type="time" v=${time} on=${setTime} /></div>`}
       <section class="card facts"><h3>${L('القيم الغذائية')}</h3>${Object.keys(NUTRIENTS).filter(k => n[k] != null).map(k => html`<div class="fact"><span class="grow">${tr(NUTRIENTS[k][0])}</span><b>${Fmt.num(n[k])} ${unitOf(k)}</b><span class="mute pc">${goal[k] > 0 ? Fmt.int(n[k] / goal[k] * 100) + '%' : ''}</span></div>`)}
         <p class="mute xs">${L('النسبة من هدفك اليومي. العناصر اللي ما تطلع ما ذكرها المصدر')}</p></section></div></div>
-    <div class="actions"><${Btn} disabled=${!(p.quantity > 0)} onClick=${save}>${change ? L('حفظ التعديل') : pick ? L('أضف المكون') : entry ? L('حفظ التعديل') : meal == null ? L('إضافة') : L('أضف إلى %@', app.mealName(meal))}<//></div></div>`;
+    <div class="actions">${drop && html`<button class="link bad" onClick=${() => { nav.close(); drop(); }}>${L('احذف المكوّن')}</button>`}<${Btn} disabled=${!(p.quantity > 0)} onClick=${save}>${change ? L('حفظ التعديل') : pick ? L('أضف المكون') : entry ? L('حفظ التعديل') : meal == null ? L('إضافة') : L('أضف إلى %@', app.mealName(meal))}<//></div></div>`;
 }
 
 export function MacroLine({ n }) {
@@ -169,7 +169,7 @@ export function MealEditor({ nav, meal }) {
 export function RecipeEditor({ nav, recipe: r, unmatched = [] }) {
   const [name, setName] = useState(r?.name ?? ''), [servings, setS] = useState(r?.servings ?? 1), [items, set] = useState(r?.ingredients ?? []), [steps, setSteps] = useState((r?.steps ?? []).join('\n')), area = useRef();
   useEffect(() => fit(area.current), []);
-  const now = { id: r?.id ?? newID(), name: name.trim(), servings, ingredients: items, steps: steps.split('\n').map(s => s.trim()).filter(Boolean), ...(r?.url && { url: r.url }) };
+  const now = { ...r, id: r?.id ?? newID(), name: name.trim(), servings, ingredients: items, steps: steps.split('\n').map(s => s.trim()).filter(Boolean) };
   return html`<${Page} t=${L('وصفة')} nav=${nav} disabled=${!name.trim() || !items.length || !(servings > 0)} action=${[L('حفظ'), () => app.change(L('انحفظت الوصفة'), j => j.store.save('recipe', now)) && (nav.close(), !r?.id && offer([portion(recipeFood(now))], now.name))]}><${Form}>
     <${Section}><${Field} v=${name} on=${setName} placeholder=${L('اسم الوصفة')} aria-label=${L('اسم الوصفة')} /><${NumberField} a=${L('عدد الحصص')} v=${servings} on=${setS} /><//>
     <${Portions} t=${L('المكونات')} items=${items} on=${set} nav=${nav} />

@@ -131,7 +131,7 @@ public enum AI {
     }
     public static func models(_ a: AIAccount) throws -> URLRequest { var r = try base(a, a.provider.native ? "/models?limit=1000" : "/models"); r.timeoutInterval = 20; return r }
 
-    static func chat(_ a: AIAccount, system: String?, turns: [Turn], jpeg: Data? = nil, schema: [String: Any]? = nil) throws -> URLRequest {
+    static func chat(_ a: AIAccount, system: String?, turns: [Turn], jpeg: Data? = nil, schema: [String: Any]? = nil, effort: String = "medium", most: Int = 16000) throws -> URLRequest {
         var r = try base(a, a.provider.native ? "/messages" : "/chat/completions")
         r.httpMethod = "POST"; r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let b64 = jpeg?.base64EncodedString()
@@ -142,10 +142,10 @@ public enum AI {
         }
         var body: [String: Any] = ["model": a.model]
         if a.provider.native {
-            body["max_tokens"] = 16000
+            body["max_tokens"] = most
             if let system { body["system"] = system }
             var out: [String: Any] = [:]
-            if a.model.range(of: #"-5(-|$)|opus-4-[5-8]|sonnet-4-6"#, options: .regularExpression) != nil, !a.model.contains("haiku-4") { out["effort"] = "medium" }
+            if a.model.range(of: #"-5(-|$)|opus-4-[5-8]|sonnet-4-6"#, options: .regularExpression) != nil, !a.model.contains("haiku-4") { out["effort"] = effort }
             if let schema { out["format"] = ["type": "json_schema", "schema": schema] }
             if !out.isEmpty { body["output_config"] = out }
             if a.model.range(of: #"opus-5|fable-5|sonnet-5-[56]"#, options: .regularExpression) != nil { body["fallbacks"] = "default"; r.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta") }
@@ -157,8 +157,12 @@ public enum AI {
 
     public static func test(_ a: AIAccount) throws -> URLRequest { try chat(a, system: nil, turns: [(true, "Reply with one word: ok")]) }
 
-    public static func coach(_ a: AIAccount, context: String, turns: [Turn]) throws -> URLRequest {
-        try chat(a, system: "أنت مدرب تغذية داخل تطبيق يوميات أكل. أجب بلغة سؤال المستخدم وباختصار وبخطوات عملية مبنية على بيانات المستخدم أدناه. لا تشخّص أمراضًا ولا تنصح بجرعات أدوية، ووجّه للطبيب عند الحاجة.\n\n" + context, turns: turns)
+    /// A question with only the references that fit it, never the whole diary or all the recipes.
+    public static func coach(_ a: AIAccount, facts: String, turns: [Turn]) throws -> URLRequest { try chat(a, system: Ask.chatRules + "\n\n" + facts, turns: turns, effort: "low", most: 4000) }
+    /// A recipe the app does not have, or a change to one it just wrote.
+    public static func recipe(_ a: AIAccount, _ q: String, _ env: AskEnv, from: CatalogRecipe? = nil) throws -> URLRequest {
+        let ask = from.map { "عدّل هذي الوصفة حسب الطلب وأرجعها كاملة\n\(Ask.plain($0))\n\nالطلب: \(q)" } ?? q
+        return try chat(a, system: Ask.prompt(env), turns: [(true, ask)], schema: a.provider.native ? Ask.schema(env) : nil)
     }
 
     /// A photo of a plate, or of a product's nutrition label.
@@ -210,10 +214,27 @@ public enum AI {
         guard !out.isEmpty else { throw AIFailure(.cut, a.title) }
         return out
     }
+    /// How many tokens an answer took, when the service says so.
+    public static func tokens(_ d: Data) -> Int? {
+        guard let u = object(d)["usage"] as? [String: Any] else { return nil }
+        if let t = u["total_tokens"] as? Int { return t }
+        let t = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens"].compactMap { u[$0] as? Int }.reduce(0, +)
+        return t > 0 ? t : nil
+    }
+    private static func json(_ t: String) -> [String: Any]? {
+        guard let i = t.firstIndex(of: "{"), let k = t.lastIndex(of: "}"), i < k else { return nil }
+        return (try? JSONSerialization.jsonObject(with: Data(t[i...k].utf8))) as? [String: Any]
+    }
+    /// The recipes in a reply, as proposals: nothing is saved here.
+    public static func recipes(_ a: AIAccount, _ d: Data, status: Int, after: String? = nil, _ env: AskEnv) throws -> (text: String, made: [Recipe]) {
+        guard let j = json(try text(a, d, status: status, after: after)) else { throw AIFailure(.cut, a.title) }
+        let raw = j["recipes"] as? [[String: Any]] ?? (j["name"] == nil ? [] : [j]), made = raw.prefix(3).compactMap { Ask.read($0, env) }, reply = String((j["reply"] as? String ?? "").undotted.prefix(400))
+        if made.isEmpty, reply.isEmpty || !raw.isEmpty { throw AIFailure(.cut, a.title) }
+        return (reply, made)
+    }
     public static func foods(_ a: AIAccount, _ d: Data, status: Int, after: String? = nil) throws -> [Food] {
         let t = try text(a, d, status: status, after: after, image: true)
-        guard let i = t.firstIndex(of: "{"), let k = t.lastIndex(of: "}"), i < k,
-              let items = object(Data(t[i...k].utf8))["items"] as? [[String: Any]] else { throw AIFailure(.cut, a.title) }
+        guard let items = json(t)?["items"] as? [[String: Any]] else { throw AIFailure(.cut, a.title) }
         func n(_ v: Any?) -> Double { max(0, (v as? NSNumber)?.doubleValue ?? (v as? String).flatMap(Double.init) ?? 0) }
         return items.compactMap { i in
             let g = n(i["grams"]), name = (i["name"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""

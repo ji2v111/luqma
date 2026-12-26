@@ -212,7 +212,7 @@ final class CoreTests: XCTestCase {
         func body(_ r: URLRequest) throws -> [String: Any] { try XCTUnwrap(JSONSerialization.jsonObject(with: r.httpBody!) as? [String: Any]) }
         let r = try AI.photo(c, jpeg: Data([1, 2]), label: false, hint: ""), b = try body(r)
         XCTAssertEqual(b["model"] as? String, "claude-opus-5-6"); XCTAssertEqual(r.value(forHTTPHeaderField: "x-api-key"), "k"); XCTAssertNotNil(b["output_config"])
-        let q = try AI.coach(o, context: "x", turns: [(true, "hi")])
+        let q = try AI.coach(o, facts: "x", turns: [(true, "hi")])
         XCTAssertEqual(q.url?.absoluteString, "https://api.openai.com/v1/chat/completions"); XCTAssertEqual(q.value(forHTTPHeaderField: "Authorization"), "Bearer k")
         XCTAssertEqual((try body(q)["messages"] as? [[String: Any]])?.count, 2)
         let inner = #"{\"items\":[{\"name\":\"رز\",\"grams\":200,\"calories\":260,\"protein\":5,\"carbs\":56,\"fat\":0.6}]}"#

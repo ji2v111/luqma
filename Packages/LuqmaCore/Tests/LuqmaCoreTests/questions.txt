@@ -1,0 +1,46 @@
+من هو مؤسس الدولة الأموية|off
+مين هو كريستيانو رونالدو|off
+وش عاصمة فرنسا|off
+اكتب لي كود بايثون|off
+ترجم لي هذي الجملة للانجليزي|off
+كم سعر الدولار اليوم|off
+من فاز في مباراة الهلال أمس|off
+اكتب ايميل لمديري|off
+وش رايك في الحياة|unsure
+احبك|unsure
+مين اخترع البيتزا|off
+كم عدد سكان مصر|off
+وش افضل جوال|off
+who is the founder of apple|off
+what is the capital of Japan|off
+tell me a joke|off
+السلام عليكم|say
+شكرا|say
+كم باقي لي اليوم|left
+كم بروتين باقي لي؟|left
+كم سعرة في التمر؟|food تمر
+كم سعرة في كبسة الدجاج|food كبسة دجاج
+كم بروتين في البيض|food بيض مسلوق
+how many calories in rice|food رز أبيض مطبوخ
+وش أتعشى الليلة؟|ask
+كيف أزيد البروتين؟|ask
+ليش وزني ثابت؟|ask
+كيف اسجل بالباركود|ask
+هل القهوة تفتح الشهية؟|ask
+how much protein do I need|ask
+فطور صحي بدون بيض|ask
+ضيف لي وصفة كبسة دجاج|recipes
+وصفة شوربة عدس|recipes
+write me a recipe for lasagna|recipes
+كيف اسوي المندي|recipes
+ابغى وصفة جديدة مكرونة بالبشاميل اقل من 500 سعرة|write
+سو لي وصفة ملفوف محشي بدون لحم|write
+recipe without onion under 400 kcal|write
+اكلت بيضتين وخبز|log 2 بيض مسلوق، 1 خبز عربي أبيض
+سجل لي 3 تمرات وكوب قهوة|log 3 تمر، 1 قهوة سوداء
+I ate two eggs and a banana|log 2 بيض مسلوق، 1 موز
+شربت كوبين ماء|water 500
+شربت نص لتر موية|water 500
+وزني 82.5|weight 82.5
+وزني اليوم 90 كيلو|weight 90
+سو لي خطة اسبوع|plan

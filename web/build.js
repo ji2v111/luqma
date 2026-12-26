@@ -33,6 +33,8 @@ const table = read(core + 'DishArt.swift').split('static let table = """')[1].sp
 const catalog = read(core + 'Recipes.swift').split('static let source = """')[1].split('"""')[0].trim().split('\n').map(l => l.trim());
 const plan = read(core + 'PlanRules.swift'), block = k => plan.split(`static let ${k} = """`)[1].split('"""')[0].trim().split('\n').map(l => l.trim());
 const media = read(core + 'MediaCheck.swift').split('static let table = """')[1].split('"""')[0].trim().split('\n').map(l => l.trim().split('|'));
+const asks = read(core + 'AskTables.swift'), told = k => asks.split(`static let ${k} = """`)[1].split('"""')[0].trim().split('\n').map(l => l.trim());
+const ask = { words: told('words'), notes: told('notes').map(l => l.split('|')), chat: told('chatRules').join('\n'), recipe: told('recipeRules').join('\n') };
 const providers = read(core + 'AI.swift').split('static let table = #"""')[1].split('"""#')[0].trim().split('\n').map(l => { const [id, name = '', base = '', keys = '', prefer = ''] = l.split(/ \| | \|$/).map(s => s.trim().replace(/^\|$/, '')); return { id: id.replace(/ \|.*/, ''), name, base, keys, prefer }; });
 const exercises = read(core + 'Exercises.swift');
 const cardio = [...exercises.matchAll(/\("([^"]+)", ([\d.]+)\)/g)].map(m => [m[1], +m[2]]);
@@ -42,9 +44,9 @@ for (const d of readdirSync(assets).filter(d => d.startsWith('icon-'))) {
   const f = readdirSync(join(assets, d)).find(f => f.endsWith('.svg'));
   icons[d.slice(5, -9)] = readFileSync(join(assets, d, f), 'utf8').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, '');
 }
-const en = JSON.parse(read('App/Resources/en.json')), untold = media.flatMap(r => r.slice(2)).filter(t => t && !en[t]);
+const en = JSON.parse(read('App/Resources/en.json')), untold = [...media, ...ask.notes].flatMap(r => r.slice(2)).filter(t => t && !en[t]);
 if (untold.length) throw new Error('no English for: ' + untold.join(' / '));
-writeFileSync(join(dist, 'src/data.js'), `export const EN=${JSON.stringify(JSON.parse(read('App/Resources/en.json')))};\nexport const DISHES=${JSON.stringify(table)};\nexport const CATALOG=${JSON.stringify(catalog)};\nexport const CARDIO=${JSON.stringify(cardio)};\nexport const STRENGTH=${JSON.stringify(strength)};\nexport const ICONS=${JSON.stringify(icons)};\nexport const PROVIDERS=${JSON.stringify(providers)};\nexport const PLAN=${JSON.stringify({ foods: block('foods'), kitchens: block('kitchens') })};\nexport const MEDIA=${JSON.stringify(media)};\nexport const SERVER=${server};\n`);
+writeFileSync(join(dist, 'src/data.js'), `export const EN=${JSON.stringify(JSON.parse(read('App/Resources/en.json')))};\nexport const DISHES=${JSON.stringify(table)};\nexport const CATALOG=${JSON.stringify(catalog)};\nexport const CARDIO=${JSON.stringify(cardio)};\nexport const STRENGTH=${JSON.stringify(strength)};\nexport const ICONS=${JSON.stringify(icons)};\nexport const PROVIDERS=${JSON.stringify(providers)};\nexport const PLAN=${JSON.stringify({ foods: block('foods'), kitchens: block('kitchens') })};\nexport const MEDIA=${JSON.stringify(media)};\nexport const ASK=${JSON.stringify(ask)};\nexport const SERVER=${server};\n`);
 for (const f of readdirSync(join(root, 'App/Resources/Guide'))) cpSync(join(root, 'App/Resources/Guide', f), join(dist, 'guide', f.replace(/^guide-/, '')));
 for (const f of readdirSync(join(root, 'App/Resources/Dishes'))) cpSync(join(root, 'App/Resources/Dishes', f), join(dist, 'dishes', f.replace(/^dish-/, '')));
 

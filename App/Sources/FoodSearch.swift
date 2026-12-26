@@ -252,6 +252,8 @@ struct FoodDetailView: View {
     var change = false
     var onPick: ((Portion) -> Void)?
     var onLogged: (() -> Void)?
+    /// Takes the ingredient out of its recipe.
+    var onDrop: (() -> Void)?
     @State private var time = Date()
     @State private var scroll: CGFloat = 0
     @State private var landed = Motion.still
@@ -290,6 +292,7 @@ struct FoodDetailView: View {
                         DatePicker(L("الوقت"), selection: $time, displayedComponents: .hourAndMinute).font(.lq(16, .semi)).card(14)
                     }
                     facts(n)
+                    if let onDrop { Button(L("احذف المكوّن")) { dismiss(); onDrop() }.font(.lq(16, .semi)).foregroundStyle(Color.over).frame(maxWidth: .infinity, minHeight: 48).buttonStyle(.press) }
                 }
                 .padding(20).padding(.top, 4).padding(.bottom, 90)
                 .background(Color.page, in: UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36, style: .continuous))

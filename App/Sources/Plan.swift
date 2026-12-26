@@ -3,7 +3,6 @@ import LuqmaCore
 
 struct PlanView: View {
     @Environment(AppModel.self) private var model
-    @State private var tab = 0
     @State private var o = PlanChoices.load()
     @State private var building = false
     @State private var place: PlanPick.Place?
@@ -12,15 +11,16 @@ struct PlanView: View {
     @Namespace private var ns
 
     var body: some View {
+        @Bindable var model = model
         let days = (0..<14).map { Day.add(Day.key(), $0) }
         let plan = model.read([PlannedMeal]()) { try $0.store.between(PlannedMeal.self, days[0], days[13]) }
         NavigationStack {
             SkyScroll {
                 VStack(alignment: .leading, spacing: 16) {
                     TabTitle(L("الخطة"), L("وصفات وخطة أسبوعك ومقاضيه"))
-                    Chips(items: [(0, L("الوصفات")), (1, L("خطتي")), (2, L("المقاضي"))], pick: $tab)
+                    Chips(items: [(0, L("الوصفات")), (1, L("خطتي")), (2, L("المقاضي"))], pick: $model.planTab)
                     Group {
-                        switch tab { case 0: RecipesTab(); case 1: week(days, plan); default: groceries(plan) }
+                        switch model.planTab { case 0: RecipesTab(); case 1: week(days, plan); default: groceries(plan) }
                     }
                     .transition(.opacity.combined(with: .offset(y: 14)))
                 }

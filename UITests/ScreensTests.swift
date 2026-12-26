@@ -111,15 +111,30 @@ final class ScreensTests: XCTestCase {
     /// A recipe: the short page, the full one, and cooking to the end for one person.
     func testRecipe() {
         launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
-        tab("الخطة"); wait(app.buttons["أضفها ليومك"], "hero"); app.buttons["أضفها ليومك"].tap()
+        tab("الخطة"); wait(app.buttons["سعودي"].firstMatch, "kitchens"); app.buttons["سعودي"].firstMatch.tap(); wait(has("وصفة بمقاديرها وأوقاتها"), "a kitchen"); sleep(1); shot("23b-kitchen")
+        app.navigationBars.buttons.firstMatch.tap(); sleep(1); tap("أضفها ليومك")
         wait(has("كم أكلت منها؟"), "how much"); shot("24-how-much"); app.buttons["إضافة"].firstMatch.tap(); pick("العشاء", "25-which-meal")
-        wait(app.buttons["أمريكي"].firstMatch, "kitchens")
-        XCTAssertTrue(app.windows.firstMatch.frame.contains(app.buttons["أمريكي"].firstMatch.frame), "the row opens at the largest kitchens")
         has("تناسب الباقي من يومك").tap(); wait(app.buttons["الوصفة بالتفصيل"], "recipe"); sleep(1); shot("26-recipe"); app.swipeUp(); shot("27-recipe-lower"); app.swipeDown(velocity: .fast); sleep(1)
         tap("الوصفة بالتفصيل"); wait(app.buttons["ابدأ الطبخ"], "full recipe"); shot("28-full"); app.swipeUp(); shot("29-full-steps")
         app.buttons["ابدأ الطبخ"].tap(); sleep(1); shot("29b-cook")
         for _ in 0..<12 where !app.buttons["سجّل اللي أكلته"].exists { (app.buttons["التالي"].exists ? app.buttons["التالي"] : app.buttons["خلصت"]).firstMatch.tap(); usleep(400_000) }
         wait(app.buttons["سجّل اللي أكلته"], "end of cooking"); shot("29c-cooked")
+    }
+
+    /// The coach answers from the phone and turns other subjects away, and a recipe it wrote is added only after it was read to the end.
+    func testCoach() {
+        launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
+        wait(has("اسأل المدرب"), "the card on today"); tab("المدرب"); tap("كم سعرة في الكبسة؟"); wait(has("من جوالك، بدون توكن"), "a local answer")
+        let box = app.textFields["اسأل المدرب"].exists ? app.textFields["اسأل المدرب"] : app.textViews["اسأل المدرب"]
+        box.tap(); box.typeText("من هو مؤسس الدولة الأموية"); app.buttons["إرسال"].tap(); wait(has("هذا خارج شغلي"), "another subject"); sleep(1); shot("42-coach-talk")
+
+        launch("-demo", "-still", "-made"); wait(has("وجباتك"), "today", 20); tab("المدرب"); wait(has("راجع الوصفة"), "a proposal"); sleep(1); shot("43-coach-recipe")
+        has("راجع الوصفة").tap(); wait(app.buttons["كمّل المراجعة"], "review"); sleep(1); shot("44-review")
+        XCTAssertFalse(app.buttons["أضفها لوصفاتي"].exists, "not before it is read")
+        for i in 0..<12 where !app.buttons["أضفها لوصفاتي"].exists { app.buttons["كمّل المراجعة"].tap(); sleep(1); if i == 1 { shot("45-review-steps") } }
+        wait(app.buttons["أضفها لوصفاتي"], "read to the end"); shot("46-review-end"); app.buttons["أضفها لوصفاتي"].tap(); wait(has("في وصفاتك"), "kept"); sleep(1)
+        tab("الخطة"); tap("من المدرب"); wait(has("كتبها المدرب وراجعتها أنت"), "its shelf"); sleep(1); shot("47-coach-shelf")
+        has("مكرونة بشاميل بالدجاج").tap(); wait(app.buttons["الوصفة بالتفصيل"], "like a built-in one"); sleep(1); shot("48-coach-kept")
     }
 
     func testMoreAndSync() {

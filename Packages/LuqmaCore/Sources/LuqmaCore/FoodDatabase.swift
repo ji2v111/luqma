@@ -102,5 +102,7 @@ public final class FoodDatabase {
     public func dishes(of kitchen: String) -> [Food] { (try? db.query("select \(Self.cols) from food where src=1 and brand=? order by id", [kitchen], food)) ?? [] }
     /// Names of the foods curated in Arabic.
     public func curatedNames() throws -> [String] { try db.query("select name from food where src<2 order by id") { $0.text(0) ?? "" } }
+    /// The same in both languages.
+    func names() throws -> [String] { try db.query("select name, name_en from food where src<2") { [$0.text(0), $0.text(1)].compactMap { $0 } }.flatMap { $0 } }
     public var count: Int { (try? db.query("select count(*) from food") { $0.int(0) }.first) ?? 0 }
 }

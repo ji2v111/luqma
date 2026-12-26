@@ -21,6 +21,7 @@ struct TodayView: View {
                         if model.read(false, { try $0.needsRecalculation() }) { recalc }
                         PhotoJobs()
                         NutrientPager(s: s).rise(2)
+                        if model.day == Day.key() { CoachCard().rise(2) }
                         Heading(L("وجباتك"), link: (L("اليوميات"), { path.append(.diary(nil)) }))
                         meals(s).rise(3)
                         Heading(L("عاداتك"))

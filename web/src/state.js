@@ -1,6 +1,7 @@
 // The running app: the user's data on the device, what is on screen, and the link to the server.
 import { Journal, Store, Day, Fmt, Lang, L, tr, sentences, newID } from './core.js';
-import { loadCatalog, setDishes } from './logic.js';
+import { loadCatalog, setDishes, PlanRules } from './logic.js';
+import { userRecipe } from './ask.js';
 import { Foods } from './foods.js';
 import { EN, DISHES, CATALOG } from './data.js';
 
@@ -130,6 +131,11 @@ export const app = {
   get settings() { return app.journal.settings; },
   get profile() { return app.journal.profile; },
   set(change) { return app.change(null, j => j.setSettings(change)); },
+  /** The user's recipes, in the shape of the built-in ones. */
+  get myRecipes() { return app.store.all('recipe').map(userRecipe).reverse(); },
+  /** The built-in recipes without what the user leaves out of their food. */
+  get suited() { const out = Prefs.get('planOptions', {}).out ?? []; if (!out.length) return app.catalog; const no = PlanRules.banned(out, [...new Set(app.catalog.flatMap(c => c.recipe.ingredients.map(p => p.food.name)))]); return app.catalog.filter(c => !c.recipe.ingredients.some(p => no.has(p.food.name))); },
+  get kitchenCounts() { return (app.counts ??= app.catalog.reduce((m, c) => { for (const k of c.kitchens) m[k] = (m[k] ?? 0) + 1; return m; }, {})); },
   summary: (d = app.day) => app.journal.summary(d),
   mealName: i => (app.settings.mealNames[i] != null ? tr(app.settings.mealNames[i]) : L('وجبة %@', i + 1)),
   /** The meal that usually matches the time of day. */

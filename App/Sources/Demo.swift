@@ -17,7 +17,8 @@ extension AppModel {
     #if DEBUG
     /// Fixed sample data for the UI tests' screenshots. Not compiled into the release build.
     private func seedDemo() throws {
-        try journal.store.eraseAll(); try journal.reload()
+        try journal.store.eraseAll(); try journal.reload(); chat.clear()
+        if ProcessInfo.processInfo.arguments.contains("-made") { chat.seed(demoTalk()) }
         var p = Profile()
         p.name = Lang.isEnglish ? "Sara" : "سارة"; p.goals = ["أنزل وزني"]; p.activity = .light; p.heightCm = 172; p.startWeightKg = 84; p.goalWeightKg = 74; p.weeklyKg = -0.5
         let today = Day.key()
@@ -38,6 +39,23 @@ extension AppModel {
         try journal.store.save(ExerciseEntry(date: today, name: "مشي سريع (6.5 كم/س)", isCardio: true, minutes: 30, calories: 160))
         try journal.store.save(Fast(start: Date().addingTimeInterval(-5 * 3600), goalHours: 16))
         var s = journal.settings; s.showFasting = true; try journal.update(settings: s); try journal.retune()
+    }
+    /// A recipe as the coach would send it, without asking any service.
+    private func demoTalk() -> [ChatTurn] {
+        let ar = !Lang.isEnglish
+        var parts: [Portion] = []
+        for (n, g) in [("معكرونة", 250.0), ("صدر دجاج", 500), ("حليب كامل الدسم", 600), ("طحين أبيض", 40), ("زبدة", 30), ("بصل", 120)] {
+            if let f = foods.search(n, limit: 12).first(where: { $0.gramServingIndex != nil }) { parts.append(Portion(food: f, servingIndex: f.gramServingIndex ?? 0, quantity: g)) }
+        }
+        var r = Recipe(name: ar ? "مكرونة بشاميل بالدجاج" : "Chicken bechamel pasta", servings: 4, ingredients: parts, steps: ar
+            ? ["اسلق المكرونة 8 دقائق وصفّها", "شوّح البصل والدجاج على نار متوسطة 10 دقائق", "ذوّب الزبدة وقلّب الطحين، وصب الحليب تدريجيًا وحرّك 6 دقائق", "رتّب المكرونة والدجاج وغطها بالصلصة", "اخبزها على 200 مئوية 25 دقيقة لين تتحمر"]
+            : ["Boil the pasta for 8 minutes and drain", "Cook the onion and chicken over medium heat for 10 minutes", "Melt the butter, stir in the flour, then add the milk slowly and stir for 6 minutes", "Layer the pasta and chicken and cover with the sauce", "Bake at 200 C for 25 minutes until golden"])
+        r.about = ar ? "طبقات معكرونة بصلصة حليب خفيفة ودجاج" : "Pasta layers with a light milk sauce and chicken"
+        r.kitchen = "مصري"; r.tags = [RecipeTag.main.rawValue, RecipeTag.highProtein.rawValue]; r.minutes = 55; r.by = Ask.chat
+        let q = ar ? "ابغى وصفة مكرونة بشاميل خفيفة" : "Write me a light bechamel pasta"
+        var a = ChatTurn(user: false, text: ar ? "هذي مكرونة بشاميل أخف بصلصة حليب" : "A lighter bechamel pasta with a milk sauce", q: q)
+        a.ai = "Gemini"; a.tokens = 1840; a.made = [r]
+        return [ChatTurn(user: true, text: q), a]
     }
     #endif
 }

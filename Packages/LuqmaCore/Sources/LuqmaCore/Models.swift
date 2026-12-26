@@ -200,6 +200,8 @@ public struct Recipe: Record, Hashable {
     public var ingredients: [Portion]
     public var steps: [String]
     public var url: String?
+    /// Filled in for a recipe that comes with them, such as one the coach wrote.
+    public var about: String?, kitchen: String?, tags: [String]?, minutes: Int?, by: String?
     public init(id: String = newID(), name: String, servings: Double, ingredients: [Portion], steps: [String] = [], url: String? = nil) {
         self.id = id; self.name = name; self.servings = servings; self.ingredients = ingredients; self.steps = steps; self.url = url
     }

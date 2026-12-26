@@ -106,6 +106,7 @@ function findDish(w) {
   }
   if (first.startsWith('ال') && first.length > 4) return phrases.get(w.map(x => (x.startsWith('ال') && x.length > 4 ? x.slice(2) : x)).join(' '));
 }
+export const isDish = t => !!findDish(t.split(' '));
 /** Longest phrase wins. Arabic puts the dish first, English last, USDA before the first comma. */
 export function dishKind(name) {
   const arabic = /[\u0600-\u06ff]/.test(name);
@@ -160,7 +161,7 @@ export function stepsIn(text) {
 export const Cooking = {
   /** "أضف {4c} ماء" is written for the whole recipe: cups (c) and spoons (s) follow the number of people. */
   step: (text, k = 1) => tr(text).replace(/\{([\d.]+)([cs])\}/g, (_, v, u) => measure(v * k, u === 'c')),
-  minutes: step => { const m = step.match(/(\d+) (?:دقيق|دقائق)/); return m ? +m[1] : null; },
+  minutes: step => { const m = step.match(/(\d+) (?:دقيق|دقائق|min)/); return m ? +m[1] : null; },
   used(step, all) {
     const w = said(step);
     return all.filter(p => { const n = fold(p.food.name).split(' ').filter(x => !PLAIN.has(x)); return n.length ? w.has(n[0]) || (['جبن', 'صوص', 'لحم', 'رز'].includes(n[0]) && w.has(n[1])) : w.has(fold(p.food.name)); });

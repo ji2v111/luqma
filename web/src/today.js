@@ -7,6 +7,7 @@ import { FastingCard, GLP1Card, WaterView, ExerciseView } from './habits.js';
 import { MeasureEntry, NutritionView } from './progress.js';
 import { MoreView, AdvancedView } from './more.js';
 import { HealthGuide } from './guide.js';
+import { CoachCard } from './coach.js';
 
 export const short = k => (k === 'carbs' ? L('كارب') : k === 'protein' ? L('بروتين') : k === 'fat' ? L('دهون') : tr(NUTRIENTS[k][0]));
 export const unitOf = k => tr(NUTRIENTS[k][1]);
@@ -32,6 +33,7 @@ export function Today() {
       ${j.needsRecalculation() && html`<${Card} title=${L('تغيّر وزنك')}><p class="mute">${L('تغير وزنك 4.5 كغ أو أكثر من آخر حساب. تبي نحدّث هدف السعرات؟')}</p><button class="pill" onClick=${() => app.change(L('تحدّث هدفك'), x => x.recalculate())}>${L('حدّث الهدف')}</button><//>`}
       <${PhotoJobs} />
       <${Rise} i=${1}><${NutrientPager} s=${s} /><//>
+      ${app.day === Day.key() && html`<${Rise} i=${2}><${CoachCard} /><//>`}
       <${Heading} t=${L('وجباتك')} link=${[L('اليوميات'), () => Nav.open(Diary, {}, 'page')]} />
       <${Rise} i=${2}><div class="card meals">${app.settings.mealNames.map((_, i) => {
         const e = s.meal(i), name = app.mealName(i), top = e.filter(x => x.portion).sort((a, b) => entryNutrients(b).calories - entryNutrients(a).calories)[0];

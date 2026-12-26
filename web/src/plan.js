@@ -9,7 +9,7 @@ import { PlanBuilder, PlanPick, planOptions, splitNote } from './planbuild.js';
 export const left = () => { const s = app.summary(Day.key()); return { calories: s.remaining, protein: Math.max(0, s.goal.target.protein - s.food.protein) }; };
 
 export function Plan() {
-  const [tab, setTab] = useState(0), days = Array.from({ length: 14 }, (_, i) => Day.add(Day.key(), i)), plan = app.store.between('plan', days[0], days[13]);
+  const tab = app.planTab ?? 0, setTab = t => { app.planTab = t; refresh(); }, days = Array.from({ length: 14 }, (_, i) => Day.add(Day.key(), i)), plan = app.store.between('plan', days[0], days[13]);
   return html`<${TabTitle} t=${L('الخطة')} sub=${L('وصفات وخطة أسبوعك ومقاضيه')} /><div class="stack"><${Chips} items=${[[0, L('الوصفات')], [1, L('خطتي')], [2, L('المقاضي')]]} pick=${tab} on=${setTab} />
     <div class="stack fade" key=${tab}>${tab === 0 ? html`<${Recipes} />` : tab === 1 ? html`<${Week} days=${days} plan=${plan} />` : html`<${Groceries} plan=${plan} />`}</div></div>`;
 }

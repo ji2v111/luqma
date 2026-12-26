@@ -196,7 +196,7 @@ test('a backup restores everything', async () => {
 for (const [name, viewport] of [['small phone', { width: 320, height: 568 }], ['computer', { width: 1366, height: 768 }]]) test('nothing is cut off sideways: ' + name, async () => {
   for (const lang of ['ar', 'en']) {
     const p = await open('?still&nosw&demo', { viewport }); await p.evaluate(l => luqma.setLang(l), lang);
-    for (let i = 0; i < 4; i++) { await p.locator('.tabbar button').nth(i).click(); await settled(p); const wide = await p.evaluate(() => [...document.querySelectorAll('.tab.on .wrap *')].filter(e => !e.closest('.chips,.shelf,.weeks,.track,.swipe,.sky,.waves,.herocard,.coachorb,svg') && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className || e.tagName).slice(0, 5)); assert.deepEqual(wide, [], `${lang} tab ${i}`); }
+    for (let i = 0; i < 4; i++) { await p.locator('.tabbar button').nth(i).click(); await settled(p); const wide = await p.evaluate(() => [...document.querySelectorAll('.tab.on .wrap *')].filter(e => !e.closest('.chips,.shelf,.weeks,.track,.swipe,.sky,.waves,.herocard,.ccq,.ktile,.coachorb,svg') && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className || e.tagName).slice(0, 5)); assert.deepEqual(wide, [], `${lang} tab ${i}`); }
     await p.end();
   }
 });
@@ -355,7 +355,7 @@ test('any AI service: key check, model choice, answers, photos and clear errors'
   assert.equal(seen.at(-1).body.messages[0].content[1].image_url.url, 'data:image/jpeg;base64,AAAA');
   reply = { json: { stop_reason: 'refusal', content: [] } };
   const err = await p.evaluate(async () => { const { AI } = await import('/src/ai.js'); try { await AI.coach({ id: 'claude', key: 'k', model: 'claude-opus-5-6' }, 'x', [{ user: true, text: 'q' }]); } catch (e) { return e.kind; } });
-  assert.equal(err, 'refuse'); assert.equal(seen.at(-1).headers['x-api-key'], 'k'); assert.equal(seen.at(-1).body.output_config.effort, 'medium');
+  assert.equal(err, 'refuse'); assert.equal(seen.at(-1).headers['x-api-key'], 'k'); assert.equal(seen.at(-1).body.output_config.effort, 'low');
   reply = { abort: 1 };
   assert.equal(await p.evaluate(async () => { const { AI, AIKeys } = await import('/src/ai.js'); try { await AI.test(AIKeys.active); } catch (e) { return e.kind; } }), 'blocked');
   await p.end();
@@ -477,4 +477,45 @@ test('while the app loads, the rings and the center of the logo take turns', asy
   const moved = s => p.evaluate(s => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = s * 1000; } return ['.l1', '.l2', '.l3'].filter(q => { const m = new DOMMatrix(getComputedStyle(document.querySelector('.boot ' + q)).transform); return Math.abs(m.a - 1) + Math.abs(m.b) > .02; }).join(); }, s);
   for (const round of [0, 2.4]) { assert.equal(await moved(round + .4), '.l1'); assert.equal(await moved(round + 1.2), '.l2'); assert.equal(await moved(round + 1.95), '.l3'); }
   await c.close();
+});
+
+test('the coach: what a question needs is settled on the phone, and other subjects are never sent', async () => {
+  const p = await open('?still&nosw&demo'), rows = readFileSync(new URL('../../Packages/LuqmaCore/Tests/LuqmaCoreTests/questions.txt', import.meta.url), 'utf8').trim().split('\n').map(l => l.split('|'));
+  const got = await p.evaluate(async qs => {
+    const { Ask } = await import('/src/ask.js'), { coachEnv } = await import('/src/coach.js'), env = coachEnv(), out = [];
+    for (const q of qs) { const r = await Ask.plan(q, env); out.push(r.do === 'off' ? (r.sure ? 'off' : 'unsure') : r.do + (r.kg || r.ml ? ' ' + (r.kg ?? r.ml) : r.items ? ' ' + r.items.map(i => `${i.quantity} ${i.food.name}`).join('، ') : r.foods ? ' ' + r.foods[0].name : '')); }
+    return out;
+  }, rows.map(r => r[0]));
+  assert.deepEqual(rows.map((r, i) => `${r[0]}|${got[i]}`), rows.map(r => r.join('|')));
+  await p.end();
+});
+
+test('the coach writes a recipe: read to the end before it can be added, then it has its own shelf', async () => {
+  const p = await open('?still&nosw&demo'), sent = [];
+  const ing = [['صدر دجاج نيء', 500, 600, 113, 0, 13], ['حليب قليل الدسم', 600, 252, 20, 30, 6], ['طحين أبيض', 40, 146, 4, 30, 0.4], ['زيت زيتون', 14, 124, 0, 0, 14], ['بصل', 100, 40, 1, 9, 0]].map(([name, grams, calories, protein, carbs, fat]) => ({ name, grams, calories, protein, carbs, fat }));
+  const steps = ['اطبخ البصل والدجاج في الزيت', 'اعمل الصلصة من الطحين والحليب', 'اخبز الصينية لين تتحمر'].map((text, i) => ({ text, minutes: [10, 7, 25][i] }));
+  let extra = [];
+  await p.route(/generativelanguage/, r => {
+    const q = r.request(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
+    sent.push(q.postData());
+    return r.fulfill({ status: 200, headers, json: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ reply: 'جاهزة', recipes: [{ name: 'صينية دجاج بالبشاميل', about: 'خفيفة', kitchen: 'مصري', tags: ['وجبة رئيسية'], minutes: 45, servings: 4, ingredients: [...ing, ...extra], steps }] }) } }], usage: { total_tokens: 900 } } });
+  });
+  await p.evaluate(async () => { const { AIKeys } = await import('/src/ai.js'); AIKeys.save({ id: 'gemini', key: 'test', model: 'gemini-x' }); });
+  const say = async t => { await p.locator('.askbar textarea').fill(t); await p.locator('.askbar button').click(); };
+  await p.locator('.tabbar button').nth(3).click();
+  await say('من هو مؤسس الدولة الأموية'); await p.locator('.offtopic').waitFor(); assert.equal(sent.length, 0, 'nothing is sent');
+  await say('اكتب لي وصفة جديدة صينية دجاج بالبشاميل'); await p.locator('.made').click(); await settled(p);
+  assert.equal(sent.length, 1); assert.equal(await top(p, 'text=أضفها لوصفاتي').count(), 0, 'no add button yet');
+  for (let i = 0; i < 9 && await top(p, '.waitread').count(); i++) { await top(p, '.waitread').click(); await p.waitForTimeout(80); }
+  assert.equal(await p.evaluate(() => luqma.myRecipes.length), 0);
+  await top(p, 'text=أضفها لوصفاتي').click(); await p.waitForFunction(() => luqma.myRecipes.length === 1); await p.waitForFunction(() => !luqma.layers.length);
+  const r = await p.evaluate(async () => { const c = luqma.myRecipes[0], { Cooking } = await import('/src/logic.js'); return { chat: c.chat, kitchen: c.kitchen, minutes: c.recipe.steps.map(Cooking.minutes), kcal: Math.round(c.per.calories), own: c.recipe.ingredients.filter(p => p.food.source !== 'ai').length }; });
+  assert.deepEqual({ ...r, kcal: Math.abs(r.kcal - 290) < 40, own: r.own >= 4 }, { chat: true, kitchen: 'مصري', minutes: [10, 7, 25], kcal: true, own: true });
+  await p.locator('.tabbar button').nth(1).click(); await p.locator('.mineshelf .ai').click(); await settled(p); assert.equal(await top(p, '.rcard').count(), 1);
+  await p.goBack(); await p.waitForFunction(() => !luqma.layers.length); await settled(p);
+  extra = [{ name: 'لحم خنزير', grams: 100, calories: 240, protein: 27, carbs: 0, fat: 14 }];
+  await p.locator('.tabbar button').nth(3).click(); await say('اكتب لي وصفة جديدة مختلفة بالدجاج'); await p.locator('.made').nth(1).click(); await settled(p);
+  await top(p, '.checks .bad').waitFor(); await top(p, '.scroll').evaluate(e => e.scrollTo(0, e.scrollHeight)); await p.waitForTimeout(300);
+  assert.equal(await top(p, 'text=أضفها لوصفاتي').count(), 0, 'pork can not be added');
+  await p.end();
 });

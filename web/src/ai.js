@@ -1,7 +1,8 @@
 // Any AI service the user adds with their own key. Requests go straight from this device to it.
 // The same rules as Packages/LuqmaCore/Sources/LuqmaCore/AI.swift; the table of services is built from that file.
-import { PROVIDERS } from './data.js';
-import { L, Lang, macros4, newID, per100g, scale } from './core.js';
+import { PROVIDERS, ASK } from './data.js';
+import { Ask } from './ask.js';
+import { L, Lang, undotted, macros4, newID, per100g, scale } from './core.js';
 import { Prefs } from './state.js';
 
 const TEXT = {
@@ -94,7 +95,8 @@ async function call(a, path, body, { image, limit = 120000 } = {}) {
   if (status < 200 || status > 299) throw readError(status, text.slice(0, 6000), { message: e?.message ?? (typeof e === 'string' ? e : null) ?? j?.message ?? j?.detail, after: r.headers.get('retry-after'), name, image });
   return j;
 }
-async function chat(a, { system, turns, jpeg, schema, limit }) {
+/** The answer and how many tokens it took. */
+async function chat(a, { system, turns, jpeg, schema, limit, effort: how = 'medium', most = 16000 }) {
   const native = a.id === 'claude', name = titleOf(a);
   const messages = turns.map((t, i) => ({
     role: t.user ? 'user' : 'assistant',
@@ -102,8 +104,8 @@ async function chat(a, { system, turns, jpeg, schema, limit }) {
   }));
   let body;
   if (native) {
-    const effort = /-5(-|$)|opus-4-[5-8]|sonnet-4-6/.test(a.model) && !a.model.includes('haiku-4'), out = { ...(effort && { effort: 'medium' }), ...(schema && { format: { type: 'json_schema', schema } }) };
-    body = { model: a.model, max_tokens: 16000, messages, ...(system && { system }), ...(Object.keys(out).length && { output_config: out }), ...(/opus-5|fable-5|sonnet-5-[56]/.test(a.model) && { fallbacks: 'default' }) };
+    const effort = /-5(-|$)|opus-4-[5-8]|sonnet-4-6/.test(a.model) && !a.model.includes('haiku-4'), out = { ...(effort && { effort: how }), ...(schema && { format: { type: 'json_schema', schema } }) };
+    body = { model: a.model, max_tokens: most, messages, ...(system && { system }), ...(Object.keys(out).length && { output_config: out }), ...(/opus-5|fable-5|sonnet-5-[56]/.test(a.model) && { fallbacks: 'default' }) };
   } else body = { model: a.model, messages: system ? [{ role: 'system', content: system }, ...messages] : messages };
   const j = await call(a, native ? '/messages' : '/chat/completions', body, { image: !!jpeg, limit });
   let text, stop;
@@ -112,8 +114,10 @@ async function chat(a, { system, turns, jpeg, schema, limit }) {
   else { const c = j.choices?.[0]; stop = c?.finish_reason; text = join(c?.message?.content).replace(/<think>[\s\S]*?<\/think>/g, ''); if (!text && c?.message?.refusal) stop = 'refusal'; }
   if (stop === 'refusal' || stop === 'content_filter') throw new AIError('refuse', name);
   if (!text.trim()) throw new AIError('cut', name);
-  return text.trim();
+  const u = j.usage ?? {};
+  return { text: text.trim(), tokens: u.total_tokens ?? (((u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0)) || null) };
 }
+const json = (t, a) => { try { return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { throw new AIError('cut', titleOf(a)); } };
 
 export const AI = {
   /** Chat models, newest first, and the one to start with. */
@@ -124,7 +128,15 @@ export const AI = {
     return { list: ids, best: best ?? ids[0] ?? null };
   },
   test: a => chat(a, { turns: [{ user: true, text: 'Reply with one word: ok' }], limit: 45000 }),
-  coach: (a, context, turns) => chat(a, { turns, system: 'أنت مدرب تغذية داخل تطبيق يوميات أكل. أجب بلغة سؤال المستخدم وباختصار وبخطوات عملية مبنية على بيانات المستخدم أدناه. لا تشخّص أمراضًا ولا تنصح بجرعات أدوية، ووجّه للطبيب عند الحاجة.\n\n' + context }),
+/** A question with only the references that fit it, never the whole diary or all the recipes. */
+  coach: (a, facts, turns) => chat(a, { turns, system: ASK.chat + '\n\n' + facts, effort: 'low', most: 4000 }),
+  /** A recipe the app does not have, or a change to one it just wrote. Nothing is saved here. */
+  async recipe(a, q, env, from) {
+    const { text, tokens } = await chat(a, { turns: [{ user: true, text: from ? `عدّل هذي الوصفة حسب الطلب وأرجعها كاملة\n${Ask.plain(from)}\n\nالطلب: ${q}` : q }], system: Ask.prompt(env), schema: Ask.schema(env) });
+    const d = json(text, a), made = (Array.isArray(d.recipes) ? d.recipes : d.name ? [d] : []).slice(0, 3).map(r => Ask.read(r, env)).filter(Boolean);
+    if (!made.length && (!d.reply || d.recipes?.length)) throw new AIError('cut', titleOf(a));
+    return { text: undotted(String(d.reply ?? '')).slice(0, 400), made, tokens };
+  },
   /** A photo of a plate, or of a product's nutrition label. */
   async photo(a, jpeg, { label, hint }) {
     const num = { type: 'number' }, keys = ['name', 'grams', 'calories', 'protein', 'carbs', 'fat'], lang = Lang.en ? 'الإنجليزية' : 'العربية';
@@ -135,8 +147,7 @@ export const AI = {
       : `حدد الأطعمة الظاهرة في الصورة. لكل صنف اكتب اسمه بـ${lang}، ووزنه التقريبي بالغرام كما يظهر، ثم السعرات والبروتين والكربوهيدرات والدهون لهذا الوزن كاملًا. إذا لم يوجد طعام أرجع قائمة فارغة`)
       + (hint ? '\nملاحظة من المستخدم: ' + hint : '')
       + (a.id === 'claude' ? '' : '\nReply with JSON only, no other text: {"items":[{"name":"","grams":0,"calories":0,"protein":0,"carbs":0,"fat":0}]}');
-    const t = await chat(a, { turns: [{ user: true, text: ask }], jpeg, schema });
-    let items; try { items = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).items; } catch { /* handled below */ }
+    const { items } = json((await chat(a, { turns: [{ user: true, text: ask }], jpeg, schema })).text, a);
     if (!Array.isArray(items)) throw new AIError('cut', titleOf(a));
     const n = v => Math.max(0, +v || 0);
     return items.filter(i => n(i?.grams) > 0 && String(i.name ?? '').trim()).map(i => per100g({ id: 'ai:' + newID(), name: String(i.name).trim(), nutrients: scale(macros4(n(i.calories), n(i.carbs), n(i.fat), n(i.protein)), 100 / n(i.grams)), serving: 'الكمية المقدرة', grams: n(i.grams), source: 'ai' }));
