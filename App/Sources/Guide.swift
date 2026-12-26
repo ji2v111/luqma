@@ -10,7 +10,7 @@ struct ShortcutGuide: View {
     /// Kept, since the user goes back and forth between Luqma and Shortcuts.
     @AppStorage("guideStep") private var at = 0
     @State private var back = false
-    private let steps: [Step] = [
+    private var steps: [Step] { [
         Step(img: "new", title: L("أنشئ اختصارًا جديدًا"), text: L("افتح تطبيق الاختصارات Shortcuts، واضغط علامة الزائد فوق."), open: true),
         Step(img: "find", title: L("أضف البحث في صحتي"), text: L("اضغط خانة البحث تحت، واكتب هالكلمة، ثم اختر Find Health Samples."), word: "Health"),
         Step(img: "today", title: L("حدّد خطوات اليوم"), text: L("خلّ Type على Steps. بعدها اضغط is in the last وغيّرها إلى is today.")),
@@ -23,7 +23,7 @@ struct ShortcutGuide: View {
         Step(img: "autoapp", title: L("اختر App"), text: L("انزل في القائمة واضغط App.")),
         Step(img: "autowhen", title: L("حدّد متى يشتغل"), text: L("اضغط Choose واختر لقمة. خلّ Is Opened وRun Immediately مختارين، ثم Next.")),
         Step(img: nil, title: L("اختر اختصارك"), text: L("اضغط Steps To Luqma من القائمة. خلص التجهيز، وتوصل خطواتك لحالها."))
-    ]
+    ] }
     private var i: Int { min(max(at, 0), steps.count - 1) }
 
     var body: some View {
@@ -47,12 +47,12 @@ struct ShortcutGuide: View {
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 10) {
                 if i > 0 { Button(L("السابق")) { go(i - 1) }.buttonStyle(.soft).frame(width: 120) }
-                Button(last ? L("خلصت") : L("التالي")) { if last { at = 0; model.toast = nil; dismiss() } else { go(i + 1) } }.buttonStyle(.primary)
+                Button(last ? L("خلصت") : L("التالي")) { if last { at = 0; dismiss() } else { go(i + 1) } }.buttonStyle(.primary)
             }
             .padding(.horizontal, 20).padding(.vertical, 12).background(Color.page)
         }
         .sensoryFeedback(.selection, trigger: i)
-        .titled(L("الخطوة %@ من %@", "\(i + 1)", "\(steps.count)"))
+        .titled(L("الخطوة \(i + 1) من \(steps.count)"))
     }
     private func go(_ n: Int) { back = n < i; animate(.spring(response: 0.45, dampingFraction: 0.86)) { at = n } }
     @ViewBuilder private func picture(_ s: Step) -> some View {
@@ -66,7 +66,7 @@ struct ShortcutGuide: View {
         .shadow(color: .black.opacity(0.1), radius: 16, y: 10)
     }
     private func word(_ w: String) -> some View {
-        Button { UIPasteboard.general.string = w; model.toast = L("انتسخت الكلمة") } label: {
+        Button { UIPasteboard.general.string = w; model.show(L("انتسخت الكلمة")) } label: {
             HStack { Text(verbatim: w).lq(22, .bold); Spacer(); Icon("copy", 18).foregroundStyle(Color.brand); Text(L("نسخ")).lq(15, .semi, .brand) }
                 .padding(.horizontal, 20).frame(minHeight: 60).background(Color.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.brand.opacity(0.5), style: StrokeStyle(lineWidth: 2, dash: [7, 5])) }
