@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Icon, Round, Rise, Form, Section, Line, Go, Act, Toggle, Field, NumberField, Select, Segments, Stepper, When, Swipe, Page, Spin, ask, tell, cx, when, clock, dayTitle, forward, hm } from './ui.js';
+import { html, useState, useEffect, useRef, Icon, Round, Rise, Form, Section, Line, Go, Act, Toggle, Field, NumberField, Select, Segments, Stepper, When, Swipe, Page, Spin, Notice, ask, tell, cx, when, clock, dayTitle, forward, hm } from './ui.js';
 import { L, tr, Lang, Fmt, Day, ACTIVITY, NUTRIENTS, Goal, Journal, toRef, fromRef, newID } from './core.js';
 import { SERVER } from './data.js';
 import { app, Nav, Cloud, Prefs, Photos, refresh } from './state.js';
@@ -117,21 +117,27 @@ function SettingsView({ nav }) {
 
 /** The connector and the API key: everything that leaves the device starts here. */
 export function AdvancedView({ nav }) {
-  const c = Cloud, [other, setO] = useState(''), [busy, setB] = useState(null);
+  const c = Cloud, [address, setA] = useState(SERVER ? location.host : ''), [secret, setS] = useState(''), [busy, setB] = useState(false);
   const link = async (text, code) => {
-    setB(text ? 2 : 1); const ok = await c.connect(text, code); setB(null);
-    if (ok) { app.show(L('انربط السيرفر')); setO(''); } else if (c.locked && !code) await unlock(text);
+    setB(true); const ok = await c.connect(text, code); setB(false);
+    if (ok) { app.show(L('انربط السيرفر')); setS(''); }
   };
   const unlock = async text => { const code = await ask({ title: L('اكتب رمزك السري'), body: L('نفس الرمز السري اللي حطيته في Cloudflare باسم OWNER_CODE. تكتبه مرة وحدة لكل جهاز.'), input: '', type: 'password', ok: L('اربط') }); if (code?.trim()) await link(text, code.trim()); };
+  const guide = `https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE${Lang.en ? '.en' : ''}.md`, go = e => { e?.preventDefault(); if (!busy && address.trim()) link(address, secret.trim()); };
   const copy = async () => { try { await navigator.clipboard.writeText(c.connector); app.show(L('انتسخ رابط الموصل')); } catch { ask({ title: L('رابط الموصل'), input: c.connector, cancel: null }); } };
   const leave = async () => { if (await ask({ title: L('نفصل السيرفر ونمسح بياناتك منه؟ يومياتك تبقى في جوالك.'), ok: L('افصل وامسح'), bad: true }) && !await c.disconnect()) tell(L('انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.')); };
   const facts = html`<${Section} t=${L('وش يطلع من الجوال')}>${[['clock', L('آخر 7 أيام فقط من الأكل والتمارين والماء والصيام والوزن')], ['image', L('الصور تنحذف أول ما يقراها Claude أو بعد 24 ساعة')], ['trash', L('السيرفر يمسح كل شي إذا ما استخدمته أسبوع')], ['user', L('صور التقدم وإبر GLP-1 ما تطلع من جوالك أبدًا')]].map(([i, t]) => html`<${Line} icon=${i} a=${t} />`)}<//>`;
   return html`<${Page} t=${L('إعدادات متقدمة')} nav=${nav}><${Form}>
-    ${c.link && !c.trying ? html`<${Section} t=${L('الربط مع Claude')} foot=${L('في Claude أضف موصل مخصص والصق الرابط. الرابط سري: أي شخص معه يقدر يقرأ يومياتك. للجهاز الثاني الصق نفس الرابط هنا.')}><div class="line"><${Round} n="check" s=${46} bg="var(--brand)" fg="var(--on)" /><span class="grow"><b>${L('السيرفر مربوط')}</b><small dir="ltr">${new URL(c.link.base).host}</small></span></div>
-        <${Act} icon="copy" on=${copy}>${L('انسخ رابط الموصل')}<//><${Act} icon="sparkle" href="https://claude.ai/settings/connectors">${L('افتح موصلات Claude')}<//><${Act} icon="arrows-clockwise" disabled=${c.syncing || !c.online} on=${() => c.sync()}>${c.syncing ? L('نزامن الآن') : L('زامن الآن')}<//>${c.error && html`<p class="line bad">${c.error}</p>`}${c.locked && html`<${Act} icon="link" on=${() => unlock(c.connector)}>${L('اكتب رمزك السري')}<//>`}<${Act} bad on=${leave}>${L('فصل السيرفر')}<//><//>${facts}`
-      : !SERVER ? html`<${Section} t=${L('الربط مع Claude')} foot=${L('الربط يحتاج سيرفر خاص فيك. انشر نسختك على حسابك في Cloudflare، وافتح لقمة من رابطها. بدون الربط كل شي يشتغل ويبقى في جهازك.')}><${Act} icon="link" href="https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE.md">${L('خطوات تجهيز السيرفر')}<//><//>`
-      : html`<${Section} t=${L('الربط مع Claude')} foot=${L('بعد الربط يقدر Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات. بدون الربط كل شي يبقى في جهازك.')}><${Act} icon="link" disabled=${busy || !c.online} on=${() => link('')}>${busy === 1 ? html`<${Spin} />${L('نتأكد من السيرفر')}` : L('أنشئ رابط الموصل')}<//>${!c.online && html`<p class="line mute">${L('الربط يحتاج نت.')}</p>`}${c.error && html`<p class="line bad">${c.error}</p>`}<//>
-        <${Section} t=${L('عندك رابط من جهاز ثاني؟')} foot=${L('نفس الرابط على الجهازين يعني نفس اليوميات. جديد جهازك الثاني يوصل من آخر 7 أيام.')}><${Field} ltr v=${other} on=${setO} type="url" autocomplete="off" placeholder=${`${location.origin}/mcp/…`} aria-label=${L('عندك رابط من جهاز ثاني؟')} /><${Act} disabled=${busy || !other.trim() || !c.online} on=${() => link(other)}>${busy === 2 ? html`<${Spin} />` : L('اربط')}<//><//>${facts}`}
+    ${c.link && !c.trying ? html`<${Section} t=${L('الربط مع Claude')} foot=${L('باقي خطوة: انسخ الرابط، وفي Claude اضغط Add ثم Add custom connector والصقه. الرابط سري: أي شخص معه يقدر يقرأ يومياتك.')}><div class="line"><${Round} n="check" s=${46} bg="var(--brand)" fg="var(--on)" /><span class="grow"><b>${L('السيرفر مربوط')}</b><small dir="ltr">${new URL(c.link.base).host}</small></span></div>
+        <${Act} icon="copy" on=${copy}>${L('انسخ رابط الموصل')}<//><${Act} icon="sparkle" href="https://claude.ai/customize/connectors">${L('افتح موصلات Claude')}<//><${Act} icon="arrows-clockwise" disabled=${c.syncing || !c.online} on=${() => c.sync()}>${c.syncing ? L('نزامن الآن') : L('زامن الآن')}<//>${c.error && html`<p class="line bad">${c.error}</p>`}${c.locked && html`<${Act} icon="link" on=${() => unlock(c.connector)}>${L('اكتب رمزك السري')}<//>`}<${Act} bad on=${leave}>${L('فصل السيرفر')}<//><//>${facts}`
+      : html`<form class="sec" onSubmit=${go}><header class="row sp"><h3>${L('اربط سيرفرك مع Claude')}</h3></header>
+        <div class="box"><label class="line srv"><span class="stepno">1</span><span class="grow"><small>${L('عنوان سيرفرك')}</small><input class="ltr" type="text" inputmode="url" name="server" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" value=${address} onInput=${e => setA(e.target.value)} placeholder="luqma.your-name.workers.dev" /></span></label>
+        <label class="line srv"><span class="stepno">2</span><span class="grow"><small>${L('رمزك السري')}</small><input class="ltr" type="password" name="code" autocomplete="current-password" value=${secret} onInput=${e => setS(e.target.value)} placeholder="OWNER_CODE" /></span></label></div>
+        ${c.error && html`<${Notice} text=${c.error} />`}
+        <button class="btn primary" type="submit" disabled=${busy || !address.trim() || !c.online}>${busy ? html`<${Spin} /><span>${L('نتأكد من السيرفر')}</span>` : html`<${Icon} n="link" s=${20} /><span>${L('اربط السيرفر')}</span>`}</button>
+        <p class="foot">${c.online ? L('الرمز السري هو اللي حطيته في Cloudflare باسم OWNER_CODE. بعد الربط يطلع لك رابط الموصل، تنسخه وتلصقه في Claude.') : L('الربط يحتاج نت.')}</p></form>
+        <${Section} foot=${L('السيرفر مجاني على حسابك في Cloudflare. بدون الربط كل شي يشتغل ويبقى في جهازك.')}><${Act} icon="cloud-check" href=${guide}>${L('ما عندك سيرفر؟ سوّه بالخطوات')}<//><//>
+        <${Section} t=${L('عندك جهاز ثاني مربوط؟')}><p class="line mute">${L('الصق رابط الموصل حقه في خانة العنوان، وتطلع نفس اليوميات على الجهازين. ينتقل آخر 7 أيام.')}</p><//>${facts}`}
     <${Section} t=${L('الذكاء الاصطناعي داخل التطبيق')} foot=${L('يشغّل سؤال المدرب وقراءة صور الوجبات والملصقات فورًا، بمفتاحك من أي مزود.')}><${Go} icon="sparkle" a=${L('مزودو الذكاء الاصطناعي')} b=${AIKeys.active ? titleOf(AIKeys.active) : L('لا يوجد')} on=${() => nav.page(AIView)} /><//><//><//>`;
 }
 

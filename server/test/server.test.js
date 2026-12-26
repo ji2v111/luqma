@@ -141,6 +141,14 @@ test('a stranger cannot use the server, a known device needs no code', async () 
   assert.equal((await post('/api/sync', key, body, '')).status, 200);
 });
 
+test('the app may ask from another site, and can read a refusal', async () => {
+  const ask = await fetch(new URL('/api/sync', url), { method: 'OPTIONS', headers: { origin: 'https://app.example', 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization,content-type,x-owner-code' } });
+  assert.equal(ask.status, 204);
+  for (const h of ['authorization', 'content-type', 'x-owner-code']) assert.ok(ask.headers.get('access-control-allow-headers').includes(h));
+  const body = { device: 'web-1', cursor: 0, changes: [] };
+  for (const [code, status] of [['wrong', 403], [undefined, 200]]) { const r = await post('/api/sync', newKey(), body, code); assert.equal(r.status, status); assert.equal(r.headers.get('access-control-allow-origin'), '*'); }
+});
+
 test('without a code set, nobody new gets in', async () => {
   const out = await build({ entryPoints: [new URL('../src/index.js', import.meta.url).pathname], bundle: true, format: 'esm', write: false });
   const open = new Miniflare(convertV4MiniflareOptions({ modules: true, script: out.outputFiles[0].text, d1Databases: ['DB'], compatibilityDate: '2026-12-01' }));

@@ -95,7 +95,7 @@ final class Cloud {
 
     func connect(_ text: String, code: String = "") async -> Bool {
         locked = false
-        guard var l = ServerLink(text) else { error = L("الرابط غير صحيح. لازم يبدأ بـ https."); return false }
+        guard var l = ServerLink(text) else { error = L("العنوان غير صحيح. مثاله: \("luqma.your-name.workers.dev")"); return false }
         l.code = code
         let old = link
         link = l

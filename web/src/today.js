@@ -18,7 +18,7 @@ export const CloudButton = () => html`<button class=${cx('ic glass cloud', !Clou
 export function TabTitle({ t, sub }) { return html`<header class="tabtitle"><div><h1>${t}</h1><p>${sub}</p></div><div class="row"><${CloudButton} /><${Look} /></div></header>`; }
 
 export function Today() {
-  const s = app.summary(), over = s.remaining < 0, j = app.journal, h = new Date().getHours(), canPaste = !Cloud.link && app.day === Day.key() && Prefs.get('pasteSteps', false);
+  const s = app.summary(), over = s.remaining < 0, j = app.journal, h = new Date().getHours(), canPaste = app.day === Day.key() && Prefs.get('pasteSteps', false);
   const greet = app.day !== Day.key() ? dayTitle(app.day) : h >= 4 && h < 12 ? L('صباح الخير') : h >= 12 && h < 17 ? L('نهارك سعيد') : L('مساء الخير');
   const mins = s.exercises.reduce((t, e) => t + e.minutes, 0), ex = s.exercises.at(-1), w = j.weight(app.day);
   const fig = (t, v) => html`<div><b dir="ltr">${v}</b><span>${t}</span></div>`;

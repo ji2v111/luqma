@@ -150,11 +150,11 @@ From then on the watch's steps update whenever you open Luqma. The same guide, w
 
 ## With no taps at all (advanced)
 
-For the web app: if you have linked [your own server on Cloudflare](DEPLOY-CLOUDFLARE.en.md), the shortcut can send it the steps by itself. Only today's total is sent, and it stays on your server for 7 days at most.
+For the web app: if you have linked [your own server on Cloudflare](DEPLOY-CLOUDFLARE.en.md), a second shortcut can send it the steps by itself. The **Update** button keeps working alongside it, so use whichever suits you. Only today's total is sent, and it stays on your server for 7 days at most.
 
 1. Do steps 1 to 5 above.
-2. Type `Contents of URL` in the search field and choose **Get Contents of URL**. In Luqma: the Steps card → How to make the shortcut → **Copy your link**. Paste it in place of URL, then add the **Sum** result right after it, with no space.
-3. Name it as in step 8.
+2. Type `Contents of URL` in the search field and choose **Get Contents of URL**. In Luqma: the Steps card → How to make the shortcut → **Set up automatic sending**, and in step 6 **Copy your link**. Paste it in place of URL, then add the **Sum** result right after it, with no space.
+3. Name it as in step 8, with a different name from the copying shortcut.
 4. Open the **Automation** tab and tap **+**:
 
    <img src="../App/Resources/Guide/guide-auto.webp" width="360" alt="The plus sign on the automation page">

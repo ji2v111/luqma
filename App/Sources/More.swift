@@ -295,6 +295,7 @@ struct AdvancedView: View {
     @State private var leaving = false
     @State private var asking = false
     @State private var code = ""
+    @State private var secret = ""
     var body: some View {
         let c = model.cloud
         LQForm {
@@ -302,22 +303,24 @@ struct AdvancedView: View {
                 Section {
                     HStack(spacing: 14) { Round("check", 46, fill: .brand, tint: .onBrand); VStack(alignment: .leading, spacing: 1) { Text(L("السيرفر مربوط")).font(.lq(17, .semi)); Text(URL(string: l.base)?.host ?? l.base).lq(13, .regular, .mute) } }.padding(.vertical, 4)
                     Button { UIPasteboard.general.string = l.connector; model.show(L("انتسخ رابط الموصل")) } label: { HStack { Icon("copy", 19); Text(L("انسخ رابط الموصل")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
-                    Link(destination: URL(string: "https://claude.ai/settings/connectors")!) { HStack { Icon("sparkle", 19); Text(L("افتح موصلات Claude")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
+                    Link(destination: URL(string: "https://claude.ai/customize/connectors")!) { HStack { Icon("sparkle", 19); Text(L("افتح موصلات Claude")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
                     Button(L("زامن الآن")) { Task { await c.sync() } }.action().disabled(c.syncing || !c.online)
                     if let e = c.error { Text(e).lq(14, .regular, .over) }
                     if c.locked { Button(L("اكتب رمزك السري")) { asking = true }.action() }
                     Button(L("فصل السيرفر"), role: .destructive) { leaving = true }.action(.over)
-                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("في Claude أضف موصل مخصص والصق الرابط. الرابط سري: أي شخص معه يقدر يقرأ يومياتك. للجهاز الثاني الصق نفس الرابط هنا.")).font(.lq(13)) }
+                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("باقي خطوة: انسخ الرابط، وفي Claude اضغط Add ثم Add custom connector والصقه. الرابط سري: أي شخص معه يقدر يقرأ يومياتك.")).font(.lq(13)) }
                 Section(L("وش يطلع من الجوال")) {
                     fact("clock", L("آخر 7 أيام فقط من الأكل والتمارين والماء والصيام والوزن")); fact("image", L("الصور تنحذف أول ما يقراها Claude أو بعد 24 ساعة")); fact("trash", L("السيرفر يمسح كل شي إذا ما استخدمته أسبوع")); fact("user", L("صور التقدم وإبر GLP-1 ما تطلع من جوالك أبدًا"))
                 }
             } else {
                 Section {
-                    TextField("", text: $address, prompt: Text(verbatim: "luqma.example.workers.dev").foregroundStyle(Color.mute)).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight)
-                    Button { connect(address) } label: { HStack { if busy { ProgressView() }; Text(busy ? L("نتأكد من السيرفر") : L("اربط")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }.disabled(busy || address.isEmpty)
+                    field(1, L("عنوان سيرفرك")) { TextField("", text: $address, prompt: Text(verbatim: "luqma.your-name.workers.dev").foregroundStyle(Color.mute)).keyboardType(.URL).textContentType(.URL).accessibilityLabel(L("عنوان سيرفرك")) }
+                    field(2, L("رمزك السري")) { SecureField("", text: $secret, prompt: Text(verbatim: "OWNER_CODE").foregroundStyle(Color.mute)).textContentType(.password).accessibilityLabel(L("رمزك السري")) }
                     if let e = c.error { Text(e).lq(14, .regular, .over) }
-                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("الصق عنوان سيرفرك على Cloudflare، أو رابط موصل من جهاز ثاني. بعد الربط يقدر Claude يقرأ يومك ويسجل لك ويقرأ صور المنتجات. خطوات تجهيز السيرفر في صفحة المشروع على GitHub.")).font(.lq(13)) }
-                Section { Link(L("خطوات تجهيز السيرفر"), destination: URL(string: "https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE.md")!).action() }
+                    Button { connect(address, secret.trimmingCharacters(in: .whitespacesAndNewlines)) } label: { HStack(spacing: 9) { if busy { ProgressView() } else { Icon("link", 19) }; Text(busy ? L("نتأكد من السيرفر") : L("اربط السيرفر")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }.disabled(busy || address.isEmpty)
+                } header: { Text(L("اربط سيرفرك مع Claude")) } footer: { Text(L("الرمز السري هو اللي حطيته في Cloudflare باسم OWNER_CODE. بعد الربط يطلع لك رابط الموصل، تنسخه وتلصقه في Claude.")).font(.lq(13)) }
+                Section { Link(L("ما عندك سيرفر؟ سوّه بالخطوات"), destination: URL(string: "https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE\(Lang.isEnglish ? ".en" : "").md")!).action() } footer: { Text(L("السيرفر مجاني على حسابك في Cloudflare. بدون الربط كل شي يشتغل ويبقى في جهازك.")).font(.lq(13)) }
+                Section(L("عندك جهاز ثاني مربوط؟")) { Text(L("الصق رابط الموصل حقه في خانة العنوان، وتطلع نفس اليوميات على الجهازين. ينتقل آخر 7 أيام.")).lq(14, .regular, .mute) }
             }
             Section {
                 NavigationLink { AIView() } label: {
@@ -338,10 +341,17 @@ struct AdvancedView: View {
             Button(L("افصل وامسح"), role: .destructive) { Task { if await !c.disconnect() { model.alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.") } } }
         }
     }
+    private func field(_ n: Int, _ t: String, @ViewBuilder _ input: () -> some View) -> some View {
+        HStack(spacing: 12) {
+            Text(verbatim: "\(n)").lq(14, .bold, .brand).frame(width: 30, height: 30).background(Color.brandSoft, in: Circle()).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) { Text(t).lq(13, .semi, .mute).accessibilityHidden(true); input().textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight) }
+        }
+        .padding(.vertical, 4)
+    }
     private func connect(_ text: String, _ code: String = "") {
         busy = true
         Task {
-            if await model.cloud.connect(text, code: code) { model.show(L("انربط السيرفر")); address = "" } else if model.cloud.locked, code.isEmpty { asking = true }
+            if await model.cloud.connect(text, code: code) { model.show(L("انربط السيرفر")); address = ""; secret = "" }
             busy = false
         }
     }

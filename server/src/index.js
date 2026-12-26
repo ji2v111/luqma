@@ -21,23 +21,34 @@ export const KEEP = {
 const MAX = { records: 4000, json: 60_000, changes: 200, body: 3_000_000, image: 1_600_000, captures: 12 };
 
 export default {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url), p = url.pathname;
-    try {
-      if (p === '/api/sync' && request.method === 'POST') return await api(request, env, sync);
-      if (p === '/api/capture' && request.method === 'POST') return await api(request, env, capture);
-      if (p === '/api/erase' && request.method === 'POST') return await api(request, env, erase);
-      if (p.startsWith('/api/steps/')) return await steps(env, p.slice(11), url.searchParams.get('n'));
-      if (p.startsWith('/mcp/')) return await mcp(request, env, p.slice(5).split('/')[0]);
-      return json({ error: 'not found' }, 404);
-    } catch (e) {
-      if (e instanceof Refused) return json({ error: e.message }, e.status);
-      console.error(e.stack ?? e);
-      return json({ error: 'server error' }, 500);
-    }
+  async fetch(request, env) {
+    const api = new URL(request.url).pathname.startsWith('/api/');
+    if (api && request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    const r = await route(request, env);
+    if (api) for (const [k, v] of Object.entries(CORS)) r.headers.set(k, v);
+    return r;
   },
   scheduled: (event, env, ctx) => ctx.waitUntil(purge(env)),
 };
+// The app may be open on another site, such as the public copy. Any site may ask, since only the key and the owner's
+// code let a request in, and a browser holds neither for this server: there are no cookies.
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'authorization, content-type, x-owner-code', 'access-control-max-age': '86400' };
+
+async function route(request, env) {
+  const url = new URL(request.url), p = url.pathname;
+  try {
+    if (p === '/api/sync' && request.method === 'POST') return await api(request, env, sync);
+    if (p === '/api/capture' && request.method === 'POST') return await api(request, env, capture);
+    if (p === '/api/erase' && request.method === 'POST') return await api(request, env, erase);
+    if (p.startsWith('/api/steps/')) return await steps(env, p.slice(11), url.searchParams.get('n'));
+    if (p.startsWith('/mcp/')) return await mcp(request, env, p.slice(5).split('/')[0]);
+    return json({ error: 'not found' }, 404);
+  } catch (e) {
+    if (e instanceof Refused) return json({ error: e.message }, e.status);
+    console.error(e.stack ?? e);
+    return json({ error: 'server error' }, 500);
+  }
+}
 
 export class Refused extends Error { constructor(status, message) { super(message); this.status = status; } }
 export const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });

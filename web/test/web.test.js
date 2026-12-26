@@ -17,7 +17,7 @@ const handler = async (q, r) => {
   if (/^\/(api|mcp)\//.test(path)) {
     const body = []; for await (const c of q) body.push(c);
     const a = await fetch(new URL(q.url, await mf.ready), { method: q.method, headers: { 'content-type': 'application/json', ...(q.headers.authorization && { authorization: q.headers.authorization }), ...(q.headers['x-owner-code'] && { 'x-owner-code': q.headers['x-owner-code'] }) }, ...(body.length && { body: Buffer.concat(body) }) });
-    r.writeHead(a.status, { 'content-type': a.headers.get('content-type') ?? 'text/plain' }); return r.end(Buffer.from(await a.arrayBuffer()));
+    r.writeHead(a.status, { 'content-type': a.headers.get('content-type') ?? 'text/plain', ...Object.fromEntries([...a.headers].filter(([k]) => k.startsWith('access-control'))) }); return r.end(Buffer.from(await a.arrayBuffer()));
   }
   const f = dist + (path === '/' ? '/index.html' : path);
   if (!existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -43,6 +43,7 @@ const open = async (query = '?still', o = {}) => {
 const top = (p, s) => p.locator('.layer').last().locator(s), settled = p => p.waitForTimeout(500);
 const search = async (p, text) => { await p.locator('.fab').click(); await p.locator('.addmenu .grid2 button').first().click(); await top(p, '.search input').fill(text); await top(p, '.results .food .main').first().waitFor(); await p.waitForTimeout(500); };
 const connect = async p => { await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), { AdvancedView } = await import('/src/more.js'); Nav.open(AdvancedView); }); };
+const link1 = async (p, address, code) => { if (address != null) await top(p, '[name=server]').fill(address); await top(p, '[name=code]').fill(code); await top(p, 'form .btn').click(); };
 const mcp = async (link, name, args = {}) => { const r = await (await fetch(link, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) })).json(); assert.ok(!r.result.isError, r.result.content[0].text); return JSON.parse(r.result.content[0].text); };
 
 test('first run, logging, staying after a reload, and Back', async () => {
@@ -91,10 +92,9 @@ test('works with the network and the site gone, for every food and picture', asy
 test('connector: app to Claude, Claude to app, a product photo, a second device, and leaving', async () => {
   const p = await open('?still&nosw&demo');
   await connect(p);
-  const create = top(p, 'button').getByText('أنشئ رابط الموصل'), code = p.locator('.dialog input');
-  await create.click(); await code.fill('غلط'); await code.press('Enter');
-  await top(p, '.line.bad').getByText('الرمز السري غير صحيح').waitFor();
-  await create.click(); await code.fill('رمز سري'); await code.press('Enter');
+  assert.equal(await top(p, '[name=server]').inputValue(), new URL(base).host, 'a server fills in its own address');
+  await link1(p, null, 'غلط'); await top(p, '.notice').getByText('الرمز السري غير صحيح').waitFor();
+  await link1(p, null, 'رمز سري');
   await top(p, 'b').getByText('السيرفر مربوط').waitFor();
   assert.ok(p.errors.splice(0).every(e => e.includes('403')));   // the browser logs each refused request
   const link = await p.evaluate(async () => (await import('/src/state.js')).Cloud.connector);
@@ -112,23 +112,35 @@ test('connector: app to Claude, Claude to app, a product photo, a second device,
   assert.ok(await p.evaluate(() => luqma.summary().meal(3).some(e => JSON.stringify(e).includes('بسكويت'))));
 
   const b = await open('?still&nosw&demo'); await connect(b);
-  await top(b, 'input[type=url]').fill(link); await top(b, 'button').getByText('اربط', { exact: true }).click();
+  await link1(b, link, '');
   await top(b, 'b').getByText('السيرفر مربوط').waitFor();
   assert.ok(await b.evaluate(() => luqma.summary().meal(2).some(e => JSON.stringify(e).includes('شوربة خضار'))));
   await b.end();
   await top(p, 'button').getByText('فصل السيرفر').click(); await p.locator('.panel .btn.bad').click();
-  await top(p, 'button').getByText('أنشئ رابط الموصل').waitFor();
+  await top(p, '[name=server]').waitFor();
   assert.equal((await mcp(link, 'get_day').catch(e => ({ gone: e.message }))).meals?.some(m => m.entries.length) ?? false, false);
   await p.end();
 });
 
-test('the public copy has no server and says how to get one', async () => {
-  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar-SA', serviceWorkers: 'block' }), p = await c.newPage();
+test('the public copy links to a server on another address', async () => {
+  // The test server under its other name is another site to the browser, so this goes through its real cross-site checks.
+  const p = await open('?still&nosw&demo', { bypassCSP: true }), other = base.replace('localhost', '127.0.0.1');
   await p.route('**/src/data.js', async r => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace('SERVER=true', 'SERVER=false') }); });
-  await p.goto(base + '?still&demo'); await p.waitForFunction(() => window.luqma); await connect(p);
-  await top(p, 'a').getByText('خطوات تجهيز السيرفر').waitFor();
-  assert.equal(await top(p, 'button').getByText('أنشئ رابط الموصل').count(), 0);
-  await c.close();
+  await p.reload(); await p.waitForFunction(() => window.luqma); await p.unroute('**/src/data.js'); await connect(p);
+  assert.equal(await top(p, '[name=server]').inputValue(), '');
+  await top(p, 'a').getByText('ما عندك سيرفر؟').waitFor();
+  for (const bad of ['لقمة', 'luqma', 'https://luqma.example.dev/mcp/short']) { await link1(p, bad, 'x'); await top(p, '.notice').getByText('العنوان غير صحيح').waitFor(); }
+  await link1(p, other, 'غلط'); await top(p, '.notice').getByText('الرمز السري غير صحيح').waitFor();
+  await link1(p, other, 'رمز سري'); await top(p, 'b').getByText('السيرفر مربوط').waitFor();
+  assert.ok(p.errors.splice(0).every(e => e.includes('403')));
+  const link = await p.evaluate(async () => (await import('/src/state.js')).Cloud.connector);
+  assert.ok(link.startsWith(other + 'mcp/'));
+  await mcp(link, 'log_food', { meal: 'dinner', items: [{ name: 'شوربة عدس', per_100g: { calories: 60, protein: 4, carbs: 9, fat: 1 }, grams: 250 }] });
+  await p.evaluate(async () => (await import('/src/state.js')).Cloud.sync());
+  assert.ok(await p.evaluate(() => luqma.summary().meal(2).some(e => JSON.stringify(e).includes('شوربة عدس'))));
+  const at = await p.evaluate(async () => { const { serverAt } = await import('/src/state.js'); return ['luqma.sara.workers.dev', ' HTTP://Luqma.sara.workers.dev/x?y ', 'https://a.dev/mcp/' + 'k'.repeat(43)].map(serverAt); });
+  assert.deepEqual(at.map(a => a.base), ['https://luqma.sara.workers.dev', 'https://luqma.sara.workers.dev', 'https://a.dev']); assert.equal(at[2].key.length, 43);
+  await p.end();
 });
 
 test('reads a barcode from a photo and finds the product on the device', async () => {
@@ -202,10 +214,12 @@ test('steps from Health: pasted from a shortcut, or sent to the linked server', 
   await top(p, '.gnav .btn').first().click(); await p.getByText('الخطوة 10 من 11').waitFor();
   await p.goBack(); await top(p, '.gown').click(); await p.getByText('الخطوة 10 من 11').waitFor(); await p.goBack();   // the place is kept
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
-  await p.evaluate(async () => { const { Cloud } = await import('/src/state.js'); if (!await Cloud.connect('', 'رمز سري')) throw new Error(Cloud.error); });
+  await p.evaluate(async () => { const { Cloud } = await import('/src/state.js'); if (!await Cloud.connect(location.host, 'رمز سري')) throw new Error(Cloud.error); });
   const link = await p.evaluate(async () => (await import('/src/state.js')).Cloud.steps);
   assert.equal((await fetch(link + '7,001')).status, 200);
   await p.evaluate(async () => (await import('/src/state.js')).Cloud.sync()); await p.waitForFunction(() => luqma.summary().log.steps === 7001);
+  assert.equal(await p.locator('.tilepaste').count(), 1, 'updating by hand stays after linking');
+  await p.getByText('جهّز الإرسال التلقائي').click(); await p.getByText('الخطوة 1 من 11').waitFor();
   await p.end();
 });
 

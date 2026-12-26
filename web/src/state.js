@@ -184,6 +184,16 @@ export const Nav = {
 };
 
 // ── Cloud ── knows whether there is internet and syncs by itself; logging never waits for it
+/** "luqma.name.workers.dev", its full address, or ".../mcp/<key>". Only a server on this computer may do without https. */
+export function serverAt(text) {
+  const t = text.trim(), own = /^(https?:\/\/)?(localhost|127\.0\.0\.1)(:|\/|$)/;
+  let u; try { u = new URL(/^https?:\/\//i.test(t) ? t : (own.test(t) ? 'http://' : 'https://') + t); } catch { return null; }
+  if (u.username || !own.test(u.origin) && !/\.[a-z][a-z0-9-]+$/i.test(u.hostname)) return null;
+  if (!own.test(u.origin)) u.protocol = 'https:';
+  const m = u.pathname.match(/^\/mcp\/?(.*)$/);
+  if (m && !/^[\w-]{32,64}$/.test(m[1])) return null;
+  return { base: u.origin, key: m?.[1] };
+}
 const urlSafe = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 export const Cloud = {
   online: navigator.onLine, syncing: false, error: null, locked: false, pending: 0, link: null, jobs: [],
@@ -205,20 +215,14 @@ export const Cloud = {
   soon(s) { clearTimeout(Cloud.timer); Cloud.timer = setTimeout(() => Cloud.sync(), s * 1000); },
   keepJobs() { Prefs.set('jobs', Cloud.jobs); Cloud.refresh(); refresh(); },
 
-  /** An empty text starts a new link on this site's own server; a connector link joins one made on another device.
+  /** Takes the address of the user's server, or a connector link made on another device. The app may be open on any site.
    *  A server takes a new link only with its owner's code; `locked` says it asked for it. */
-  async connect(text = '', code = Cloud.link?.code) {
+  async connect(text, code = Cloud.link?.code) {
     Cloud.locked = false;
-    let key;
-    if (text.trim()) {
-      let u; try { u = new URL(text.trim()); } catch { /* reported below */ }
-      const m = u?.pathname.match(/^\/mcp\/([\w-]{32,64})$/);
-      if (!m) { Cloud.error = L('الصق رابط الموصل كامل من جهازك الثاني.'); refresh(); return false; }
-      if (u.origin !== location.origin) { Cloud.error = L('الرابط من سيرفر ثاني. افتح لقمة من %@ واربط من هناك.', u.host); refresh(); return false; }
-      key = m[1];
-    } else key = urlSafe(crypto.getRandomValues(new Uint8Array(32)));
+    const at = serverAt(text);
+    if (!at) { Cloud.error = L('العنوان غير صحيح. مثاله: %@', 'luqma.your-name.workers.dev'); refresh(); return false; }
     const old = Cloud.link;
-    Cloud.link = { base: location.origin, key, ...(code && { code }) }; Cloud.trying = true;   // not shown as connected until the server answers
+    Cloud.link = { base: at.base, key: at.key ?? urlSafe(crypto.getRandomValues(new Uint8Array(32))), ...(code && { code }) }; Cloud.trying = true;   // not shown as connected until the server answers
     app.store.queueAll();
     await Cloud.sync(); Cloud.trying = false;
     if (!Cloud.error && Cloud.last) { Prefs.set('sync', Cloud.link); refresh(); return true; }
@@ -259,7 +263,7 @@ export const Cloud = {
       let captures = null;
       await app.store.sync(async r => { const out = await Cloud.post('sync', r); captures = out.captures ?? captures; return out; }, { device, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: Lang.en ? 'en' : 'ar', weightKg: app.journal.weight() });
       if (captures) Cloud.settle(captures);
-    } catch (e) { Cloud.error = e.shown ? e.message : L('ما وصلنا للسيرفر. نحاول مرة ثانية لحالنا.'); if (!e.shown) console.warn(e); }
+    } catch (e) { Cloud.error = e.shown ? e.message : Cloud.trying ? L('ما وصلنا للسيرفر. تأكد من العنوان، وإن نسخة سيرفرك محدّثة.') : L('ما وصلنا للسيرفر. نحاول مرة ثانية لحالنا.'); if (!e.shown) console.warn(e); }
     Cloud.syncing = false; Cloud.refresh(); refresh();
     if (Cloud.again) { Cloud.again = false; Cloud.soon(2); } else if (!Cloud.error && !document.hidden && Cloud.jobs.some(j => j.state === 'sent')) Cloud.soon(20);
   },
