@@ -73,6 +73,38 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screens of run ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots
 
+  # The icon on the Home Screen and the launch screen, in light and dark, kept as a download of the run.
+  icon:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          ID=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID" || true
+          xcodebuild -project Luqma.xcodeproj -scheme Luqma -destination "id=$ID" -derivedDataPath build build 2>&1 | grep -E "error:|warning: .*(icon|Logo)|BUILD"
+      - name: Photograph
+        run: |
+          mkdir -p look && xcrun simctl bootstatus "$ID" -b
+          APP=$(find build/Build/Products -maxdepth 2 -name "*.app" ! -name "*Runner*" | head -1); BUNDLE=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          for M in light dark; do
+            xcrun simctl ui "$ID" appearance $M; sleep 3
+            # Held before its first line of code, the app shows only its launch screen.
+            xcrun simctl launch --wait-for-debugger "$ID" "$BUNDLE"; sleep 5
+            xcrun simctl io "$ID" screenshot "look/launch-$M.png"
+            xcrun simctl terminate "$ID" "$BUNDLE"; sleep 4
+            xcrun simctl io "$ID" screenshot "look/home-$M.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: icon-and-launch, path: look, retention-days: 14 }
+
   release:
     needs: [checks, ipa, screens]
     runs-on: ubuntu-latest
