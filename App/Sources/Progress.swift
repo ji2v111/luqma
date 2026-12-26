@@ -53,7 +53,7 @@ struct ProgressTab: View {
                     Text(abs(c) < 0.05 ? L("ثابت") : c < 0 ? L("نزل \(Fmt.num(-c)) \(unit)") : L("زاد \(Fmt.num(c)) \(unit)")).font(.lq(14, .semi)).foregroundStyle(Color.onSaffron).padding(.horizontal, 14).frame(minHeight: 34).background(sun, in: Capsule())
                 }
             }
-            if shown.isEmpty { Text(L("ما فيه قياسات في هالمدة.")).font(.lq(15)).opacity(0.85).frame(maxWidth: .infinity, minHeight: 130) }
+            if shown.isEmpty { Text(L("ما فيه قياسات في هالمدة")).font(.lq(15)).opacity(0.85).frame(maxWidth: .infinity, minHeight: 130) }
             else {
                 let goal = f(model.profile.goalWeightKg), v = shown.map { f($0.value) } + (kind == .weight ? [goal] : []), low = v.min()! - 1, high = v.max()! + 1
                 Chart {
@@ -96,7 +96,7 @@ struct ProgressTab: View {
                     Spacer(); Text(offset == 0 ? L("هذا الأسبوع") : L("أسبوع \(Day.date(days[0]).ar(.dateTime.day().month()))")).lq(17, .semi); Spacer()
                     Button { animate { offset += 1 } } label: { Icon(Icon.forward, 18).frame(width: 44, height: 44).opacity(offset >= 0 ? 0.25 : 1) }.buttonStyle(.press).disabled(offset >= 0).accessibilityLabel(L("الأسبوع التالي"))
                 }
-                if logged.isEmpty { Text(L("ما فيه أكل مسجل في هالأسبوع.")).lq(15, .regular, .mute).frame(maxWidth: .infinity, minHeight: 130) }
+                if logged.isEmpty { Text(L("ما فيه أكل مسجل في هالأسبوع")).lq(15, .regular, .mute).frame(maxWidth: .infinity, minHeight: 130) }
                 else {
                     HStack(alignment: .firstTextBaseline, spacing: 6) { Text(model.energy(avg.calories)).lq(34, .bold).contentTransition(.numericText()); Text(L("متوسط \(logged.count) أيام مسجلة")).lq(14, .regular, .mute) }
                     WeekBars(days: s, goal: goal.calories)
@@ -221,7 +221,7 @@ struct MeasureEntryView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         if let image { Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 240).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) }
                         PhotosPicker(selection: $pick, matching: .images) { HStack(spacing: 8) { Icon("image", 20); Text(image == nil ? L("إضافة صورة تقدم") : L("تغيير الصورة")) } }.buttonStyle(.soft)
-                        Text(L("الصور تبقى في جوالك.")).lq(13, .regular, .mute)
+                        Text(L("الصور تبقى في جوالك")).lq(13, .regular, .mute)
                     }
                     .card()
                 }
@@ -322,7 +322,7 @@ struct NutritionView: View {
                             .padding(.vertical, 3)
                         }
                     }
-                } footer: { Text(L("بعض المنتجات ما تذكر كل العناصر، فالمجموع الفعلي قد يكون أعلى.")).font(.lq(13)) }
+                } footer: { Text(L("بعض المنتجات ما تذكر كل العناصر، فالمجموع الفعلي قد يكون أعلى")).font(.lq(13)) }
             default:
                 Section {
                     MacroLine(n: food).padding(.vertical, 8)

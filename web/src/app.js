@@ -110,7 +110,7 @@ async function worker() {
   try { await app.start(); } catch (e) {
     console.error(e);
     document.getElementById('app').innerHTML = '<div class="fail"><h2></h2><p></p></div>';
-    document.querySelector('.fail h2').textContent = L('تعذر فتح البيانات'); document.querySelector('.fail p').textContent = L('تأكد إن المتصفح مو في وضع التصفح الخاص وفيه مساحة، ثم افتح الصفحة من جديد.');
+    document.querySelector('.fail h2').textContent = L('تعذر فتح البيانات'); document.querySelector('.fail p').textContent = L('تأكد إن المتصفح مو في وضع التصفح الخاص وفيه مساحة، ثم افتح الصفحة من جديد');
     return;
   }
   if (local && q.has('demo') && !app.journal.isSetUp) demo();

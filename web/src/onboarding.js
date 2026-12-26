@@ -37,7 +37,7 @@ export function Onboarding() {
       default: {
         const kcal = Goal.calories(p, p.startWeightKg), m = Goal.macros(kcal, { carbs: 50, protein: 20, fat: 30 }, p.goals.includes(MUSCLE) ? Math.round(p.startWeightKg * PROTEIN_PER_KG) : 0), n = Goal.daysToGoal(p, p.startWeightKg);
         return html`${T(L('خطتك جاهزة يا %@', p.name.trim()), L('هدفك الصافي في اليوم'))}<div class="center"><${Orb} eaten=${62} goal=${100} value=${kcal} format=${Fmt.big} caption=${L('سعرة')} /></div><div class="trio3">${['carbs', 'protein', 'fat'].map(k => html`<div class="mcard"><b class="big">${Fmt.int(m[k])} ${unitOf(k)}</b><span>${short(k)}</span></div>`)}</div>
-          ${n && html`<p class="card">${L('على هالمعدل توصل %@ كغ تقريبًا في %@.', Fmt.num(p.goalWeightKg), when(Day.add(Day.key(), n), { month: 'long', year: 'numeric' }))}</p>`}<p class="mute s">${L('الأرقام تقدير عام وليست نصيحة طبية. بياناتك تنحفظ في جوالك.')}</p>`;
+          ${n && html`<p class="card">${L('على هالمعدل توصل %@ كغ تقريبًا في %@', Fmt.num(p.goalWeightKg), when(Day.add(Day.key(), n), { month: 'long', year: 'numeric' }))}</p>`}<p class="mute s">${L('الأرقام تقدير عام وليست نصيحة طبية. بياناتك تنحفظ في جوالك')}</p>`;
       }
     }
   };

@@ -29,7 +29,7 @@ struct CreateFoodView: View {
     var body: some View {
         LQForm {
             Section { TextField(L("اسم الصنف"), text: $name); TextField(L("الشركة (اختياري)"), text: $brand); TextField(L("الباركود (اختياري)"), text: $barcode).keyboardType(.numberPad) }
-            Section { TextField(L("وصف الحصة، مثل: كوب"), text: $serving); NumberField(title: L("وزن الحصة (اختياري)"), value: $grams, unit: L("غ")) } footer: { Text(L("اكتب الوزن إذا تبي تسجل بالغرام.")) }
+            Section { TextField(L("وصف الحصة، مثل: كوب"), text: $serving); NumberField(title: L("وزن الحصة (اختياري)"), value: $grams, unit: L("غ")) } footer: { Text(L("اكتب الوزن إذا تبي تسجل بالغرام")) }
             Section(L("القيم لكل حصة")) { ForEach([Nutrient.calories, .fat, .carbs, .protein]) { field($0) } }
             Section(L("اختياري")) { ForEach(Nutrient.allCases.filter { ![.calories, .fat, .carbs, .protein].contains($0) }) { field($0) } }
         }
@@ -59,7 +59,7 @@ struct PortionsSection: View {
         Section {
             ForEach(items) { p in Button { editing = p } label: { FoodRow(edit: p) }.buttonStyle(Press(scale: 0.98)).accessibilityLabel(L("عدّل كمية \(p.food.title)")).accessibilityValue(p.amountText) }.onDelete { items.remove(atOffsets: $0) }
             Button(L("إضافة صنف"), image: ImageResource(name: "icon-plus", bundle: .main)) { picking = true }
-        } header: { Text(title) } footer: { if !items.isEmpty { Text(L("اضغط الصنف لتعديل كميته، واسحبه على جنب لحذفه.")) } }
+        } header: { Text(title) } footer: { if !items.isEmpty { Text(L("اضغط الصنف لتعديل كميته، واسحبه على جنب لحذفه")) } }
         .popup(isPresented: $picking) { NavigationStack { FoodSearchView { p in items.append(Portion(food: p.food, servingIndex: p.servingIndex, quantity: p.quantity)) } } }
         .popup(item: $editing) { p in FoodDetailView(portion: p, change: true, onPick: { new in if let i = items.firstIndex(where: { $0.id == p.id }) { items[i] = new } }).feedback() }
     }
@@ -116,7 +116,7 @@ struct RecipeImportView: View {
         if let result { RecipeEditor(recipe: result.recipe, unmatched: result.unmatched) } else {
             LQForm {
                 Section { TextField("https://", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight) }
-                    footer: { Text(L("نقرأ المكونات من صفحة الوصفة ونطابقها مع الأغذية. راجع الكميات قبل الحفظ.")) }
+                    footer: { Text(L("نقرأ المكونات من صفحة الوصفة ونطابقها مع الأغذية. راجع الكميات قبل الحفظ")) }
                 if let error { Text(error).foregroundStyle(Color.over) }
                 Button { Task { await load() } } label: { if busy { Loader() } else { Text(L("استيراد")) } }.disabled(busy || link.isEmpty)
             }
@@ -130,11 +130,11 @@ struct RecipeImportView: View {
         defer { busy = false }
         do {
             let (d, _) = try await URLSession.shared.data(from: u)
-            guard let page = RecipeImporter.parse(html: String(decoding: d, as: UTF8.self)) else { error = L("ما لقينا وصفة مقروءة في هالصفحة."); return }
+            guard let page = RecipeImporter.parse(html: String(decoding: d, as: UTF8.self)) else { error = L("ما لقينا وصفة مقروءة في هالصفحة"); return }
             let parser = PhraseParser()
             var items: [Portion] = [], miss: [String] = []
             for l in page.ingredients { if let p = parser.line(l)?.resolve(in: model.foods) { items.append(p) } else { miss.append(l) } }
             result = (Recipe(name: page.name, servings: page.servings, ingredients: items, steps: page.steps, url: u.absoluteString), miss)
-        } catch { self.error = L("تعذر فتح الصفحة.") }
+        } catch { self.error = L("تعذر فتح الصفحة") }
     }
 }

@@ -32,10 +32,10 @@ targets:
         UILaunchScreen: { UIColorName: LaunchBackground, UIImageName: Logo }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
-        NSCameraUsageDescription: نستخدم الكاميرا لقراءة باركود المنتجات وتصوير وجبتك.
-        NSMicrophoneUsageDescription: نستخدم الميكروفون لما تسجل أكلك بصوتك.
-        NSSpeechRecognitionUsageDescription: نحوّل كلامك إلى نص عشان نسجل أكلك. قد تتم المعالجة على خوادم Apple.
-        NSMotionUsageDescription: نقرأ خطواتك من الجوال ونضيفها ليومياتك.
+        NSCameraUsageDescription: نستخدم الكاميرا لقراءة باركود المنتجات وتصوير وجبتك
+        NSMicrophoneUsageDescription: نستخدم الميكروفون لما تسجل أكلك بصوتك
+        NSSpeechRecognitionUsageDescription: نحوّل كلامك إلى نص عشان نسجل أكلك. قد تتم المعالجة على خوادم Apple
+        NSMotionUsageDescription: نقرأ خطواتك من الجوال ونضيفها ليومياتك
   LuqmaUITests:
     type: bundle.ui-testing
     platform: iOS

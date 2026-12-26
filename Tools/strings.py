@@ -91,11 +91,14 @@ table = json.load(open(root / 'App/Resources/en.json', encoding='utf8')) if (roo
 keep = ('العربية', 'ع', '٫', 'الإنجليزية', 'حدد الأطعمة', 'أنت مدرب', '\nملاحظة من', '%@ سعرة، بروتين %@غ، كارب')
 missing = {k: w for k, w in used.items() if k not in table and k not in keep and not k.startswith(keep[4:])}
 bad = [k for k, v in table.items() if k.count('%@') != v.count('%@')]
+# Text on screen ends without a full stop.
+dotted = [t for t in {*used, *table, *table.values()} if re.search(r'(?<!\.)\.\Z', t)]
 if '--bare' in sys.argv:
     for b in bare: print(*b, sep='\t')
 elif '--json' in sys.argv: print(json.dumps(list(missing), ensure_ascii=False, indent=0))
 else:
     for k, w in missing.items(): print(f'{w}: no English for: {k!r}')
     for k in bad: print('different number of %@ in:', repr(k))
+    for k in dotted: print('ends with a full stop:', repr(k))
     print(len(used), 'texts,', len(missing), 'missing')
-    sys.exit(bool(missing or bad))
+    sys.exit(bool(missing or bad or dotted))

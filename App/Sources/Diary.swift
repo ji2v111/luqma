@@ -54,7 +54,7 @@ struct DiaryView: View {
             TextField(L("مثال: فطور الدوام"), text: $mealName)
             Button(L("حفظ")) {
                 let items = (naming ?? []).compactMap(\.portion), n = mealName.trimmingCharacters(in: .whitespaces)
-                guard !items.isEmpty, !n.isEmpty else { model.alert = L("اختر أصنافًا واكتب اسمًا للوجبة."); return }
+                guard !items.isEmpty, !n.isEmpty else { model.alert = L("اختر أصنافًا واكتب اسمًا للوجبة"); return }
                 model.change(L("انحفظت الوجبة")) { try $0.store.save(SavedMeal(name: n, items: items)) }
                 animate { selecting = false; picked = [] }
             }

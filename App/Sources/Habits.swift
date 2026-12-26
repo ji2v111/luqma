@@ -82,7 +82,7 @@ struct ExerciseView: View {
     }
     @ViewBuilder private var routines: some View {
         let list = model.read([Routine]()) { try $0.store.all(Routine.self) }.filter { ok($0.name) }, today = model.summary().exercises
-        if list.isEmpty { Empty(icon: "list", title: L("ما عندك جداول"), text: L("سجّل تمارين يومك ثم احفظها كجدول عشان تعيدها بضغطة.")).card(0) }
+        if list.isEmpty { Empty(icon: "list", title: L("ما عندك جداول"), text: L("سجّل تمارين يومك ثم احفظها كجدول عشان تعيدها بضغطة")).card(0) }
         else {
             Rows(list) { r in
                 Button {
@@ -112,10 +112,10 @@ struct ExerciseForm: View {
                 if e.isCardio {
                     RulerField(value: $e.minutes, range: 1...600, step: 1, unit: L("دقيقة"), label: L("المدة"), places: 0).padding(.vertical, 14).padding(.horizontal, -18)
                     NumberField(title: L("السعرات المحروقة"), value: $e.calories, unit: L("سعرة")).card()
-                    if met != nil { Text(L("السعرات محسوبة من وزنك والمدة، وتقدر تعدلها حسب جهازك.")).lq(13, .regular, .mute) }
+                    if met != nil { Text(L("السعرات محسوبة من وزنك والمدة، وتقدر تعدلها حسب جهازك")).lq(13, .regular, .mute) }
                 } else {
                     mini(L("المجموعات"), $sets, 1...30, 1, ""); mini(L("التكرارات"), $reps, 1...200, 1, ""); mini(L("الوزن"), $load, 0...500, model.settings.usePounds ? 5 : 2.5, model.weightUnit)
-                    Text(L("تمارين المقاومة ما تزيد هدف السعرات.")).lq(13, .regular, .mute)
+                    Text(L("تمارين المقاومة ما تزيد هدف السعرات")).lq(13, .regular, .mute)
                 }
             }
             .padding(18)
@@ -232,7 +232,7 @@ struct FastingView: View {
                     } else {
                         Chips(items: [12.0, 14, 16, 18, 20].map { ($0, "\(Fmt.num($0)):\(Fmt.num(24 - $0))") }, pick: Binding(get: { model.settings.fastingHours }, set: { v in model.set { $0.fastingHours = v } }))
                         Button(L("ابدأ الصيام الآن")) { save(Fast(start: Date(), goalHours: model.settings.fastingHours)); model.set { $0.showFasting = true } }.buttonStyle(.primary)
-                        Text(L("الصيام ما يناسب الحوامل والمرضعات ومرضى السكري ومن عنده اضطراب أكل إلا بعد استشارة الطبيب.")).font(.lq(13)).opacity(0.7)
+                        Text(L("الصيام ما يناسب الحوامل والمرضعات ومرضى السكري ومن عنده اضطراب أكل إلا بعد استشارة الطبيب")).font(.lq(13)).opacity(0.7)
                     }
                     if !past.isEmpty { history(past) }
                 }
@@ -319,7 +319,7 @@ struct GLP1View: View {
                 Picker(L("مكان الحقن"), selection: $site) { ForEach(Self.sites, id: \.self) { Text(tr($0)) } }
                 DatePicker(L("الوقت"), selection: $at)
                 Button(L("تسجيل الجرعة")) { let d = Dose(at: at, medication: med, amount: amount, site: site); model.change(L("انحفظت الجرعة")) { try $0.store.save(d) } }.font(.lq(16, .semi)).foregroundStyle(Color.brand).disabled(med.isEmpty)
-            } footer: { Text(L("للتسجيل فقط. التطبيق ما يتحقق من الدواء ولا الجرعة ولا ينبه على التداخلات. هالصفحة تبقى في جوالك وما تتزامن مع أي سيرفر.")).font(.lq(13)) }
+            } footer: { Text(L("للتسجيل فقط. التطبيق ما يتحقق من الدواء ولا الجرعة ولا ينبه على التداخلات. هالصفحة تبقى في جوالك وما تتزامن مع أي سيرفر")).font(.lq(13)) }
             Section(L("كيف تحس اليوم؟")) {
                 Picker(L("العرض"), selection: $symptom) { ForEach(Self.symptoms, id: \.self) { Text(tr($0)) } }
                 Picker(L("الشدة"), selection: $severity) { ForEach(1...3, id: \.self) { Text(Self.level($0)).tag($0) } }.pickerStyle(.segmented)

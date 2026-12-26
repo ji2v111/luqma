@@ -317,6 +317,11 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Planner.plan(days: days, goal: { _ in GoalMath.macros(calories: 1800, split: .standard) }, catalog: c, options: o, seed: 1).count, 28)
         XCTAssertFalse(Planner.suggestions(c, remaining: Nutrients(calories: 600, protein: 40)).isEmpty)
     }
+    func testNoFullStopAtTheEnd() {
+        XCTAssertEqual(sentences("حفظنا اليوم", "", "The disk is full."), "حفظنا اليوم. The disk is full")
+        XCTAssertEqual("One. Two.\n**Three.**\nWait...\n1.5".undotted, "One. Two\n**Three**\nWait...\n1.5")
+        XCTAssertEqual("**Eat well**.".undotted, "**Eat well**")
+    }
     func testCoach() throws {
         let j = try journal(); try j.setUp(person())
         XCTAssertEqual(try Coach.week(j).count, 1)

@@ -1,6 +1,6 @@
 // Recipes: browsing them by kind and kitchen, the short page, the full recipe, and cooking step by step.
 import { html, Look, useState, useEffect, useRef, Icon, Plate, Round, Num, Ring, Heading, Rise, Btn, Empty, Ruler, Chips, Rows, FoodRow, cx, buzz, back, forward } from './ui.js';
-import { L, tr, Fmt, Day, fold, scale, portion, title, amountText } from './core.js';
+import { L, tr, sentences, Fmt, Day, fold, scale, portion, title, amountText } from './core.js';
 import { Planner, TAGS, HIGH_PROTEIN, QUICK, BREAKFAST, SOUP, SWEET, VEGETARIAN, Cooking } from './logic.js';
 import { app, Nav } from './state.js';
 import { intoMeal, MacroLine, FoodDetail } from './food.js';
@@ -35,7 +35,7 @@ export function Recipes() {
     ${list.length ? html`<div class="rgrid">${list.slice(0, shown).map((c, i) => html`<button key=${c.id} class="rcard rise" style=${{ animationDelay: Math.min(i % PAGE, 6) * 40 + 'ms' }} onClick=${() => openRecipe(c)}><span class=${cx('top', tint(c))}><${Plate} food=${c.food} s=${118} />${fav(c) && html`<i><${Icon} n="heart-fill" s=${16} /></i>`}</span>
         <span class="txt"><b class="two">${tr(c.recipe.name)}</b><small class="two">${tr(c.about)}</small><span class="bits"><em><${Icon} n="flame" s=${13} />${app.energy(c.per.calories)}</em><em><${Icon} n="clock" s=${13} />${L('%@ د', c.minutes)}</em></span></span></button>`)}</div>
         ${list.length > shown && html`<${Btn} cls="soft" onClick=${() => setShown(shown + PAGE)}>${L('عرض المزيد (%@)', list.length - shown)}<//>`}`
-      : html`<${Empty} card icon="fork-knife" t=${L('ما لقينا وصفة')} text=${L('جرّب اسمًا ثانيًا أو نوعًا ثانيًا.')} />`}`;
+      : html`<${Empty} card icon="fork-knife" t=${L('ما لقينا وصفة')} text=${L('جرّب اسمًا ثانيًا أو نوعًا ثانيًا')} />`}`;
 }
 
 const FavButton = ({ food }) => { const fav = app.isFavourite(food.id); return html`<button class=${cx('ic glass', fav && 'fav')} aria-pressed=${fav} aria-label=${fav ? L('إزالة من المفضلة') : L('إضافة للمفضلة')} onClick=${() => { buzz(14); app.favourite(food); }}><${Icon} n=${fav ? 'heart-fill' : 'heart'} s=${21} /></button>`; };
@@ -86,7 +86,7 @@ export function RecipeFull({ nav, item, start = 1 }) {
       <section class="card row people"><${Round} n="users" /><span class="grow"><b>${L('تطبخ لكم شخص؟')}</b><small class="mute">${L('المقادير تتغير معك')}</small></span><${People} v=${people} on=${setP} /></section>
       <${Heading} t=${L('المقادير')} link=${got.size ? [L('%@ من %@ جاهزة', got.size, r.ingredients.length), () => setGot(new Set())] : null} />
       <div class="igrid">${r.ingredients.map((p, i) => { const g = gramsOf(p) * k, on = got.has(i), home = homeOf(p, g), raw = Cooking.raw(p.food.name, g); return html`<button key=${p.food.id} class=${cx('itile rise', on && 'on')} style=${{ animationDelay: i * 30 + 'ms' }} aria-pressed=${on} onClick=${() => flip(got, setGot, i)}><${Plate} food=${p.food} s=${58} /><b class="two">${Cooking.name(p.food)}</b><strong>${weightOf(g)}</strong>${raw ? html`<small>${L('مطبوخ، %@ قبل الطبخ', weightOf(raw))}</small>` : home && html`<small>${home}</small>`}<i><${Icon} n="check" s=${14} /></i></button>`; })}</div>
-      <p class="mute s hint">${L('الملح والبهارات حسب ذوقك.')} ${people < base && L('الأوقات محسوبة لطبخة تكفي %@، والكمية الأقل ممكن تستوي أسرع.', base)}</p>
+      <p class="mute s hint">${sentences(L('الملح والبهارات حسب ذوقك'), people < base && L('الأوقات محسوبة لطبخة تكفي %@، والكمية الأقل ممكن تستوي أسرع', base))}</p>
       ${people !== base && base > 1 && html`<button class="pill orig" onClick=${() => { buzz(); setP(base); }}>${L('الكمية الأصلية: %@ أشخاص', base)}</button>`}
       <${Heading} t=${L('الخطوات')} />
       <ol class="path">${r.steps.map((s, i) => { const on = cooked.has(i), min = Cooking.minutes(s), use = Cooking.used(s, r.ingredients); return html`<li class=${cx(on && 'on')} key=${i}><button class="num" aria-pressed=${on} aria-label=${L('الخطوة %@', i + 1)} onClick=${() => flip(cooked, setC, i)}>${on ? html`<${Icon} n="check" s=${18} />` : i + 1}</button>
@@ -136,7 +136,7 @@ export function KitchenView({ nav, name = null, meal, pick }) {
   const quick = f => { if (pick) { nav.close(); pick(portion(f)); } else intoMeal(meal, i => app.log([portion(f)], i), { name: title(f), kcal: f.nutrients.calories * f.servings[0].multiplier }); };
   return html`<header class="top"><button class="ic" onClick=${() => (at && !name ? (setAt(null), setText('')) : nav.close())} aria-label=${L('رجوع')}><${Icon} n=${back()} s=${20} /></button><h2>${at ? tr(at) : L('مطابخ العالم')}</h2><${Look} /></header>
     <div class="scroll body stack results">${place ? html`<label class="search"><${Icon} n="magnifying-glass" s=${20} /><input dir="auto" autocomplete="off" placeholder=${L('ابحث في %@ طبق', place.count)} value=${text} onInput=${e => setText(e.target.value)} /></label>
-        ${list.length ? html`<${Rows} items=${list} row=${f => html`<${FoodRow} p=${portion(f)} detail=${amountText(portion(f))} open=${() => nav.sheet(FoodDetail, { start: portion(f), meal, pick: pick && (x => { nav.close(); pick(x); }) })} add=${() => quick(f)} />`} />` : html`<${Empty} card icon="fork-knife" t=${L('ما لقينا الطبق')} text=${L('جرّب اسمًا ثانيًا.')} />`}`
+        ${list.length ? html`<${Rows} items=${list} row=${f => html`<${FoodRow} p=${portion(f)} detail=${amountText(portion(f))} open=${() => nav.sheet(FoodDetail, { start: portion(f), meal, pick: pick && (x => { nav.close(); pick(x); }) })} add=${() => quick(f)} />`} />` : html`<${Empty} card icon="fork-knife" t=${L('ما لقينا الطبق')} text=${L('جرّب اسمًا ثانيًا')} />`}`
       : html`<div class="kgrid">${places().map((k, i) => html`<button key=${k.name} class="rise" style=${{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} onClick=${() => setAt(k.name)}><${Plate} food=${k.food} s=${72} /><b>${tr(k.name)}</b><small>${L('%@ طبق', k.count)}</small></button>`)}</div>`}</div>`;
 }
 /** A kitchen is shown by the dish that says it best. */

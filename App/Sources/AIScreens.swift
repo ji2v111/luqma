@@ -134,7 +134,7 @@ struct AIView: View {
                         }
                         .padding(.vertical, 9)
                     }
-                    Text(L("المختار هو اللي يجاوبك في المدرب ويقرأ صورك.")).lq(13, .regular, .mute).padding(.horizontal, 6)
+                    Text(L("المختار هو اللي يجاوبك في المدرب ويقرأ صورك")).lq(13, .regular, .mute).padding(.horizontal, 6)
                 }
                 Heading(mine.isEmpty ? L("اختر المزود اللي عندك") : L("أضف مزودًا ثانيًا"))
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
@@ -146,7 +146,7 @@ struct AIView: View {
                         .buttonStyle(.press).rise(min(i, 10))
                     }
                 }
-                Text(L("المفتاح ينحفظ في جهازك فقط، والطلب يروح منه للمزود مباشرة لما تطلب أنت. الاستخدام على حسابك عند المزود.")).lq(13, .regular, .mute).padding(.horizontal, 6)
+                Text(L("المفتاح ينحفظ في جهازك فقط، والطلب يروح منه للمزود مباشرة لما تطلب أنت. الاستخدام على حسابك عند المزود")).lq(13, .regular, .mute).padding(.horizontal, 6)
             }
             .padding(18)
         }
@@ -186,7 +186,7 @@ struct AISetup: View {
             Section {
                 VStack(spacing: 14) {
                     AIBadge(id: id, size: 84).rise()
-                    Text(other ? L("أي خدمة تتكلم بصيغة OpenAI: سيرفرك الخاص أو مزود ما هو بالقائمة.") : L("انسخ مفتاحك من حسابك في \(p.name) والصقه هنا.")).lq(15, .regular, .mute).multilineTextAlignment(.center)
+                    Text(other ? L("أي خدمة تتكلم بصيغة OpenAI: سيرفرك الخاص أو مزود ما هو بالقائمة") : L("انسخ مفتاحك من حسابك في \(p.name) والصقه هنا")).lq(15, .regular, .mute).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
@@ -228,9 +228,9 @@ struct AISetup: View {
                     Button { animate { a.model = m } } label: { HStack { Text(verbatim: m).lq(15, .medium, .ink).lineLimit(1).truncationMode(.middle); Spacer(); Radio(on: m == a.model) }.contentShape(Rectangle()) }
                         .accessibilityAddTraits(m == a.model ? .isSelected : [])
                 }
-                if hits.count > 30 { Text(L("اكتب جزء من الاسم لتشوف الباقي.")).lq(14, .regular, .mute) }
+                if hits.count > 30 { Text(L("اكتب جزء من الاسم لتشوف الباقي")).lq(14, .regular, .mute) }
             }
-        } header: { HStack { Text(L("النموذج")); Spacer(); if !all.isEmpty { Text(L("\(all.count) متاح")) } } } footer: { Text(L("لقراءة الصور اختر نموذجًا يدعمها.")).font(.lq(13)) }
+        } header: { HStack { Text(L("النموذج")); Spacer(); if !all.isEmpty { Text(L("\(all.count) متاح")) } } } footer: { Text(L("لقراءة الصور اختر نموذجًا يدعمها")).font(.lq(13)) }
     }
     private func check() async {
         let c = clean
@@ -253,7 +253,7 @@ struct AISetup: View {
         do {
             let r = try await AIStore.send(c, AI.test(c))
             _ = try AI.text(c, r.data, status: r.status, after: r.after)
-            guard model.ai.save(c) else { model.alert = L("ما قدرنا نحفظ المفتاح."); return }
+            guard model.ai.save(c) else { model.alert = L("ما قدرنا نحفظ المفتاح"); return }
             model.show(L("\(c.title.isEmpty ? L("المزود") : c.title) جاهز")); dismiss()
         } catch is CancellationError {} catch { animate { self.error = AIFailure(any: error, c) } }
     }

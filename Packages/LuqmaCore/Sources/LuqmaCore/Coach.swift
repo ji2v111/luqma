@@ -12,7 +12,7 @@ public enum Coach {
         let days = Day.last(7, ending: day)
         let logged = try j.summaries(days).filter { !$0.entries.isEmpty }
         guard logged.count >= 2 else {
-            return [Insight(tone: .info, title: L("نحتاج بيانات أكثر"), body: L("سجّل أكلك يومين على الأقل هذا الأسبوع ويطلع لك التحليل."))]
+            return [Insight(tone: .info, title: L("نحتاج بيانات أكثر"), body: L("سجّل أكلك يومين على الأقل هذا الأسبوع ويطلع لك التحليل"))]
         }
         let n = Double(logged.count)
         let avg = logged.map(\.food).total() * (1 / n), goal = logged.map(\.goal.target).total() * (1 / n)
@@ -20,28 +20,28 @@ public enum Coach {
 
         let diff = avg.calories - goal.calories
         if abs(diff) <= goal.calories * 0.07 {
-            out.append(Insight(tone: .good, title: L("سعراتك قريبة من هدفك"), body: L("متوسطك \(Fmt.big(avg.calories)) سعرة، وهدفك \(Fmt.big(goal.calories)).")))
+            out.append(Insight(tone: .good, title: L("سعراتك قريبة من هدفك"), body: L("متوسطك \(Fmt.big(avg.calories)) سعرة، وهدفك \(Fmt.big(goal.calories))")))
         } else {
             let top = try j.topFoods(.calories, days, limit: 1).first
             out.append(Insight(tone: .warn, title: diff > 0 ? L("فوق هدف السعرات") : L("تحت هدف السعرات"),
-                               body: (diff > 0 ? L("متوسطك \(Fmt.big(avg.calories)) سعرة، أعلى من هدفك بـ\(Fmt.big(diff)).") : L("متوسطك \(Fmt.big(avg.calories)) سعرة، أقل من هدفك بـ\(Fmt.big(-diff)).")) + " "
-                                   + (diff > 0 ? top.map { L("أكبر مصدر هو \($0.name) (\(Fmt.big($0.amount)) سعرة بالأسبوع).") } ?? "" : L("الأكل القليل جدًا يصعّب الاستمرار، زد وجبة خفيفة."))))
+                               body: sentences(diff > 0 ? L("متوسطك \(Fmt.big(avg.calories)) سعرة، أعلى من هدفك بـ\(Fmt.big(diff))") : L("متوسطك \(Fmt.big(avg.calories)) سعرة، أقل من هدفك بـ\(Fmt.big(-diff))"),
+                                               diff > 0 ? top.map { L("أكبر مصدر هو \($0.name) (\(Fmt.big($0.amount)) سعرة بالأسبوع)") } ?? "" : L("الأكل القليل جدًا يصعّب الاستمرار، زد وجبة خفيفة"))))
         }
         if avg.protein < goal.protein * 0.85 {
-            out.append(Insight(tone: .warn, title: L("بروتينك ناقص"), body: L("متوسطك \(Fmt.int(avg.protein))غ من \(Fmt.int(goal.protein))غ. 120غ صدر دجاج تعطيك حوالي 37غ.")))
+            out.append(Insight(tone: .warn, title: L("بروتينك ناقص"), body: L("متوسطك \(Fmt.int(avg.protein))غ من \(Fmt.int(goal.protein))غ. 120غ صدر دجاج تعطيك حوالي 37غ")))
         } else {
-            out.append(Insight(tone: .good, title: L("بروتينك ممتاز"), body: L("متوسطك \(Fmt.int(avg.protein))غ يوميًا.")))
+            out.append(Insight(tone: .good, title: L("بروتينك ممتاز"), body: L("متوسطك \(Fmt.int(avg.protein))غ يوميًا")))
         }
         if avg[.fiber] < goal[.fiber] * 0.7 {
-            out.append(Insight(tone: .warn, title: L("أليافك قليلة"), body: L("متوسطك \(Fmt.int(avg[.fiber]))غ من \(Fmt.int(goal[.fiber]))غ. زد العدس والخضار وخبز البر.")))
+            out.append(Insight(tone: .warn, title: L("أليافك قليلة"), body: L("متوسطك \(Fmt.int(avg[.fiber]))غ من \(Fmt.int(goal[.fiber]))غ. زد العدس والخضار وخبز البر")))
         }
         if avg[.sodium] > goal[.sodium] {
             let top = try j.topFoods(.sodium, days, limit: 1).first
-            out.append(Insight(tone: .warn, title: L("صوديوم مرتفع"), body: L("متوسطك \(Fmt.int(avg[.sodium])) ملغ.") + " " + (top.map { L("أكثره من \($0.name).") } ?? "")))
+            out.append(Insight(tone: .warn, title: L("صوديوم مرتفع"), body: sentences(L("متوسطك \(Fmt.int(avg[.sodium])) ملغ"), top.map { L("أكثره من \($0.name)") } ?? "")))
         }
         let water = logged.map(\.log.waterMl).reduce(0, +) / n
         if water < j.settings.waterGoalMl * 0.7 {
-            out.append(Insight(tone: .info, title: L("اشرب ماء أكثر"), body: L("متوسطك \(Fmt.int(water)) مل من \(Fmt.int(j.settings.waterGoalMl)) مل.")))
+            out.append(Insight(tone: .info, title: L("اشرب ماء أكثر"), body: L("متوسطك \(Fmt.int(water)) مل من \(Fmt.int(j.settings.waterGoalMl)) مل")))
         }
         let w = try j.measures(.weight).filter { $0.date >= Day.add(day, -28) && $0.date <= day }
         if let a = w.first, let b = w.last, a.date != b.date {
@@ -50,11 +50,11 @@ public enum Coach {
                 let rate = (b.value - a.value) / span * 7, want = j.profile.weeklyKg
                 let ok = abs(rate - want) <= 0.25
                 out.append(Insight(tone: ok ? .good : .info, title: ok ? L("وزنك ماشي حسب الخطة") : L("وزنك يتغير بغير المعدل المطلوب"),
-                                   body: L("معدلك \(Fmt.num(rate, 2)) كغ بالأسبوع، والمطلوب \(Fmt.num(want, 2)).")))
+                                   body: L("معدلك \(Fmt.num(rate, 2)) كغ بالأسبوع، والمطلوب \(Fmt.num(want, 2))")))
             }
         }
         if logged.count < 6 {
-            out.append(Insight(tone: .info, title: L("سجّلت \(logged.count) من 7 أيام"), body: L("كل ما زادت أيام التسجيل صار المتوسط أدق.")))
+            out.append(Insight(tone: .info, title: L("سجّلت \(logged.count) من 7 أيام"), body: L("كل ما زادت أيام التسجيل صار المتوسط أدق")))
         }
         return out
     }

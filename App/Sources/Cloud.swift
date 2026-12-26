@@ -149,7 +149,7 @@ final class Cloud {
             settle(done)
         } catch let e as Failure { error = e.text }
         catch is CancellationError {}
-        catch { self.error = L("ما وصلنا للسيرفر. نحاول مرة ثانية لحالنا.") }
+        catch { self.error = L("ما وصلنا للسيرفر. نحاول مرة ثانية لحالنا") }
     }
     struct Failure: Error { var text: String }
     private func post(_ path: String, _ body: Data, _ l: ServerLink) async throws -> Data {
@@ -163,8 +163,8 @@ final class Cloud {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         locked = code == 403
         guard code == 200 else {
-            if locked { throw Failure(text: l.code.isEmpty ? L("هذا السيرفر خاص بصاحبه، ويحتاج الرمز السري.") : L("الرمز السري غير صحيح، أو ما انضاف في Cloudflare.")) }
-            throw Failure(text: code == 429 ? L("طلبات كثيرة، نحاول بعد دقيقة.") : code == 404 ? L("الرابط ما فيه سيرفر لقمة.") : L("السيرفر رد بخطأ") + " (\(code))")
+            if locked { throw Failure(text: l.code.isEmpty ? L("هذا السيرفر خاص بصاحبه، ويحتاج الرمز السري") : L("الرمز السري غير صحيح، أو ما انضاف في Cloudflare")) }
+            throw Failure(text: code == 429 ? L("طلبات كثيرة، نحاول بعد دقيقة") : code == 404 ? L("الرابط ما فيه سيرفر لقمة") : L("السيرفر رد بخطأ") + " (\(code))")
         }
         return d
     }
@@ -205,7 +205,7 @@ final class Cloud {
             switch by[j.id]?.status {
             case "done": jobs.remove(at: i); model?.show(L("وصلت من Claude وانضافت ليومك"))
             case "failed": jobs[i].state = .failed; jobs[i].message = by[j.id]?.message
-            case nil where Date().timeIntervalSince(j.at) > 86_400: jobs[i].state = .failed; jobs[i].message = L("ما انقرت خلال 24 ساعة، فانحذفت الصورة.")
+            case nil where Date().timeIntervalSince(j.at) > 86_400: jobs[i].state = .failed; jobs[i].message = L("ما انقرت خلال 24 ساعة، فانحذفت الصورة")
             default: break
             }
         }

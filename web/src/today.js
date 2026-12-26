@@ -1,5 +1,5 @@
 import { html, Look, useState, useEffect, useRef, useShown, Icon, Plate, Round, Sky, Orb, Num, Bar, Waves, Card, Heading, Rows, Rise, Btn, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, Ring, Page, Chips, NumberField, RulerField, When, menu, ask, tell, cx, when, dayTitle, clock, hm, localStamp, buzz, forward, fit, still, portionDetail } from './ui.js';
-import { L, tr, Lang, Fmt, Day, NUTRIENTS, LIMITS, netCarbs, entryNutrients, entryTitle, amountText, fromRef, macros4, newID } from './core.js';
+import { L, tr, undotted, Lang, Fmt, Day, NUTRIENTS, LIMITS, netCarbs, entryNutrients, entryTitle, amountText, fromRef, macros4, newID } from './core.js';
 import { foodKind, stepsIn } from './logic.js';
 import { app, Nav, Cloud, Prefs, refresh } from './state.js';
 import { SearchView, FoodDetail, intoMeal } from './food.js';
@@ -53,7 +53,7 @@ export function Today() {
 
 function Finish({ nav, kg }) {
   return html`<div class="finish"><span class="pop"><${Round} n="check" s=${92} bg="var(--brand)" fg="var(--on)" /></span><h2>${L('اكتمل يومك')}</h2>
-    <p class="mute">${kg != null ? L('لو كل يوم مثل هاليوم، بيصير وزنك تقريبًا %@ بعد 5 أسابيع.', app.weight(kg)) : L('انحفظ اليوم. سعراتك المسجلة أقل من 1000، فما نقدر نعطيك توقع. إذا هذا كل أكلك، حاول تاكل كفايتك.')}</p><${Btn} onClick=${nav.close}>${L('تمام')}<//></div>`;
+    <p class="mute">${kg != null ? L('لو كل يوم مثل هاليوم، بيصير وزنك تقريبًا %@ بعد 5 أسابيع', app.weight(kg)) : L('انحفظ اليوم. سعراتك المسجلة أقل من 1000، فما نقدر نعطيك توقع. إذا هذا كل أكلك، حاول تاكل كفايتك')}</p><${Btn} onClick=${nav.close}>${L('تمام')}<//></div>`;
 }
 
 /** Weeks you can swipe between; each day shows how full its goal is. */
@@ -96,8 +96,8 @@ function WaterTile({ ml }) {
 /** Safari lets a page read what was copied only at a tap, so this always sits behind a button. */
 async function pasteSteps() {
   let n = null;
-  try { n = stepsIn(await navigator.clipboard.readText()); } catch { return app.show(L('المتصفح ما سمح باللصق. اكتب الرقم.')); }
-  if (n == null) return app.show(L('ما لقينا عدد خطوات في المنسوخ. شغّل الاختصار أول.'));
+  try { n = stepsIn(await navigator.clipboard.readText()); } catch { return app.show(L('المتصفح ما سمح باللصق. اكتب الرقم')); }
+  if (n == null) return app.show(L('ما لقينا عدد خطوات في المنسوخ. شغّل الاختصار أول'));
   Prefs.set('pasteSteps', true);   // from now on the button is on Today as well
   app.change(L('%@ خطوة انضافت', Fmt.big(n)), j => j.updateLog(Day.key(), { steps: n }));
 }
@@ -105,7 +105,7 @@ async function pasteSteps() {
 export function StepsView({ nav }) {
   const s = app.summary();
   return html`<${Page} t=${L('الخطوات')} nav=${nav}><${Form}>
-    <${Section} t=${L('من تطبيق صحتي')} foot=${L('المتصفح ما يقدر يقرأ صحتي بنفسه، فيوصّلها اختصار بسيط على الآيفون.')}><${Act} icon="arrows-clockwise" on=${pasteSteps}>${L('تحديث خطوات اليوم')}<//><${Go} a=${L('طريقة تجهيز الاختصار')} sub=${L('خطوة بخطوة بالصور')} icon="heart" on=${() => nav.page(HealthGuide)} /><//>
+    <${Section} t=${L('من تطبيق صحتي')} foot=${L('المتصفح ما يقدر يقرأ صحتي بنفسه، فيوصّلها اختصار بسيط على الآيفون')}><${Act} icon="arrows-clockwise" on=${pasteSteps}>${L('تحديث خطوات اليوم')}<//><${Go} a=${L('طريقة تجهيز الاختصار')} sub=${L('خطوة بخطوة بالصور')} icon="heart" on=${() => nav.page(HealthGuide)} /><//>
     <${Section} t=${dayTitle(app.day)} ><${NumberField} a=${L('الخطوات')} v=${s.log.steps} on=${v => v <= 200000 && app.change(null, j => j.updateLog(app.day, { steps: Math.round(v) }))} /><//>
     <${Section}><${NumberField} a=${L('هدف الخطوات')} v=${app.settings.stepGoal} on=${v => v >= 100 && v <= 100000 && app.set({ stepGoal: Math.round(v) })} /><//>
     <${Section} t=${L('آخر 7 أيام')}>${Day.last(7).reverse().map(d => html`<${Line} a=${dayTitle(d)} b=${Fmt.big(app.journal.log(d).steps)} />`)}<//><//><//>`;
@@ -121,14 +121,14 @@ export function SyncSheet({ nav }) {
       ${line(L('العمل بدون إنترنت'), app.saved == null ? L('جاهز بعد أول تحميل') : app.saved >= 1 ? L('جاهز') : `${Math.round(app.saved * 100)}%`)}</div>
     ${c.error && html`<${Notice} text=${c.error} />`}
     ${linked ? html`<button class="btn primary" disabled=${c.syncing || !c.online} onClick=${() => c.sync()}><span class=${c.syncing ? 'turning' : ''}><${Icon} n="arrows-clockwise" s=${21} /></span><span>${c.syncing ? L('نزامن الآن') : c.online ? L('زامن الآن') : L('بانتظار الإنترنت')}</span></button><p class="mute s center">${c.online ? L('المزامنة تلقائية، والتسجيل يشتغل بدون نت دائمًا') : L('تتزامن لحالها أول ما يرجع النت')}</p>`
-      : html`<p class="mute">${L('اربط سيرفرك إذا تبي Claude يقرأ يومياتك ويسجل لك، أو تبي نفس اليوميات على جهاز ثاني.')}</p><${Btn} cls="soft" onClick=${() => nav.sheet(AdvancedView)}>${L('إعدادات متقدمة')}<//>`}</div>`;
+      : html`<p class="mute">${L('اربط سيرفرك إذا تبي Claude يقرأ يومياتك ويسجل لك، أو تبي نفس اليوميات على جهاز ثاني')}</p><${Btn} cls="soft" onClick=${() => nav.sheet(AdvancedView)}>${L('إعدادات متقدمة')}<//>`}</div>`;
 }
 export const openClaude = async () => { try { await navigator.clipboard.writeText(L('اقرأ صور لقمة المنتظرة وسجّلها')); app.show(L('انتسخ الطلب، الصقه في Claude')); } catch { /* the page still opens */ } window.open('https://claude.ai/new', '_blank', 'noopener'); };
 function PhotoJobs() {
   const jobs = Cloud.jobs;
   if (!jobs.length) return null;
   return html`<${Card} title=${L('صور بانتظار Claude')}>${jobs.map(j => { const bad = j.state === 'failed'; return html`<div class="row" key=${j.id}><${Round} n=${j.kind === 'product' ? 'barcode' : 'camera'} bg=${bad ? 'color-mix(in srgb,var(--over) 14%,transparent)' : 'var(--soft)'} fg=${bad ? 'var(--over)' : 'var(--brand)'} />
-      <span class="grow"><b class="one">${j.note || (j.kind === 'product' ? L('منتج') : L('وجبة')) + L('، ') + app.mealName(j.meal)}</b><span class="mute s">${j.state === 'waiting' ? L('تنرسل أول ما يتوفر نت') : j.state === 'sent' ? L('وصلت للسيرفر، افتح Claude يقراها') : j.message ?? L('ما قدر يقراها')}</span></span><button class="ic" aria-label=${L('حذف')} onClick=${() => Cloud.remove(j)}><${Icon} n="x" s=${16} /></button></div>`; })}
+      <span class="grow"><b class="one">${j.note || (j.kind === 'product' ? L('منتج') : L('وجبة')) + L('، ') + app.mealName(j.meal)}</b><span class="mute s">${j.state === 'waiting' ? L('تنرسل أول ما يتوفر نت') : j.state === 'sent' ? L('وصلت للسيرفر، افتح Claude يقراها') : undotted(j.message) || L('ما قدر يقراها')}</span></span><button class="ic" aria-label=${L('حذف')} onClick=${() => Cloud.remove(j)}><${Icon} n="x" s=${16} /></button></div>`; })}
     ${jobs.some(j => j.state === 'sent') && html`<${Btn} cls="soft" icon="sparkle" onClick=${openClaude}>${L('افتح Claude')}<//>`}<//>`;
 }
 
@@ -141,7 +141,7 @@ export function Diary({ nav, focus }) {
   const keep = async (list, name = '') => {
     const items = list.map(e => e.portion).filter(Boolean), n = await ask({ title: L('اسم الوجبة'), input: name, placeholder: L('مثال: فطور الدوام'), ok: L('حفظ') });
     if (n == null) return;
-    if (!items.length || !n.trim()) return tell(L('اختر أصنافًا واكتب اسمًا للوجبة.'));
+    if (!items.length || !n.trim()) return tell(L('اختر أصنافًا واكتب اسمًا للوجبة'));
     app.change(L('انحفظت الوجبة'), j => j.store.save('meal', { id: newID(), name: n.trim(), items })); stop();
   };
   const part = (v, t, c) => html`<span class=${cx('part', c, v < 0 && 'neg')}><b>${app.energy(v)}</b><small>${t}</small></span>`;

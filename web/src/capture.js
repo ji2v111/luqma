@@ -67,8 +67,8 @@ export function BarcodeView({ nav, meal }) {
   const photo = () => { const code = miss?.code ?? ''; setMiss(null); nav.page(PhotoView, { kind: 'product', meal, barcode: code }); };
   return html`<${Page} t=${L('مسح الباركود')} nav=${nav} cls="scan">
     <div class="camera"><video ref=${video} playsinline muted></video>
-      ${cam === 'on' ? html`<div class=${cx('frame', busy && 'busy')}><i></i><i></i><i></i><i></i><u></u>${busy && html`<${Spin} s=${64} color="dark" />`}</div>` : cam === 'off' && html`<div class="camoff"><${Icon} n="camera" s=${34} /><b>${L('الكاميرا مقفلة')}</b><p>${L('اسمح للموقع بالكاميرا من إعدادات المتصفح، أو اكتب رقم الباركود تحت.')}</p></div>`}</div>
-    ${miss ? html`<section class="card up"><h3>${miss.offline ? L('المنتج مو محفوظ في جوالك') : L('ما لقينا هالمنتج')}</h3><p class="mute s">${miss.offline ? L('نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت.') : L('صوّر ملصق القيم الغذائية ويقراه Claude، أو اكتبه بنفسك.')}</p>
+      ${cam === 'on' ? html`<div class=${cx('frame', busy && 'busy')}><i></i><i></i><i></i><i></i><u></u>${busy && html`<${Spin} s=${64} color="dark" />`}</div>` : cam === 'off' && html`<div class="camoff"><${Icon} n="camera" s=${34} /><b>${L('الكاميرا مقفلة')}</b><p>${L('اسمح للموقع بالكاميرا من إعدادات المتصفح، أو اكتب رقم الباركود تحت')}</p></div>`}</div>
+    ${miss ? html`<section class="card up"><h3>${miss.offline ? L('المنتج مو محفوظ في جوالك') : L('ما لقينا هالمنتج')}</h3><p class="mute s">${miss.offline ? L('نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت') : L('صوّر ملصق القيم الغذائية ويقراه Claude، أو اكتبه بنفسك')}</p>
         <${Btn} icon="camera" onClick=${photo}>${L('صوّر الملصق')}<//><div class="row"><${Btn} cls="soft" onClick=${() => nav.page(CreateFood, { barcode: miss.code, saved: p => intoMeal(meal, i => { app.log([p], i); nav.close(); }, { name: title(p.food), kcal: p.food.nutrients.calories }) })}>${L('أضفه يدويًا')}<//><${Btn} cls="soft" onClick=${() => { S.last = null; setMiss(null); }}>${L('امسح غيره')}<//></div></section>`
       : html`<form class="row" onSubmit=${e => { e.preventDefault(); find(typed); }}><input class="pillinput" inputmode="numeric" dir="auto" placeholder=${L('أو اكتب رقم الباركود')} aria-label=${L('أو اكتب رقم الباركود')} value=${typed} onInput=${e => setT(e.target.value)} /><button class="plus" disabled=${!normalizeBarcode(typed) || busy} aria-label=${L('بحث')}><${Round} n="magnifying-glass" s=${52} bg="var(--brand)" fg="var(--on)" /></button></form>
         <${Btn} cls="soft" icon="image" onClick=${photo}>${L('ما فيه باركود؟ صوّر الملصق')}<//>`}<//>`;
@@ -87,19 +87,19 @@ export function VoiceView({ nav, meal }) {
   useEffect(() => stop, []);
   const start = () => {
     setE(null);
-    if (!Speech) return setE(L('متصفحك ما يدعم التعرف على الكلام. اكتب أكلك، أو استخدم زر الميكروفون في الكيبورد.'));
+    if (!Speech) return setE(L('متصفحك ما يدعم التعرف على الكلام. اكتب أكلك، أو استخدم زر الميكروفون في الكيبورد'));
     const r = new Speech(); rec.current = r;
     r.lang = lang; r.interimResults = true; r.continuous = true;
     r.onresult = e => setText([...e.results].map(x => x[0].transcript).join(' '));
-    r.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') setE(e.error === 'network' ? L('التعرف على الكلام في متصفحك يحتاج نت. اكتب أكلك.') : e.error === 'not-allowed' ? L('اسمح للموقع بالميكروفون من إعدادات المتصفح، أو اكتب أكلك.') : L('التعرف على الكلام غير متاح الآن. اكتب أكلك.')); };
+    r.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') setE(e.error === 'network' ? L('التعرف على الكلام في متصفحك يحتاج نت. اكتب أكلك') : e.error === 'not-allowed' ? L('اسمح للموقع بالميكروفون من إعدادات المتصفح، أو اكتب أكلك') : L('التعرف على الكلام غير متاح الآن. اكتب أكلك')); };
     r.onend = () => setOn(false);
-    try { r.start(); setOn(true); buzz(14); } catch { setE(L('تعذر تشغيل الميكروفون.')); }
+    try { r.start(); setOn(true); buzz(14); } catch { setE(L('تعذر تشغيل الميكروفون')); }
   };
   const analyze = async () => {
     stop();
     const parsed = parsePhrase(text, w => app.foods.quick(w, 1).length > 0), mine = app.store.all('food').map(f => f.food);
     const hits = (await Promise.all(parsed.map(p => resolveItem(p, app.foods, mine)))).filter(Boolean);
-    if (!hits.length) return setE(L('ما تعرفنا على أي صنف. جرّب تكتب اسم الأكل والكمية.'));
+    if (!hits.length) return setE(L('ما تعرفنا على أي صنف. جرّب تكتب اسم الأكل والكمية'));
     if (hits.length < parsed.length) app.show(L('فيه %@ ما تعرفنا عليه', parsed.length - hits.length));
     set(hits);
   };
@@ -127,24 +127,24 @@ export function PhotoView({ nav, kind, meal, barcode = '' }) {
       const img = await createImageBitmap(file), c = await Codes.read(img).catch(() => null);
       img.close();
       if (c) { code.current = c; const r = await look(c); if (r.food) nav.sheet(FoodDetail, { start: portion(r.food), meal, logged: nav.close }); }
-    } catch { setE(L('ما قدرنا نفتح الصورة.')); }
+    } catch { setE(L('ما قدرنا نفتح الصورة')); }
     setB(false);
   };
   const send = () => intoMeal(meal, sendTo, { name: note.trim() || (product ? L('منتج') : L('وجبة')) });
-  const sendTo = async meal => { try { await Cloud.send(shot.blob, { kind, day: app.day, meal, note: note.trim(), barcode: code.current }); setSent(true); } catch { setE(L('ما قدرنا نحفظ الصورة.')); } };
+  const sendTo = async meal => { try { await Cloud.send(shot.blob, { kind, day: app.day, meal, note: note.trim(), barcode: code.current }); setSent(true); } catch { setE(L('ما قدرنا نحفظ الصورة')); } };
   const scan = async () => {
     setB(true); setE(null);
-    try { const f = await AI.photo(ai, await base64(shot.blob), { label: product, hint: note.trim() }); if (f.length) set(f.map(weighed)); else setE(product ? L('ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة.') : L('ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.')); } catch (e) { setE(e.kind ? e : L('تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.')); }
+    try { const f = await AI.photo(ai, await base64(shot.blob), { label: product, hint: note.trim() }); if (f.length) set(f.map(weighed)); else setE(product ? L('ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة') : L('ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث')); } catch (e) { setE(e.kind ? e : L('تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية')); }
     setB(false);
   };
   if (items) return html`<${Review} nav=${nav} t=${title} items=${items} on=${set} meal=${meal} />`;
-  if (sent) return html`<${Page} t=${title} nav=${nav} foot=${html`<${Btn} onClick=${() => { openClaude(); nav.close(); }}>${L('انسخ الطلب وافتح Claude')}<//><${Btn} cls="soft" onClick=${nav.close}>${L('تمام')}<//>`}><div class="sentpage"><${Rise}><${Round} n="sparkle" s=${96} bg="var(--brand)" fg="var(--on)" /><//><${Rise} i=${1}><h2>${Cloud.online ? L('في الطريق إلى Claude') : L('محفوظة لين يرجع النت')}</h2><//><${Rise} i=${2}><p class="mute">${L('افتح Claude وقل له: اقرأ صور لقمة. بعدها ترجع القيم والكميات ليومك لحالها.')}</p><//></div><//>`;
+  if (sent) return html`<${Page} t=${title} nav=${nav} foot=${html`<${Btn} onClick=${() => { openClaude(); nav.close(); }}>${L('انسخ الطلب وافتح Claude')}<//><${Btn} cls="soft" onClick=${nav.close}>${L('تمام')}<//>`}><div class="sentpage"><${Rise}><${Round} n="sparkle" s=${96} bg="var(--brand)" fg="var(--on)" /><//><${Rise} i=${1}><h2>${Cloud.online ? L('في الطريق إلى Claude') : L('محفوظة لين يرجع النت')}</h2><//><${Rise} i=${2}><p class="mute">${L('افتح Claude وقل له: اقرأ صور لقمة. بعدها ترجع القيم والكميات ليومك لحالها')}</p><//></div><//>`;
   const picker = (camera, icon, t, cls) => html`<label class=${'btn ' + cls}><${Icon} n=${icon} s=${20} /><span>${t}</span><input type="file" accept="image/*" capture=${camera ? 'environment' : undefined} onChange=${take} /></label>`;
   return html`<${Page} t=${title} nav=${nav} foot=${shot && (linked || ai) && html`${linked && html`<${Btn} icon="sparkle" disabled=${busy} onClick=${send}>${L('أرسلها إلى Claude')}<//>`}${ai && html`<${Btn} cls=${linked ? 'soft' : 'primary'} disabled=${busy} onClick=${scan}>${L('اقرأها الآن مع %@', titleOf(ai))}<//>`}`}><div class="stack pad">
     <div class=${cx('shot', product && 'product')}>${shot ? html`<img src=${shot.url} alt="" />` : html`<${Icon} n=${product ? 'barcode' : 'fork-knife'} s=${54} /><p>${product ? L('صوّر الباركود أو جدول القيم الغذائية') : L('صوّر الصحن من فوق وخله كامل في الصورة')}</p>`}${busy && html`<div class="wait"><${Spin} s=${72} color="dark" /></div>`}</div>
     <div class="row pair">${picker(true, 'camera', shot ? L('صورة ثانية') : L('التقط صورة'), shot ? 'soft' : 'primary')}${picker(false, 'image', L('من الصور'), 'soft')}</div>
     ${(linked || ai) && html`<input class="pillinput" dir="auto" maxlength="300" placeholder=${product ? L('كم أكلت؟ مثل: نص علبة (اختياري)') : L('ملاحظة تساعد التقدير (اختياري)')} aria-label=${L('ملاحظة تساعد التقدير (اختياري)')} value=${note} onInput=${e => setNote(e.target.value)} />`}
     ${err && (err.kind ? html`<${AINotice} e=${err} retry=${scan} fix=${() => nav.page(AISetup, { id: ai.id })} />` : html`<${Notice} text=${err} />`)}
-    <p class="mute s">${ai ? L('تُرسل الصورة من جهازك إلى %@ لما تضغط. النتيجة تقديرية وتقدر تعدلها.', titleOf(ai)) : linked ? L('تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى.') : product ? L('إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج مزود ذكاء اصطناعي.') : L('تقدير الوجبة من الصورة يحتاج مزود ذكاء اصطناعي. بدونه سجّلها بالبحث أو بالصوت.')}</p>
+    <p class="mute s">${ai ? L('تُرسل الصورة من جهازك إلى %@ لما تضغط. النتيجة تقديرية وتقدر تعدلها', titleOf(ai)) : linked ? L('تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى') : product ? L('إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج مزود ذكاء اصطناعي') : L('تقدير الوجبة من الصورة يحتاج مزود ذكاء اصطناعي. بدونه سجّلها بالبحث أو بالصوت')}</p>
     ${!linked && !ai && html`<${Btn} cls="soft" icon="sparkle" onClick=${() => nav.sheet(AIView)}>${L('أضف مزود ذكاء اصطناعي')}<//>`}</div><//>`;
 }

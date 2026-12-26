@@ -23,7 +23,7 @@ enum Keychain {
 /// and a Shortcut may read Health for us: it adds up today's steps, the watch's too, and hands them over, even with the app closed.
 struct LogStepsIntent: AppIntent {
     static let title: LocalizedStringResource = "تسجيل الخطوات"
-    static let description = IntentDescription("يحط خطوات اليوم في يومياتك.")
+    static let description = IntentDescription("يحط خطوات اليوم في يومياتك")
     @Parameter(title: "عدد الخطوات") var steps: Double
     static var parameterSummary: some ParameterSummary { Summary("سجّل \(\.$steps) خطوة اليوم") }
     @MainActor func perform() async throws -> some IntentResult {
@@ -76,7 +76,7 @@ enum Reminders {
         c.removePendingNotificationRequests(withIdentifiers: ["fast"])
         guard let d, d.timeIntervalSinceNow > 1 else { return }
         let n = UNMutableNotificationContent()
-        n.title = L("كملت صيامك"); n.body = L("وصلت لهدف ساعات الصيام."); n.sound = .default
+        n.title = L("كملت صيامك"); n.body = L("وصلت لهدف ساعات الصيام"); n.sound = .default
         c.add(UNNotificationRequest(identifier: "fast", content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: d.timeIntervalSinceNow, repeats: false)))
     }
 }

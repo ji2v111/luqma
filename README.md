@@ -6,13 +6,13 @@
 
 # <img src="App/Assets.xcassets/AppIcon.appiconset/icon.png" width="44" align="center" alt=""> لقمة
 
-يوميات أكل وماء وتمارين ووزن بالعربي والإنجليزي. نسختان بنفس التصميم والوظائف: **تطبيق آيفون** بـ Swift وSwiftUI، و**تطبيق ويب** يتثبت على أي جهاز ويشتغل كاملًا بدون إنترنت. بياناتك في جهازك، والتسجيل ما يحتاج حساب.
+يوميات أكل وماء وتمارين ووزن بالعربي والإنجليزي. نسختان بنفس التصميم والوظائف: **تطبيق آيفون** بـ Swift وSwiftUI، و**تطبيق ويب** يتثبت على أي جهاز ويشتغل كاملًا بدون إنترنت. بياناتك في جهازك، والتسجيل ما يحتاج حساب
 
 **[افتح لقمة الآن](https://luqma-71e.pages.dev)** · [ثبّتها على جهازك](docs/INSTALL-WINDOWS.md) · [خطواتك من صحتي](docs/STEPS-SHORTCUT.md) · [اربطها مع Claude](docs/DEPLOY-CLOUDFLARE.md)
 
 ![اليوم وإضافة الفطور والبحث وتفاصيل الصنف](docs/images/ar-log.jpg)
 
-> **حالة المشروع:** نسخة الويب جاهزة ومختبرة في متصفح Chromium. تطبيق الآيفون ينبني على ماك، وتشغيله على محاكي iOS جزء من اختبارات كل رفع. ما تجرب بعد على جوال فعلي. الصور هنا لقطات حقيقية من نسخة الويب ببيانات تجريبية.
+> **حالة المشروع:** نسخة الويب جاهزة ومختبرة في متصفح Chromium. تطبيق الآيفون ينبني على ماك، وتشغيله على محاكي iOS جزء من اختبارات كل رفع. ما تجرب بعد على جوال فعلي. الصور هنا لقطات حقيقية من نسخة الويب ببيانات تجريبية
 
 ## المحتويات
 
@@ -49,14 +49,14 @@
 | التذكيرات | إشعارات | تنضاف لتقويمك |
 | استيراد وصفة من رابط | نعم | أغلب المواقع تمنعه، فتلصق المكونات |
 
-**اللي مو موجود:** المجتمع والأصدقاء، ربط الأجهزة والساعات، توصيل المقاضي، وتطبيق الساعة والودجت.
+**اللي مو موجود:** المجتمع والأصدقاء، ربط الأجهزة والساعات، توصيل المقاضي، وتطبيق الساعة والودجت
 
 ## التشغيل والتركيب
 
-- **نسخة الويب:** افتح [لقمة](https://luqma-71e.pages.dev) و[أضفها لشاشتك الرئيسية](docs/INSTALL-WINDOWS.md#1-نسخة-الويب). بدون حساب ولا سيرفر.
-- **الخطوات من «صحتي»:** [اختصار جاهز](docs/STEPS-SHORTCUT.md) تضيفه مرة وحدة، والشرح بالصور.
-- **موصل Claude (اختياري):** [سو سيرفرك الخاص على Cloudflare](docs/DEPLOY-CLOUDFLARE.md)، خطوات بالصور وبدون أوامر.
-- **تطبيق الآيفون من ويندوز:** [خطوات AltStore](docs/INSTALL-WINDOWS.md#2-تطبيق-الآيفون-من-ويندوز-عن-طريق-altstore). مع حساب Apple المجاني يحتاج تجديدًا كل 7 أيام، والحساب المدفوع (99 دولار في السنة) مدته سنة.
+- **نسخة الويب:** افتح [لقمة](https://luqma-71e.pages.dev) و[أضفها لشاشتك الرئيسية](docs/INSTALL-WINDOWS.md#1-نسخة-الويب). بدون حساب ولا سيرفر
+- **الخطوات من «صحتي»:** [اختصار جاهز](docs/STEPS-SHORTCUT.md) تضيفه مرة وحدة، والشرح بالصور
+- **موصل Claude (اختياري):** [سو سيرفرك الخاص على Cloudflare](docs/DEPLOY-CLOUDFLARE.md)، خطوات بالصور وبدون أوامر
+- **تطبيق الآيفون من ويندوز:** [خطوات AltStore](docs/INSTALL-WINDOWS.md#2-تطبيق-الآيفون-من-ويندوز-عن-طريق-altstore). مع حساب Apple المجاني يحتاج تجديدًا كل 7 أيام، والحساب المدفوع (99 دولار في السنة) مدته سنة
 
 ## الأوفلاين والمزامنة
 
@@ -70,24 +70,24 @@ flowchart LR
   D --> B
 ```
 
-- كل شاشة تقرأ من الجوال مباشرة، وما تنتظر الشبكة.
-- إذا تعدّل نفس السجل في الجوال وعلى السيرفر، نسخة الجوال هي اللي تبقى.
-- نسخة الويب تنزّل كل ملفاتها (18 ميجا) أول مرة، وبعدها تفتح وتبحث وتقرأ الباركود المحفوظ بدون إنترنت.
-- اللي يحتاج إنترنت: المزامنة، البحث في Open Food Facts، استيراد وصفة من رابط، والمزايا اللي تستخدم الذكاء الاصطناعي. وتحويل الصوت إلى نص يصير داخل الآيفون إذا كان يدعمه، وفي الويب قد يمر على خوادم صانع المتصفح.
+- كل شاشة تقرأ من الجوال مباشرة، وما تنتظر الشبكة
+- إذا تعدّل نفس السجل في الجوال وعلى السيرفر، نسخة الجوال هي اللي تبقى
+- نسخة الويب تنزّل كل ملفاتها (18 ميجا) أول مرة، وبعدها تفتح وتبحث وتقرأ الباركود المحفوظ بدون إنترنت
+- اللي يحتاج إنترنت: المزامنة، البحث في Open Food Facts، استيراد وصفة من رابط، والمزايا اللي تستخدم الذكاء الاصطناعي. وتحويل الصوت إلى نص يصير داخل الآيفون إذا كان يدعمه، وفي الويب قد يمر على خوادم صانع المتصفح
 
 ## الخصوصية
 
-- ما فيه إعلانات ولا أدوات تتبع.
+- ما فيه إعلانات ولا أدوات تتبع
 - السيرفر اختياري، وكل شخص يسوي سيرفره بنفسه. الصور تنحذف منه أول ما تنقرا أو بعد 24 ساعة، والباقي بعد 7 أيام. [التفاصيل](docs/DEPLOY-CLOUDFLARE.md#وش-يتخزن-في-السيرفر-وكم-يبقى)
-- مفاتيح الذكاء الاصطناعي (إذا أضفتها) تنحفظ في Keychain على الآيفون وفي المتصفح على الويب، وكل مفتاح ما ينرسل إلا لمزوده، وما يدخل في النسخة الاحتياطية.
-- على الآيفون صورة الوجبة تتحلل في الجوال. ما تنرسل لمزود أو لـ Claude إلا لما تطلب.
-- صور التقدم تبقى في جهازك، وتدخل في ملف النسخة الاحتياطية اللي تحفظه أنت.
+- مفاتيح الذكاء الاصطناعي (إذا أضفتها) تنحفظ في Keychain على الآيفون وفي المتصفح على الويب، وكل مفتاح ما ينرسل إلا لمزوده، وما يدخل في النسخة الاحتياطية
+- على الآيفون صورة الوجبة تتحلل في الجوال. ما تنرسل لمزود أو لـ Claude إلا لما تطلب
+- صور التقدم تبقى في جهازك، وتدخل في ملف النسخة الاحتياطية اللي تحفظه أنت
 
 ## الهوية
 
 ![شعار لقمة](brand/social/link-preview.jpg)
 
-الشعار والألوان والخط والحركة وطريقة الكتابة موثقة في **[دليل الهوية (PDF)](brand/guide/Luqma-Brand-Guide.ar.pdf)**، والملفات الجاهزة في [مجلد `brand`](brand/README.md). ألوان الآيفون والويب والشعار مصدرها ملف واحد، [`brand/tokens.json`](brand/tokens.json)، ومع كل تغيير في الكود يتأكد فحص آلي أنها متطابقة.
+الشعار والألوان والخط والحركة وطريقة الكتابة موثقة في **[دليل الهوية (PDF)](brand/guide/Luqma-Brand-Guide.ar.pdf)**، والملفات الجاهزة في [مجلد `brand`](brand/README.md). ألوان الآيفون والويب والشعار مصدرها ملف واحد، [`brand/tokens.json`](brand/tokens.json)، ومع كل تغيير في الكود يتأكد فحص آلي أنها متطابقة
 
 ## البنية
 
@@ -103,11 +103,11 @@ flowchart LR
 | `design` | التصميم المعتمد: `node design/shoot.js` يعيد رسم اللوحات (يحتاج Playwright) |
 | `docs` | طريقة التركيب والنشر والصور |
 
-التقنيات: Swift، SwiftUI، Swift Charts، Vision، Speech، Core Motion، وSQLite مع بحث نصي FTS5، بدون مكتبات خارجية. الويب: JavaScript بدون أداة تجميع، Preact وhtm، ZXing لقراءة الباركود، IndexedDB وService Worker.
+التقنيات: Swift، SwiftUI، Swift Charts، Vision، Speech، Core Motion، وSQLite مع بحث نصي FTS5، بدون مكتبات خارجية. الويب: JavaScript بدون أداة تجميع، Preact وhtm، ZXing لقراءة الباركود، IndexedDB وService Worker
 
 ## البناء والاختبار
 
-كل رفع على `main` يشغّل [GitHub Actions](.github/workflows/build.yml): اختبارات السيرفر والويب، ثم على ماك اختبارات المنطق، بناء `Luqma.ipa` بدون توقيع، ثم اختبارات الواجهة مع لقطات الشاشات.
+كل رفع على `main` يشغّل [GitHub Actions](.github/workflows/build.yml): اختبارات السيرفر والويب، ثم على ماك اختبارات المنطق، بناء `Luqma.ipa` بدون توقيع، ثم اختبارات الواجهة مع لقطات الشاشات
 
 الويب والسيرفر (Node 22 أو أحدث):
 
@@ -133,14 +133,14 @@ swift test --package-path Packages/LuqmaCore
 
 ## مصادر البيانات والرخص
 
-- [USDA FoodData Central](https://fdc.nal.usda.gov): ملكية عامة.
-- [Open Food Facts](https://openfoodfacts.org): رخصة [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). قاعدة `foods.sqlite` مشتقة منها ومتاحة بنفس الرخصة.
-- أطباق `Tools/dishes_estimated.tsv` و`Tools/dishes_world.tsv` قيمها **تقديرية** من وصفات شائعة، مو قياسات مختبر.
-- مكتبات الويب: [Preact](https://preactjs.com) (MIT)، [htm](https://github.com/developit/htm) (Apache-2.0)، [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT). [النصوص الكاملة](web/public/licenses.txt).
-- خط [Alexandria](https://fonts.google.com/specimen/Alexandria): رخصة [OFL](App/Resources/Fonts/OFL.txt).
-- أيقونات التصميم من [Phosphor](https://phosphoricons.com): رخصة [MIT](design/PHOSPHOR-LICENSE.txt).
+- [USDA FoodData Central](https://fdc.nal.usda.gov): ملكية عامة
+- [Open Food Facts](https://openfoodfacts.org): رخصة [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). قاعدة `foods.sqlite` مشتقة منها ومتاحة بنفس الرخصة
+- أطباق `Tools/dishes_estimated.tsv` و`Tools/dishes_world.tsv` قيمها **تقديرية** من وصفات شائعة، مو قياسات مختبر
+- مكتبات الويب: [Preact](https://preactjs.com) (MIT)، [htm](https://github.com/developit/htm) (Apache-2.0)، [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT). [النصوص الكاملة](web/public/licenses.txt)
+- خط [Alexandria](https://fonts.google.com/specimen/Alexandria): رخصة [OFL](App/Resources/Fonts/OFL.txt)
+- أيقونات التصميم من [Phosphor](https://phosphoricons.com): رخصة [MIT](design/PHOSPHOR-LICENSE.txt)
 
-الأرقام للمتابعة العامة وليست نصيحة طبية. لقمة مشروع شخصي مستقل.
+الأرقام للمتابعة العامة وليست نصيحة طبية. لقمة مشروع شخصي مستقل
 
 </div>
 
@@ -152,13 +152,13 @@ swift test --package-path Packages/LuqmaCore
 
 # <img src="App/Assets.xcassets/AppIcon.appiconset/icon.png" width="44" align="center" alt=""> Luqma
 
-A diary for food, water, exercise and weight, in Arabic and English. There are two versions with the same design and features: an **iPhone app** in Swift and SwiftUI, and a **web app** that installs on any device and works fully offline. Your data stays on your device, and logging needs no account.
+A diary for food, water, exercise and weight, in Arabic and English. There are two versions with the same design and features: an **iPhone app** in Swift and SwiftUI, and a **web app** that installs on any device and works fully offline. Your data stays on your device, and logging needs no account
 
 **[Open Luqma now](https://luqma-71e.pages.dev)** · [Install it](docs/INSTALL-WINDOWS.en.md) · [Steps from Health](docs/STEPS-SHORTCUT.en.md) · [Connect it to Claude](docs/DEPLOY-CLOUDFLARE.en.md)
 
 ![Today, adding breakfast, search and food details](docs/images/en-log.jpg)
 
-> **Project status:** the web app is ready and tested in Chromium. The iPhone app is built on a Mac, and every push runs it on the iOS simulator. It has not been tried on a physical iPhone yet. The images are real captures of the web app with sample data.
+> **Project status:** the web app is ready and tested in Chromium. The iPhone app is built on a Mac, and every push runs it on the iOS simulator. It has not been tried on a physical iPhone yet. The images are real captures of the web app with sample data
 
 ## Contents
 
@@ -195,14 +195,14 @@ A diary for food, water, exercise and weight, in Arabic and English. There are t
 | Reminders | Notifications | Added to your calendar |
 | Importing a recipe from a link | Yes | Most sites block it, so you paste the ingredients |
 
-**Not included:** community and friends, linking devices and watches, grocery delivery, a watch app and widgets.
+**Not included:** community and friends, linking devices and watches, grocery delivery, a watch app and widgets
 
 ## Running and installing
 
-- **Web app:** open [Luqma](https://luqma-71e.pages.dev) and [add it to your home screen](docs/INSTALL-WINDOWS.en.md#1-the-web-app). No account and no server.
-- **Steps from Health:** [a ready-made shortcut](docs/STEPS-SHORTCUT.en.md) you add once, explained with pictures.
-- **Claude connector (optional):** [create your own server on Cloudflare](docs/DEPLOY-CLOUDFLARE.en.md), with pictures and no commands.
-- **iPhone app from Windows:** [AltStore steps](docs/INSTALL-WINDOWS.en.md#2-the-iphone-app-from-windows-through-altstore). A free Apple account needs renewing every 7 days; a paid one ($99 a year) lasts a year.
+- **Web app:** open [Luqma](https://luqma-71e.pages.dev) and [add it to your home screen](docs/INSTALL-WINDOWS.en.md#1-the-web-app). No account and no server
+- **Steps from Health:** [a ready-made shortcut](docs/STEPS-SHORTCUT.en.md) you add once, explained with pictures
+- **Claude connector (optional):** [create your own server on Cloudflare](docs/DEPLOY-CLOUDFLARE.en.md), with pictures and no commands
+- **iPhone app from Windows:** [AltStore steps](docs/INSTALL-WINDOWS.en.md#2-the-iphone-app-from-windows-through-altstore). A free Apple account needs renewing every 7 days; a paid one ($99 a year) lasts a year
 
 ## Offline and sync
 
@@ -216,24 +216,24 @@ flowchart LR
   D --> B
 ```
 
-- Every screen reads from the device and never waits for the network.
-- If the same record changes on the device and on the server, the device's copy wins.
-- The web app downloads all its files (18 MB) the first time. After that it opens, searches and reads saved barcodes offline.
-- These need the internet: sync, searching Open Food Facts, importing a recipe from a link, and the AI features. Speech becomes text on the iPhone itself where it supports that; on the web it may pass through the browser maker's servers.
+- Every screen reads from the device and never waits for the network
+- If the same record changes on the device and on the server, the device's copy wins
+- The web app downloads all its files (18 MB) the first time. After that it opens, searches and reads saved barcodes offline
+- These need the internet: sync, searching Open Food Facts, importing a recipe from a link, and the AI features. Speech becomes text on the iPhone itself where it supports that; on the web it may pass through the browser maker's servers
 
 ## Privacy
 
-- No ads and no trackers.
+- No ads and no trackers
 - The server is optional, and each person runs their own. Photos are deleted from it once read or after 24 hours, and everything else after 7 days. [Details](docs/DEPLOY-CLOUDFLARE.en.md#what-the-server-keeps-and-for-how-long)
-- AI keys, if you add any, are kept in the Keychain on iPhone and in the browser on the web. Each key is sent only to its own provider and is left out of backups.
-- On iPhone, a meal photo is analysed on the phone. It goes to a provider or to Claude only when you ask.
-- Progress photos stay on your device, and are included in the backup file you save yourself.
+- AI keys, if you add any, are kept in the Keychain on iPhone and in the browser on the web. Each key is sent only to its own provider and is left out of backups
+- On iPhone, a meal photo is analysed on the phone. It goes to a provider or to Claude only when you ask
+- Progress photos stay on your device, and are included in the backup file you save yourself
 
 ## Brand
 
 ![Luqma logo](brand/social/link-preview.jpg)
 
-The logo, colors, type, motion and writing style are documented in the **[brand guide (PDF)](brand/guide/Luqma-Brand-Guide.en.pdf)**, and the ready files are in the [`brand` folder](brand/README.md). The iPhone app, the web app and the logo take their colors from one file, [`brand/tokens.json`](brand/tokens.json), and an automatic check confirms they match on every code change.
+The logo, colors, type, motion and writing style are documented in the **[brand guide (PDF)](brand/guide/Luqma-Brand-Guide.en.pdf)**, and the ready files are in the [`brand` folder](brand/README.md). The iPhone app, the web app and the logo take their colors from one file, [`brand/tokens.json`](brand/tokens.json), and an automatic check confirms they match on every code change
 
 ## Structure
 
@@ -249,11 +249,11 @@ The logo, colors, type, motion and writing style are documented in the **[brand 
 | `design` | The approved design: `node design/shoot.js` redraws the boards (needs Playwright) |
 | `docs` | Installation, deployment and images |
 
-Built with Swift, SwiftUI, Swift Charts, Vision, Speech, Core Motion and SQLite with FTS5 text search, with no third-party libraries. The web app is JavaScript without a bundler, with Preact and htm, ZXing for barcodes, IndexedDB and a service worker.
+Built with Swift, SwiftUI, Swift Charts, Vision, Speech, Core Motion and SQLite with FTS5 text search, with no third-party libraries. The web app is JavaScript without a bundler, with Preact and htm, ZXing for barcodes, IndexedDB and a service worker
 
 ## Building and testing
 
-Every push to `main` runs [GitHub Actions](.github/workflows/build.yml): the server and web tests, then on a Mac the logic tests, an unsigned `Luqma.ipa` build, and the interface tests with screenshots.
+Every push to `main` runs [GitHub Actions](.github/workflows/build.yml): the server and web tests, then on a Mac the logic tests, an unsigned `Luqma.ipa` build, and the interface tests with screenshots
 
 Web and server (Node 22 or later):
 
@@ -279,11 +279,11 @@ swift test --package-path Packages/LuqmaCore
 
 ## Data sources and licences
 
-- [USDA FoodData Central](https://fdc.nal.usda.gov): public domain.
-- [Open Food Facts](https://openfoodfacts.org): [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `foods.sqlite` is derived from it and available under the same licence.
-- The dishes in `Tools/dishes_estimated.tsv` and `Tools/dishes_world.tsv` have **estimated** values from common recipes, not laboratory measurements.
-- Web libraries: [Preact](https://preactjs.com) (MIT), [htm](https://github.com/developit/htm) (Apache-2.0), [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT). [Full texts](web/public/licenses.txt).
-- [Alexandria](https://fonts.google.com/specimen/Alexandria) font: [OFL](App/Resources/Fonts/OFL.txt).
-- Icons from [Phosphor](https://phosphoricons.com): [MIT](design/PHOSPHOR-LICENSE.txt).
+- [USDA FoodData Central](https://fdc.nal.usda.gov): public domain
+- [Open Food Facts](https://openfoodfacts.org): [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `foods.sqlite` is derived from it and available under the same licence
+- The dishes in `Tools/dishes_estimated.tsv` and `Tools/dishes_world.tsv` have **estimated** values from common recipes, not laboratory measurements
+- Web libraries: [Preact](https://preactjs.com) (MIT), [htm](https://github.com/developit/htm) (Apache-2.0), [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT). [Full texts](web/public/licenses.txt)
+- [Alexandria](https://fonts.google.com/specimen/Alexandria) font: [OFL](App/Resources/Fonts/OFL.txt)
+- Icons from [Phosphor](https://phosphoricons.com): [MIT](design/PHOSPHOR-LICENSE.txt)
 
-Figures are for general tracking and are not medical advice. Luqma is an independent personal project.
+Figures are for general tracking and are not medical advice. Luqma is an independent personal project

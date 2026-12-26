@@ -40,7 +40,7 @@ struct BarcodeView: View {
                     BarcodeCamera(paused: busy || found != nil || missing != nil) { c in Task { await look(c) } }.clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
                     ScanFrame(busy: busy)
                 } else if access != .notDetermined {
-                    VStack(spacing: 10) { Icon("camera", 34); Text(L("الكاميرا مقفلة")).font(.lq(18, .semi)); Text(L("فعّلها من إعدادات الآيفون، أو اكتب رقم الباركود تحت.")).font(.lq(14)).multilineTextAlignment(.center).opacity(0.8) }.foregroundStyle(.white).padding(30)
+                    VStack(spacing: 10) { Icon("camera", 34); Text(L("الكاميرا مقفلة")).font(.lq(18, .semi)); Text(L("فعّلها من إعدادات الآيفون، أو اكتب رقم الباركود تحت")).font(.lq(14)).multilineTextAlignment(.center).opacity(0.8) }.foregroundStyle(.white).padding(30)
                 }
             }
             if let code = missing { notFound(code).transition(.move(edge: .bottom).combined(with: .opacity)) } else {
@@ -65,7 +65,7 @@ struct BarcodeView: View {
     private func notFound(_ code: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(offline ? L("المنتج مو محفوظ في جوالك") : L("ما لقينا هالمنتج")).lq(18, .semi)
-            Text(offline ? L("نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت.") : L("صوّر ملصق القيم الغذائية ونقراه لك، أو اكتبه بنفسك.")).lq(14, .regular, .mute)
+            Text(offline ? L("نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت") : L("صوّر ملصق القيم الغذائية ونقراه لك، أو اكتبه بنفسك")).lq(14, .regular, .mute)
             Button { photo = true } label: { HStack(spacing: 8) { Icon("camera", 20); Text(L("صوّر الملصق")) } }.buttonStyle(.primary)
             HStack(spacing: 10) {
                 Button(L("أضفه يدويًا")) { create = true }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 48))
@@ -200,9 +200,9 @@ final class Dictation {
         error = nil; run += 1
         let speech = await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) } }
         let mic = await AVAudioApplication.requestRecordPermission()
-        guard speech == .authorized, mic else { error = L("فعّل الميكروفون والتعرف على الكلام من إعدادات الآيفون، أو اكتب أكلك."); return }
+        guard speech == .authorized, mic else { error = L("فعّل الميكروفون والتعرف على الكلام من إعدادات الآيفون، أو اكتب أكلك"); return }
         if #available(iOS 26, *), await analyze(locale, run) { return }
-        guard let r = SFSpeechRecognizer(locale: Locale(identifier: locale)), r.isAvailable else { error = L("التعرف على الكلام غير متاح الآن. اكتب أكلك."); return }
+        guard let r = SFSpeechRecognizer(locale: Locale(identifier: locale)), r.isAvailable else { error = L("التعرف على الكلام غير متاح الآن. اكتب أكلك"); return }
         do {
             try Self.openMicrophone()
             let e = AVAudioEngine(), req = SFSpeechAudioBufferRecognitionRequest(), id = run
@@ -220,7 +220,7 @@ final class Dictation {
                     if end { self.stop() }
                 }
             }
-        } catch { self.error = L("تعذر تشغيل الميكروفون."); stop() }
+        } catch { self.error = L("تعذر تشغيل الميكروفون"); stop() }
     }
     private static func openMicrophone() throws {
         let s = AVAudioSession.sharedInstance()
@@ -354,7 +354,7 @@ struct VoiceView: View {
         let db = model.foods, mine = model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }.map(\.food)
         let parsed = PhraseParser { !db.search($0, limit: 1).isEmpty }.parse(d.text)
         let hits = parsed.compactMap { $0.resolve(in: db, extra: mine) }
-        if hits.isEmpty { d.error = L("ما تعرفنا على أي صنف. جرّب تكتب اسم الأكل والكمية.") } else {
+        if hits.isEmpty { d.error = L("ما تعرفنا على أي صنف. جرّب تكتب اسم الأكل والكمية") } else {
             if hits.count < parsed.count { model.show(L("فيه \(parsed.count - hits.count) ما تعرفنا عليه")) }
             animate { items = hits }
         }
@@ -433,16 +433,16 @@ struct PhotoView: View {
         }
     }
     private func explain(_ key: AIAccount?, _ linked: Bool) -> String {
-        if let key { return L("تُرسل الصورة من جهازك إلى \(key.title) لما تضغط. النتيجة تقديرية وتقدر تعدلها.") }
-        if linked { return L("تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى.") }
-        return product ? L("إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج مزود ذكاء اصطناعي.") : L("بدون مزود ذكاء اصطناعي يتعرف الجوال على نوع الأكل فقط، والكمية تحددها أنت.")
+        if let key { return L("تُرسل الصورة من جهازك إلى \(key.title) لما تضغط. النتيجة تقديرية وتقدر تعدلها") }
+        if linked { return L("تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى") }
+        return product ? L("إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج مزود ذكاء اصطناعي") : L("بدون مزود ذكاء اصطناعي يتعرف الجوال على نوع الأكل فقط، والكمية تحددها أنت")
     }
     private var sentPage: some View {
         VStack(spacing: 16) {
             Spacer()
             Round("sparkle", 96, fill: .brand, tint: .onBrand).rise()
             Text(model.cloud.online ? L("في الطريق إلى Claude") : L("محفوظة لين يرجع النت")).lq(24, .bold).rise(1)
-            Text(L("افتح Claude وقل له: اقرأ صور لقمة. بعدها ترجع القيم والكميات ليومك لحالها.")).lq(16, .regular, .mute).multilineTextAlignment(.center).rise(2)
+            Text(L("افتح Claude وقل له: اقرأ صور لقمة. بعدها ترجع القيم والكميات ليومك لحالها")).lq(16, .regular, .mute).multilineTextAlignment(.center).rise(2)
             Spacer()
             Button { UIPasteboard.general.string = L("اقرأ صور لقمة المنتظرة وسجّلها"); UIApplication.shared.open(Cloud.openClaude); dismiss() } label: { Text(L("انسخ الطلب وافتح Claude")) }.buttonStyle(.primary)
             Button(L("تمام")) { dismiss() }.buttonStyle(.soft)
@@ -467,7 +467,7 @@ struct PhotoView: View {
     private func send(to meal: Int) {
         guard let image else { return }
         if model.cloud.send(image, kind: kind, day: model.day, meal: meal, note: note.trimmingCharacters(in: .whitespaces), barcode: code.isEmpty ? barcode : code) { animate { sent = true } }
-        else { error = L("ما قدرنا نحفظ الصورة.") }
+        else { error = L("ما قدرنا نحفظ الصورة") }
     }
     private func scan(_ key: AIAccount?) async {
         guard let image else { return }
@@ -483,8 +483,8 @@ struct PhotoView: View {
                 var seen = Set<String>()
                 foods = try await Self.labels(small).compactMap { FoodLabels.food($0, model.foods) }.filter { seen.insert($0.id).inserted }
             }
-            if foods.isEmpty { error = product ? L("ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة.") : L("ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.") } else { animate { items = foods.map(Portion.weighed) } }
-        } catch let e as AIFailure { animate { failure = e } } catch is CancellationError {} catch { self.error = L("تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.") }
+            if foods.isEmpty { error = product ? L("ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة") : L("ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث") } else { animate { items = foods.map(Portion.weighed) } }
+        } catch let e as AIFailure { animate { failure = e } } catch is CancellationError {} catch { self.error = L("تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية") }
     }
 
     nonisolated private static func labels(_ image: UIImage) async throws -> [String] {

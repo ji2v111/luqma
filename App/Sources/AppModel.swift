@@ -49,7 +49,7 @@ final class AppModel {
             if let done { show(done) }
             return true
         } catch {
-            alert = L("ما قدرنا نحفظ التغيير.") + " " + error.localizedDescription
+            alert = sentences(L("ما قدرنا نحفظ التغيير"), error.localizedDescription)
             return false
         }
     }
@@ -108,7 +108,7 @@ final class AppModel {
             try FileManager.default.createDirectory(at: Self.photoFolder, withIntermediateDirectories: true)
             try data.write(to: Self.photoFolder.appending(path: name), options: [.atomic, .completeFileProtection])
             return name
-        } catch { alert = L("ما قدرنا نحفظ الصورة."); return nil }
+        } catch { alert = L("ما قدرنا نحفظ الصورة"); return nil }
     }
 
     // MARK: the user's own copy
@@ -127,7 +127,7 @@ final class AppModel {
             for (n, p) in photos where !n.isEmpty && !n.contains("/") && !n.hasPrefix(".") { try p.write(to: Self.photoFolder.appending(path: n), options: [.atomic, .completeFileProtection]) }
             Reminders.schedule(settings.reminders); cloud.changed(); show(L("رجعت بياناتك"))
             return true
-        } catch { alert = error is Store.NotBackup ? L("هذا الملف مو نسخة من لقمة.") : L("ما قدرنا نرجّع كل النسخة.") + " " + error.localizedDescription; return false }
+        } catch { alert = error is Store.NotBackup ? L("هذا الملف مو نسخة من لقمة") : sentences(L("ما قدرنا نرجّع كل النسخة"), error.localizedDescription); return false }
     }
     /// Leaves nothing of the user's on this phone.
     func eraseEverything() async {
@@ -138,9 +138,9 @@ final class AppModel {
         Reminders.schedule([]); Reminders.fast(endsAt: nil)
         let d = UserDefaults.standard
         for k in d.dictionaryRepresentation().keys where ["planVeg", "planQuick", "groceriesDone", "voiceLocale", "device"].contains(k) { d.removeObject(forKey: k) }
-        do { try journal.store.wipe(); try journal.reload() } catch { alert = L("ما قدرنا نحذف كل شي.") + " " + error.localizedDescription; return }
+        do { try journal.store.wipe(); try journal.reload() } catch { alert = sentences(L("ما قدرنا نحذف كل شي"), error.localizedDescription); return }
         sheet = nil; day = Day.key(); revision += 1
-        if !told { alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.") }
+        if !told { alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع") }
     }
     func photo(_ name: String) -> UIImage? { UIImage(contentsOfFile: Self.photoFolder.appending(path: name).path(percentEncoded: false)) }
 }

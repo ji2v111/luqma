@@ -11,18 +11,18 @@ struct ShortcutGuide: View {
     @AppStorage("guideStep") private var at = 0
     @State private var back = false
     private var steps: [Step] { [
-        Step(img: "new", title: L("أنشئ اختصارًا جديدًا"), text: L("افتح تطبيق الاختصارات Shortcuts، واضغط علامة الزائد فوق."), open: true),
-        Step(img: "find", title: L("أضف البحث في صحتي"), text: L("اضغط خانة البحث تحت، واكتب هالكلمة، ثم اختر Find Health Samples."), word: "Health"),
-        Step(img: "today", title: L("حدّد خطوات اليوم"), text: L("خلّ Type على Steps. بعدها اضغط is in the last وغيّرها إلى is today.")),
-        Step(img: "source", title: L("اختر الساعة فقط"), text: L("اضغط Add Filter واختر Source، ثم ساعتك بدل iPhone اللي في الصورة. كذا ما تنحسب الخطوات مرتين.")),
-        Step(img: "stats", title: L("أضف الجمع"), text: L("ارجع لخانة البحث تحت، واكتب هالكلمة، ثم اختر Calculate Statistics."), word: "Statistics"),
-        Step(img: "sum", title: L("خلّه يجمع الخطوات"), text: L("اضغط كلمة Average الزرقاء، واختر Sum.")),
-        Step(img: nil, title: L("أضف لقمة"), text: L("من خانة البحث اكتب هالكلمة، واختر تسجيل الخطوات، وحط فيه نتيجة Sum."), word: "Luqma"),
-        Step(img: "name", title: L("سمّه"), text: L("اضغط الاسم فوق، ثم Rename، واكتب هالاسم. بعدها ارجع بالسهم."), word: "Steps To Luqma"),
-        Step(img: "auto", title: L("افتح الأتمتة"), text: L("اضغط Automation تحت، ثم علامة الزائد فوق.")),
-        Step(img: "autoapp", title: L("اختر App"), text: L("انزل في القائمة واضغط App.")),
-        Step(img: "autowhen", title: L("حدّد متى يشتغل"), text: L("اضغط Choose واختر لقمة. خلّ Is Opened وRun Immediately مختارين، ثم Next.")),
-        Step(img: nil, title: L("اختر اختصارك"), text: L("اضغط Steps To Luqma من القائمة. خلص التجهيز، وتوصل خطواتك لحالها."))
+        Step(img: "new", title: L("أنشئ اختصارًا جديدًا"), text: L("افتح تطبيق الاختصارات Shortcuts، واضغط علامة الزائد فوق"), open: true),
+        Step(img: "find", title: L("أضف البحث في صحتي"), text: L("اضغط خانة البحث تحت، واكتب هالكلمة، ثم اختر Find Health Samples"), word: "Health"),
+        Step(img: "today", title: L("حدّد خطوات اليوم"), text: L("خلّ Type على Steps. بعدها اضغط is in the last وغيّرها إلى is today")),
+        Step(img: "source", title: L("اختر الساعة فقط"), text: L("اضغط Add Filter واختر Source، ثم ساعتك بدل iPhone اللي في الصورة. كذا ما تنحسب الخطوات مرتين")),
+        Step(img: "stats", title: L("أضف الجمع"), text: L("ارجع لخانة البحث تحت، واكتب هالكلمة، ثم اختر Calculate Statistics"), word: "Statistics"),
+        Step(img: "sum", title: L("خلّه يجمع الخطوات"), text: L("اضغط كلمة Average الزرقاء، واختر Sum")),
+        Step(img: nil, title: L("أضف لقمة"), text: L("من خانة البحث اكتب هالكلمة، واختر تسجيل الخطوات، وحط فيه نتيجة Sum"), word: "Luqma"),
+        Step(img: "name", title: L("سمّه"), text: L("اضغط الاسم فوق، ثم Rename، واكتب هالاسم. بعدها ارجع بالسهم"), word: "Steps To Luqma"),
+        Step(img: "auto", title: L("افتح الأتمتة"), text: L("اضغط Automation تحت، ثم علامة الزائد فوق")),
+        Step(img: "autoapp", title: L("اختر App"), text: L("انزل في القائمة واضغط App")),
+        Step(img: "autowhen", title: L("حدّد متى يشتغل"), text: L("اضغط Choose واختر لقمة. خلّ Is Opened وRun Immediately مختارين، ثم Next")),
+        Step(img: nil, title: L("اختر اختصارك"), text: L("اضغط Steps To Luqma من القائمة. خلص التجهيز، وتوصل خطواتك لحالها"))
     ] }
     private var i: Int { min(max(at, 0), steps.count - 1) }
 
@@ -37,7 +37,7 @@ struct ShortcutGuide: View {
                     Text(s.text).lq(17).lineSpacing(6)
                     if let w = s.word { word(w) }
                     if s.open { Button(L("افتح تطبيق الاختصارات")) { openURL(URL(string: "shortcuts://create-shortcut")!) }.buttonStyle(.soft) }
-                    if i == 0 { Text(L("الصور من آيفون لغته الإنجليزية. تلقى نفس الأزرار في نفس الأماكن بأسمائها العربية، فابحث عن الكلمة بالعربي.")).lq(14, .regular, .mute).lineSpacing(4) }
+                    if i == 0 { Text(L("الصور من آيفون لغته الإنجليزية. تلقى نفس الأزرار في نفس الأماكن بأسمائها العربية، فابحث عن الكلمة بالعربي")).lq(14, .regular, .mute).lineSpacing(4) }
                 }
                 .id(i).transition(.asymmetric(insertion: .move(edge: back ? .leading : .trailing).combined(with: .opacity), removal: .opacity))
             }

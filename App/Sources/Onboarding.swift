@@ -113,9 +113,9 @@ struct OnboardingView: View {
                 }
             }
             if let days = GoalMath.daysToGoal(p, from: p.startWeightKg) {
-                Text(L("على هالمعدل توصل \(Fmt.num(p.goalWeightKg)) كغ تقريبًا في \(Day.date(Day.add(Day.key(), days)).ar(.dateTime.month(.wide).year())).")).lq(15).card(16)
+                Text(L("على هالمعدل توصل \(Fmt.num(p.goalWeightKg)) كغ تقريبًا في \(Day.date(Day.add(Day.key(), days)).ar(.dateTime.month(.wide).year()))")).lq(15).card(16)
             }
-            Text(L("الأرقام تقدير عام وليست نصيحة طبية. بياناتك تنحفظ في جوالك.")).lq(13, .regular, .mute)
+            Text(L("الأرقام تقدير عام وليست نصيحة طبية. بياناتك تنحفظ في جوالك")).lq(13, .regular, .mute)
         }
     }
     @ViewBuilder private func ruler(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, _ unit: String, _ s: Double) -> some View {

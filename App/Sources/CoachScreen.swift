@@ -79,7 +79,7 @@ struct CoachView: View {
         let s = model.summary(Day.key()), protein = max(0, s.goal.target.protein - s.food.protein)
         let list = Planner.suggestions(model.catalog, remaining: Nutrients(calories: s.remaining, protein: protein))
         return Card(L("وش آكل الحين؟")) {
-            Text(list.isEmpty ? L("وصلت هدفك اليوم. إذا جعت خذ شي خفيف.") : L("باقي لك \(model.energy(s.remaining)) \(model.energyUnit) و\(Fmt.int(protein)) غ بروتين.")).lq(14, .regular, .mute)
+            Text(list.isEmpty ? L("وصلت هدفك اليوم. إذا جعت خذ شي خفيف") : L("باقي لك \(model.energy(s.remaining)) \(model.energyUnit) و\(Fmt.int(protein)) غ بروتين")).lq(14, .regular, .mute)
             ForEach(list) { c in
                 HStack(spacing: 12) {
                     NavigationLink { RecipeDetail(item: c).covers() } label: {
@@ -106,7 +106,7 @@ struct CoachView: View {
     private var offer: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("تبي تسأله أي شي؟")).lq(17, .semi)
-            Text(L("التحليل والاقتراحات فوق تشتغل بدون إنترنت. للسؤال الحر أضف مفتاحك من ChatGPT أو Gemini أو Claude أو غيرهم، أو اربط Claude بيومياتك.")).lq(14, .regular, .mute)
+            Text(L("التحليل والاقتراحات فوق تشتغل بدون إنترنت. للسؤال الحر أضف مفتاحك من ChatGPT أو Gemini أو Claude أو غيرهم، أو اربط Claude بيومياتك")).lq(14, .regular, .mute)
             HStack(spacing: 10) {
                 NavigationLink { AIView().covers() } label: { Text(L("أضف مزودًا")) }.buttonStyle(Primary(height: 52))
                 NavigationLink { AdvancedView().covers() } label: { Text(L("ربط Claude")) }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 52))
@@ -131,7 +131,7 @@ struct CoachView: View {
         do {
             let r = try await AIStore.send(key, AI.coach(key, context: Coach.context(model.journal), turns: turns))
             let answer = try AI.text(key, r.data, status: r.status, after: r.after)
-            animate { turns.append((false, answer)) }
+            animate { turns.append((false, answer.undotted)) }
         } catch {
             turns.removeLast(); text = q
             if !(error is CancellationError) { self.error = AIFailure(any: error, key) }

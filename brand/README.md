@@ -23,14 +23,14 @@
 
 ## القواعد المختصرة
 
-1. استخدم الملفات كما هي. لا تدوّر الشعار، ولا تغيّر ألوانه، ولا تحذف العضة.
-2. خل حوله فراغًا بقدر قلبه.
-3. كل لون من `tokens.json`، ولون العنصر الغذائي يُستخدم لمعناه فقط.
-4. الخط Alexandria، والأرقام 0123456789.
+1. استخدم الملفات كما هي. لا تدوّر الشعار، ولا تغيّر ألوانه، ولا تحذف العضة
+2. خل حوله فراغًا بقدر قلبه
+3. كل لون من `tokens.json`، ولون العنصر الغذائي يُستخدم لمعناه فقط
+4. الخط Alexandria، والأرقام 0123456789
 
 ## كيف تبقى الهوية والتطبيق متطابقين
 
-`tokens.json` هو المصدر. الفحص `python3 Tools/brand.py` يقارنه بألوان الآيفون والويب وملفات الشعار مع كل تغيير في الكود، ويوقف البناء إذا لقى لونًا مختلفًا.
+`tokens.json` هو المصدر. الفحص `python3 Tools/brand.py` يقارنه بألوان الآيفون والويب وملفات الشعار مع كل تغيير في الكود، ويوقف البناء إذا لقى لونًا مختلفًا
 
 لتغيير الهوية: عدّل `tokens.json` أو القياسات في `source/build.py`، وارفع رقم الإصدار، ثم شغّل:
 
@@ -66,13 +66,13 @@ The official reference for anything that carries the Luqma name. Start with the 
 
 ## The rules in short
 
-1. Use the files as they are. Do not rotate the logo, change its colors or remove the bite.
-2. Leave space around it the size of its center.
-3. Every color comes from `tokens.json`, and a nutrient color is used only for its meaning.
-4. The typeface is Alexandria, and digits are 0123456789.
+1. Use the files as they are. Do not rotate the logo, change its colors or remove the bite
+2. Leave space around it the size of its center
+3. Every color comes from `tokens.json`, and a nutrient color is used only for its meaning
+4. The typeface is Alexandria, and digits are 0123456789
 
 ## How the brand and the app stay the same
 
-`tokens.json` is the source. On every code change, `python3 Tools/brand.py` compares it with the colors of the iPhone app, the web app and the logo files, and stops the build when one differs.
+`tokens.json` is the source. On every code change, `python3 Tools/brand.py` compares it with the colors of the iPhone app, the web app and the logo files, and stops the build when one differs
 
-To change the brand, edit `tokens.json` or the measures in `source/build.py`, raise the version, and run the commands above.
+To change the brand, edit `tokens.json` or the measures in `source/build.py`, raise the version, and run the commands above

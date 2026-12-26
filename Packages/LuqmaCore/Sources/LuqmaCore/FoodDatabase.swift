@@ -35,7 +35,7 @@ public final class FoodDatabase {
         var n: [Nutrient: Double] = [:]
         for (i, k) in Self.keys.enumerated() { if let v = r.double(Int32(9 + i)) { n[k] = v } }
         let src: FoodSource = [0: .usda, 1: .dish, 2: .usda][r.int(6)] ?? .off
-        return .per100g(id: r.text(1) ?? "", name: r.text(2) ?? "", nameEn: r.text(3), brand: r.text(4), barcode: r.text(5),
+        return .per100g(id: r.text(1) ?? "", name: (r.text(2) ?? "").undotted, nameEn: r.text(3)?.undotted, brand: r.text(4), barcode: r.text(5),
                         nutrients: Nutrients(n), serving: r.text(7), grams: r.double(8), source: src)
     }
 

@@ -92,7 +92,7 @@ struct GoalsView: View {
             Section {
                 NumberField(title: L("السعرات اليومية"), value: $kcal, unit: L("سعرة"))
                 if model.settings.customCalories != nil { Button(L("ارجع للحساب التلقائي (\(Fmt.int(model.journal.suggestedCalories)))")) { model.change { try $0.recalculate() }; kcal = model.journal.suggestedCalories } }
-                if kcal > 0, kcal < GoalMath.minimum(prof.sex) { Text(L("أقل من \(Fmt.int(GoalMath.minimum(prof.sex))) سعرة ما ننصح به بدون إشراف طبي.")).foregroundStyle(Color.over) }
+                if kcal > 0, kcal < GoalMath.minimum(prof.sex) { Text(L("أقل من \(Fmt.int(GoalMath.minimum(prof.sex))) سعرة ما ننصح به بدون إشراف طبي")).foregroundStyle(Color.over) }
             } header: { Text(L("السعرات")) }
             tuning(st)
             Section {
@@ -100,13 +100,13 @@ struct GoalsView: View {
                 if c + p + f != 100 { Text(L("المجموع \(c + p + f)% ولازم يكون 100%")).foregroundStyle(Color.over) }
                 Toggle(L("بروتين حسب وزني إذا أتمرن مقاومة"), isOn: Binding(get: { st.proteinByWeight ?? (st.split == .standard) }, set: { v in model.set { $0.proteinByWeight = v } }))
                 if st.tunedProtein != nil { LabeledContent(L("هدف البروتين الآن"), value: Fmt.int(model.journal.goal(on: Day.key()).base[.protein]) + " " + L("غ")) }
-            } header: { Text(L("الماكروز")) } footer: { Text(L("مع تمارين المقاومة نرفع البروتين إلى 1.6 غ لكل كيلو من وزنك، بحد أعلى 35% من السعرات.")).font(.lq(13)) }
+            } header: { Text(L("الماكروز")) } footer: { Text(L("مع تمارين المقاومة نرفع البروتين إلى 1.6 غ لكل كيلو من وزنك، بحد أعلى 35% من السعرات")).font(.lq(13)) }
             Section {
                 NavigationLink(L("أهداف مختلفة لكل يوم")) { WeekdayGoalsView() }
                 NavigationLink(L("تقسيم السعرات على الوجبات")) { MealGoalsView() }
                 NavigationLink(L("أهداف العناصر الأخرى")) { NutrientGoalsView() }
                 Toggle(L("أضف سعرات التمرين للهدف"), isOn: bind(\.addExerciseCalories)); Toggle(L("احسب سعرات الخطوات"), isOn: bind(\.countStepCalories))
-            } footer: { Text(L("الخطوات تنحسب بعد خصم اللي يغطيه مستوى نشاطك.")) }
+            } footer: { Text(L("الخطوات تنحسب بعد خصم اللي يغطيه مستوى نشاطك")) }
         }
         .titled(L("الأهداف"))
         .onAppear { goalW = (model.weightValue(prof.goalWeightKg) * 10).rounded() / 10; kcal = model.settings.customCalories ?? model.journal.suggestedCalories; let s = model.settings.split; (c, p, f) = (s.carbs, s.protein, s.fat) }
@@ -121,7 +121,7 @@ struct GoalsView: View {
                 if auto { kcal = model.journal.suggestedCalories }
             }))
             if st.useTuning { LabeledContent(L("التصحيح الحالي"), value: k == 0 ? L("ما فيه بعد") : "\u{200E}" + (k > 0 ? "+" : "−") + "\(abs(k)) " + L("سعرة")) }
-        } footer: { Text(L("كل أسبوع نقارن أكلك المسجل بتغيّر وزنك ونعدّل الهدف. يحتاج 14 يوم مسجل و4 قياسات وزن خلال 4 أسابيع.")).font(.lq(13)) }
+        } footer: { Text(L("كل أسبوع نقارن أكلك المسجل بتغيّر وزنك ونعدّل الهدف. يحتاج 14 يوم مسجل و4 قياسات وزن خلال 4 أسابيع")).font(.lq(13)) }
     }
     private func bind(_ k: WritableKeyPath<AppSettings, Bool>) -> Binding<Bool> { Binding(get: { model.settings[keyPath: k] }, set: { v in model.set { $0[keyPath: k] = v } }) }
     private func stepper(_ t: String, _ v: Binding<Int>, _ k: Double) -> some View {
@@ -166,7 +166,7 @@ struct MealGoalsView: View {
         LQForm {
             Toggle(L("هدف لكل وجبة"), isOn: Binding(get: { on }, set: { v in model.set { $0.mealPercents = v ? Self.even(names.count) : [] } }))
             if on { Section { ForEach(names.indices, id: \.self) { i in Stepper(value: Binding(get: { p[i] }, set: { v in model.set { $0.mealPercents[i] = v } }), in: 0...100, step: 5) { LabeledContent(tr(names[i]), value: L("\(p[i])%")) } } }
-                footer: { let t = p.reduce(0, +); Text(t == 100 ? L("يطلع هدف كل وجبة في اليوميات.") : L("المجموع \(t)% ولازم يكون 100% عشان يطلع في اليوميات.")) } }
+                footer: { let t = p.reduce(0, +); Text(t == 100 ? L("يطلع هدف كل وجبة في اليوميات") : L("المجموع \(t)% ولازم يكون 100% عشان يطلع في اليوميات")) } }
         }
         .titled(L("أهداف الوجبات"))
     }
@@ -208,10 +208,10 @@ struct StepsView: View {
     var body: some View {
         LQForm {
             NumberField(title: L("هدف الخطوات"), value: Binding(get: { Double(model.settings.stepGoal) }, set: { v in if (100...100000).contains(v) { model.set { $0.stepGoal = Int(v) } } }))
-            if Steps.shared.denied { Text(L("الوصول للحركة مقفل. فعّله من إعدادات الآيفون ثم لقمة.")).foregroundStyle(Color.over) }
+            if Steps.shared.denied { Text(L("الوصول للحركة مقفل. فعّله من إعدادات الآيفون ثم لقمة")).foregroundStyle(Color.over) }
             Section {
                 NavigationLink { ShortcutGuide() } label: { VStack(alignment: .leading, spacing: 2) { Text(L("طريقة تجهيز الاختصار")); Text(L("خطوة بخطوة بالصور")).lq(14, .regular, .mute) } }
-            } header: { Text(L("خطوات الساعة من صحتي")) } footer: { Text(L("خطوات الآيفون تنقرأ لحالها. إذا تلبس ساعة سوّ اختصارًا مرة وحدة، وبعدها توصل خطواتها كل ما فتحت لقمة.")).font(.lq(13)) }
+            } header: { Text(L("خطوات الساعة من صحتي")) } footer: { Text(L("خطوات الآيفون تنقرأ لحالها. إذا تلبس ساعة سوّ اختصارًا مرة وحدة، وبعدها توصل خطواتها كل ما فتحت لقمة")).font(.lq(13)) }
             Section(L("آخر 7 أيام")) { ForEach(Day.last(7).reversed(), id: \.self) { d in LabeledContent(dayTitle(d), value: "\(model.summary(d).log.steps)") } }
         }
         .titled(L("الخطوات")).refreshable { await Steps.shared.sync(model) }
@@ -234,7 +234,7 @@ struct RemindersView: View {
                     let c = Calendar.current.dateComponents([.hour, .minute], from: time)
                     update { $0.append(Reminder(title: title, hour: c.hour ?? 9, minute: c.minute ?? 0, weekday: weekday == 0 ? nil : weekday)) }
                 } }.action().disabled(title.isEmpty)
-                if denied { Text(L("الإشعارات مقفلة. فعّلها من إعدادات الآيفون.")).foregroundStyle(Color.over) }
+                if denied { Text(L("الإشعارات مقفلة. فعّلها من إعدادات الآيفون")).foregroundStyle(Color.over) }
             }
             Section { ForEach(model.settings.reminders) { r in
                 Toggle(isOn: Binding(get: { r.enabled }, set: { v in update { l in if let i = l.firstIndex(where: { $0.id == r.id }) { l[i].enabled = v } } })) {
@@ -263,7 +263,7 @@ struct SettingsView: View {
                 ForEach(names.indices, id: \.self) { i in TextField(L("وجبة \(i + 1)"), text: Binding(get: { names.indices.contains(i) ? names[i] : "" }, set: { if names.indices.contains(i) { names[i] = $0 } })) }
                 if names.count < 6 { Button(L("إضافة وجبة"), image: ImageResource(name: "icon-plus", bundle: .main)) { names.append(L("وجبة \(names.count + 1)")) }.action() }
                 if names.count > 4 { Button(L("حذف آخر وجبة"), role: .destructive) { names.removeLast() }.action(.over) }
-            } header: { Text(L("أسماء الوجبات")) } footer: { Text(L("من 4 إلى 6 وجبات.")) }
+            } header: { Text(L("أسماء الوجبات")) } footer: { Text(L("من 4 إلى 6 وجبات")) }
             Section(L("اليوميات")) { toggle(L("إظهار وقت التسجيل"), \.showTimestamps); toggle(L("صافي الكارب بدل الكارب"), \.netCarbs); toggle(L("إظهار الصيام في اليوم"), \.showFasting); toggle(L("إظهار GLP-1 في اليوم"), \.showGLP1) }
             Section(L("الماء")) { number(L("الهدف اليومي"), \.waterGoalMl, 250...10000); number(L("حجم الكوب"), \.cupMl, 50...2000) }
             Section(L("الوحدات")) { toggle(L("الوزن بالرطل"), \.usePounds); toggle(L("الطاقة بالكيلوجول"), \.useKilojoules) }
@@ -308,7 +308,7 @@ struct AdvancedView: View {
                     if let e = c.error { Text(e).lq(14, .regular, .over) }
                     if c.locked { Button(L("اكتب رمزك السري")) { asking = true }.action() }
                     Button(L("فصل السيرفر"), role: .destructive) { leaving = true }.action(.over)
-                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("باقي خطوة: انسخ الرابط، وفي Claude اضغط Add ثم Add custom connector والصقه. الرابط سري: أي شخص معه يقدر يقرأ يومياتك.")).font(.lq(13)) }
+                } header: { Text(L("الربط مع Claude")) } footer: { Text(L("باقي خطوة: انسخ الرابط، وفي Claude اضغط Add ثم Add custom connector والصقه. الرابط سري: أي شخص معه يقدر يقرأ يومياتك")).font(.lq(13)) }
                 Section(L("وش يطلع من الجوال")) {
                     fact("clock", L("آخر 7 أيام فقط من الأكل والتمارين والماء والصيام والوزن")); fact("image", L("الصور تنحذف أول ما يقراها Claude أو بعد 24 ساعة")); fact("trash", L("السيرفر يمسح كل شي إذا ما استخدمته أسبوع")); fact("user", L("صور التقدم وإبر GLP-1 ما تطلع من جوالك أبدًا"))
                 }
@@ -318,9 +318,9 @@ struct AdvancedView: View {
                     field(2, L("رمزك السري")) { SecureField("", text: $secret, prompt: Text(verbatim: "OWNER_CODE").foregroundStyle(Color.mute)).textContentType(.password).accessibilityLabel(L("رمزك السري")) }
                     if let e = c.error { Text(e).lq(14, .regular, .over) }
                     Button { connect(address, secret.trimmingCharacters(in: .whitespacesAndNewlines)) } label: { HStack(spacing: 9) { if busy { Loader(size: 24) } else { Icon("link", 19) }; Text(busy ? L("نتأكد من السيرفر") : L("اربط السيرفر")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }.disabled(busy || address.isEmpty)
-                } header: { Text(L("اربط سيرفرك مع Claude")) } footer: { Text(L("الرمز السري هو اللي حطيته في Cloudflare باسم OWNER_CODE. بعد الربط يطلع لك رابط الموصل، تنسخه وتلصقه في Claude.")).font(.lq(13)) }
-                Section { Link(L("ما عندك سيرفر؟ سوّه بالخطوات"), destination: URL(string: "https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE\(Lang.isEnglish ? ".en" : "").md")!).action() } footer: { Text(L("السيرفر مجاني على حسابك في Cloudflare. بدون الربط كل شي يشتغل ويبقى في جهازك.")).font(.lq(13)) }
-                Section(L("عندك جهاز ثاني مربوط؟")) { Text(L("الصق رابط الموصل حقه في خانة العنوان، وتطلع نفس اليوميات على الجهازين. ينتقل آخر 7 أيام.")).lq(14, .regular, .mute) }
+                } header: { Text(L("اربط سيرفرك مع Claude")) } footer: { Text(L("الرمز السري هو اللي حطيته في Cloudflare باسم OWNER_CODE. بعد الربط يطلع لك رابط الموصل، تنسخه وتلصقه في Claude")).font(.lq(13)) }
+                Section { Link(L("ما عندك سيرفر؟ سوّه بالخطوات"), destination: URL(string: "https://github.com/ji2v111/luqma/blob/main/docs/DEPLOY-CLOUDFLARE\(Lang.isEnglish ? ".en" : "").md")!).action() } footer: { Text(L("السيرفر مجاني على حسابك في Cloudflare. بدون الربط كل شي يشتغل ويبقى في جهازك")).font(.lq(13)) }
+                Section(L("عندك جهاز ثاني مربوط؟")) { Text(L("الصق رابط الموصل حقه في خانة العنوان، وتطلع نفس اليوميات على الجهازين. ينتقل آخر 7 أيام")).lq(14, .regular, .mute) }
             }
             Section {
                 NavigationLink { AIView() } label: {
@@ -329,16 +329,16 @@ struct AdvancedView: View {
                         VStack(alignment: .leading, spacing: 1) { Text(L("مزودو الذكاء الاصطناعي")).font(.lq(16, .semi)); Text(model.ai.active?.title ?? L("لا يوجد")).lq(13, .regular, .mute) }
                     }
                 }
-            } header: { Text(L("الذكاء الاصطناعي داخل التطبيق")) } footer: { Text(L("يشغّل سؤال المدرب وقراءة صور الوجبات والملصقات فورًا، بمفتاحك من أي مزود.")).font(.lq(13)) }
+            } header: { Text(L("الذكاء الاصطناعي داخل التطبيق")) } footer: { Text(L("يشغّل سؤال المدرب وقراءة صور الوجبات والملصقات فورًا، بمفتاحك من أي مزود")).font(.lq(13)) }
         }
         .titled(L("إعدادات متقدمة")).navigationBarTitleDisplayMode(.inline)
         .alert(L("اكتب رمزك السري"), isPresented: $asking) {
             SecureField(L("الرمز السري"), text: $code)
             Button(L("اربط")) { let t = code.trimmingCharacters(in: .whitespacesAndNewlines); code = ""; if !t.isEmpty { connect(c.link?.connector ?? address, t) } }
             Button(L("إلغاء"), role: .cancel) { code = "" }
-        } message: { Text(L("نفس الرمز السري اللي حطيته في Cloudflare باسم OWNER_CODE. تكتبه مرة وحدة لكل جهاز.")) }
-        .confirmationDialog(L("نفصل السيرفر ونمسح بياناتك منه؟ يومياتك تبقى في جوالك."), isPresented: $leaving, titleVisibility: .visible) {
-            Button(L("افصل وامسح"), role: .destructive) { Task { if await !c.disconnect() { model.alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع.") } } }
+        } message: { Text(L("نفس الرمز السري اللي حطيته في Cloudflare باسم OWNER_CODE. تكتبه مرة وحدة لكل جهاز")) }
+        .confirmationDialog(L("نفصل السيرفر ونمسح بياناتك منه؟ يومياتك تبقى في جوالك"), isPresented: $leaving, titleVisibility: .visible) {
+            Button(L("افصل وامسح"), role: .destructive) { Task { if await !c.disconnect() { model.alert = L("انفصل الجوال، بس ما وصلنا للسيرفر عشان نمسح. ينمسح لحاله بعد أسبوع") } } }
         }
     }
     private func field(_ n: Int, _ t: String, @ViewBuilder _ input: () -> some View) -> some View {
@@ -371,7 +371,7 @@ struct RestoreButton: View {
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
                 guard let u = try? r.get() else { return }
                 let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-                guard let d = try? Data(contentsOf: u) else { model.alert = L("ما قدرنا نفتح الملف."); return }
+                guard let d = try? Data(contentsOf: u) else { model.alert = L("ما قدرنا نفتح الملف"); return }
                 if replacing { pending = d } else { model.restore(d) }
             }
             .confirmationDialog(L("الاستعادة تستبدل كل بياناتك الحالية"), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible, presenting: pending) { d in
@@ -389,7 +389,7 @@ struct BackupButton: View {
     var body: some View {
         Button {
             let u = URL.temporaryDirectory.appending(path: "luqma-\(Day.key()).json")
-            do { try model.backup().write(to: u, options: .atomic); file = u; saving = true } catch { model.alert = L("ما قدرنا نجهز الملف.") + " " + error.localizedDescription }
+            do { try model.backup().write(to: u, options: .atomic); file = u; saving = true } catch { model.alert = sentences(L("ما قدرنا نجهز الملف"), error.localizedDescription) }
         } label: { HStack { Icon(saved ? "check" : "export", 19); Text(saved ? L("انحفظت النسخة") : L("حفظ النسخة")).font(.lq(16, .semi)) }.foregroundStyle(Color.brand) }
             .fileMover(isPresented: $saving, file: file) { r in if case .success = r { saved = true; done() } }
     }
@@ -403,18 +403,18 @@ struct DataView: View {
     var body: some View {
         LQForm {
             Section { BackupButton(); RestoreButton(title: L("استعادة من نسخة")) } header: { Text(L("نسخة احتياطية")) }
-                footer: { Text(L("ملف واحد فيه كل بياناتك وصور تقدمك، يفتح في لقمة على الويب وعلى الآيفون. احفظه في iCloud Drive قبل ما تحذف التطبيق.")).font(.lq(13)) }
+                footer: { Text(L("ملف واحد فيه كل بياناتك وصور تقدمك، يفتح في لقمة على الويب وعلى الآيفون. احفظه في iCloud Drive قبل ما تحذف التطبيق")).font(.lq(13)) }
             Section {
                 DatePicker(L("من"), selection: $from, displayedComponents: .date); DatePicker(L("إلى"), selection: $to, displayedComponents: .date)
                 Button(L("تجهيز الملفات")) { files = write((try? model.journal.csv(from: Day.key(from), to: Day.key(to))) ?? []) }.action()
                 if !files.isEmpty { ShareLink(L("مشاركة الملفات"), items: files).action() }
-            } header: { Text(L("تصدير CSV")) } footer: { Text(L("جداول تفتح في Excel. للعرض فقط، ما ترجع للتطبيق.")).font(.lq(13)) }
+            } header: { Text(L("تصدير CSV")) } footer: { Text(L("جداول تفتح في Excel. للعرض فقط، ما ترجع للتطبيق")).font(.lq(13)) }
             Section { NavigationLink { EraseView() } label: { HStack { Icon("trash", 19); Text(L("حذف بياناتك من الجهاز")).font(.lq(16, .semi)) }.foregroundStyle(Color.over) } }
         }
         .titled(L("بياناتك"))
     }
     private func write(_ f: [(name: String, text: String)]) -> [URL] {
-        f.compactMap { f in let u = URL.temporaryDirectory.appending(path: f.name); do { try Data(f.text.utf8).write(to: u); return u } catch { model.alert = L("ما قدرنا نجهز الملف."); return nil } }
+        f.compactMap { f in let u = URL.temporaryDirectory.appending(path: f.name); do { try Data(f.text.utf8).write(to: u); return u } catch { model.alert = L("ما قدرنا نجهز الملف"); return nil } }
     }
 }
 
@@ -435,15 +435,15 @@ struct EraseView: View {
                 line("book-open", L("وصفاتك ووجباتك وأصنافك"), "\(own)")
                 HStack(spacing: 14) { Round("link", 40); Text(L("المفاتيح والربط والإعدادات")).lq(15, .semi) }
             }
-            Section { BackupButton { saved = true } } header: { Text(L("1. احفظ نسخة")) } footer: { Text(L("ملف واحد فيه كل شي ما عدا مفاتيح الذكاء الاصطناعي. لقمة تقرأه وترجّع لك بياناتك على أي جهاز.")).font(.lq(13)) }
+            Section { BackupButton { saved = true } } header: { Text(L("1. احفظ نسخة")) } footer: { Text(L("ملف واحد فيه كل شي ما عدا مفاتيح الذكاء الاصطناعي. لقمة تقرأه وترجّع لك بياناتك على أي جهاز")).font(.lq(13)) }
             Section { Button { asking = true } label: { HStack { if busy { Loader(size: 24, look: .plain(.over)) } else { Icon("trash", 19) }; Text(L("حذف نهائي")).font(.lq(16, .semi)) }.foregroundStyle(Color.over) }.disabled(busy) }
-                header: { Text(L("2. احذف من الجهاز")) } footer: { Text(L("التطبيق نفسه يبقى، ويرجع كأنه جديد.")).font(.lq(13)) }
+                header: { Text(L("2. احذف من الجهاز")) } footer: { Text(L("التطبيق نفسه يبقى، ويرجع كأنه جديد")).font(.lq(13)) }
         }
         .titled(L("حذف بياناتك")).navigationBarTitleDisplayMode(.inline)
         .alert(L("ينحذف كل شي من هالجهاز نهائيًا"), isPresented: $asking) {
             Button(L("حذف نهائي"), role: .destructive) { busy = true; Task { await model.eraseEverything(); busy = false } }
             Button(L("إلغاء"), role: .cancel) {}
-        } message: { Text(saved ? L("ترجعه بأي وقت من ملف النسخة اللي حفظته.") : L("ما حفظت نسخة. بعد الحذف ما نقدر نرجع شي.")) }
+        } message: { Text(saved ? L("ترجعه بأي وقت من ملف النسخة اللي حفظته") : L("ما حفظت نسخة. بعد الحذف ما نقدر نرجع شي")) }
     }
     private func line(_ icon: String, _ a: String, _ b: String) -> some View {
         HStack(spacing: 14) { Round(icon, 40); VStack(alignment: .leading, spacing: 1) { Text(a).lq(15, .semi); Text(b).lq(13, .regular, .mute) } }.accessibilityElement(children: .combine)
@@ -457,12 +457,12 @@ struct AboutView: View {
             VStack(spacing: 10) { Image("Logo").resizable().frame(width: 128, height: 128).accessibilityHidden(true); Text(L("يوميات أكلك، لقمة لقمة")).lq(19, .semi) }
                 .frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden)
             Section(L("مصادر الأغذية")) {
-                Text(L("\(model.foods.count) صنف محفوظ في الجوال."))
+                Text(L("\(model.foods.count) صنف محفوظ في الجوال"))
                 Link(L("USDA FoodData Central (ملكية عامة)"), destination: URL(string: "https://fdc.nal.usda.gov")!).action()
                 Link(L("Open Food Facts (رخصة ODbL)"), destination: URL(string: "https://openfoodfacts.org")!).action()
-                Text(L("الأطباق المعلّمة «تقديري» محسوبة من وصفات منزلية شائعة، والرقم الفعلي يختلف حسب الطبخ."))
+                Text(L("الأطباق المعلّمة «تقديري» محسوبة من وصفات منزلية شائعة، والرقم الفعلي يختلف حسب الطبخ"))
             }
-            Section { Text(L("لقمة تطبيق شخصي مستقل. الأرقام للمتابعة العامة وليست نصيحة طبية.")) }
+            Section { Text(L("لقمة تطبيق شخصي مستقل. الأرقام للمتابعة العامة وليست نصيحة طبية")) }
         }
         .titled(L("عن التطبيق"))
     }

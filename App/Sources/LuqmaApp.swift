@@ -18,7 +18,7 @@ struct LuqmaApp: App {
             Group {
                 switch model {
                 case .success(let m): first.environment(m)
-                case .failure(let e): Empty(icon: "info", title: L("تعذر فتح البيانات"), text: e.localizedDescription)
+                case .failure(let e): Empty(icon: "info", title: L("تعذر فتح البيانات"), text: e.localizedDescription.undotted)
                 }
             }
             .id(lang)
@@ -276,7 +276,7 @@ struct LookButtons: View {
                 .buttonStyle(.press).accessibilityLabel(Lang.isEnglish ? "العربية" : "English")
         }
         .fixedSize().dynamicTypeSize(...DynamicTypeSize.large).sensoryFeedback(.selection, trigger: theme)
-        .alert(L("تغيير اللغة يقفل هالصفحة، واللي ما حفظته يروح."), isPresented: $asking) {
+        .alert(L("تغيير اللغة يقفل هالصفحة، واللي ما حفظته يروح"), isPresented: $asking) {
             Button(L("غيّر اللغة"), role: .destructive, action: flip)
             Button(L("إلغاء"), role: .cancel) {}
         }

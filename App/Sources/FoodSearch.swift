@@ -148,9 +148,9 @@ struct FoodSearchView: View {
     private var why: String {
         switch scope {
         case .all: ""
-        case .meals: L("وجبة كاملة تسجلها بضغطة، مثل فطورك المعتاد.")
-        case .recipes: L("أكلة تطبخها أنت، ونحسب لك سعرات الحصة منها.")
-        case .foods: L("منتج أو أكل ما لقيته في البحث وكتبت قيمه بنفسك.")
+        case .meals: L("وجبة كاملة تسجلها بضغطة، مثل فطورك المعتاد")
+        case .recipes: L("أكلة تطبخها أنت، ونحسب لك سعرات الحصة منها")
+        case .foods: L("منتج أو أكل ما لقيته في البحث وكتبت قيمه بنفسك")
         }
     }
     private var saved: some View {
@@ -226,7 +226,7 @@ struct FoodSearchView: View {
 
     private func searchOnline() async {
         guard !text.isEmpty, let r = OpenFoodFacts.searchRequest(text) else { return }
-        guard model.cloud.online else { netError = L("البحث في الإنترنت يحتاج نت. باقي الأصناف محفوظة في جوالك."); return }
+        guard model.cloud.online else { netError = L("البحث في الإنترنت يحتاج نت. باقي الأصناف محفوظة في جوالك"); return }
         let asked = text
         searching = true; netError = nil
         defer { searching = false }
@@ -236,8 +236,8 @@ struct FoodSearchView: View {
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             let have = Set(results.map(\.id))
             online = OpenFoodFacts.parseSearch(d).filter { !have.contains($0.id) }
-            if online.isEmpty { netError = L("ما لقينا نتائج إضافية.") }
-        } catch is CancellationError {} catch { if asked == text { netError = L("تعذر البحث. تأكد من الإنترنت وحاول مرة ثانية.") } }
+            if online.isEmpty { netError = L("ما لقينا نتائج إضافية") }
+        } catch is CancellationError {} catch { if asked == text { netError = L("تعذر البحث. تأكد من الإنترنت وحاول مرة ثانية") } }
     }
 }
 
@@ -376,7 +376,7 @@ struct FoodDetailView: View {
                 }
                 .font(.lq(15)).padding(.vertical, 9).overlay(alignment: .top) { Color.line.frame(height: 1) }.accessibilityElement(children: .combine)
             }
-            Text(L("النسبة من هدفك اليومي. العناصر اللي ما تطلع ما ذكرها المصدر.")).lq(12, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+            Text(L("النسبة من هدفك اليومي. العناصر اللي ما تطلع ما ذكرها المصدر")).lq(12, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
         }
         .card()
     }

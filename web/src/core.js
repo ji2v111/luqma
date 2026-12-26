@@ -13,6 +13,11 @@ export function L(key, ...args) {
 /** For text stored or listed in Arabic. What the user typed passes through unchanged. */
 export const tr = s => (Lang.en ? Lang.table[s] ?? s : s);
 
+/** Without the full stop at the end of each line, for text that others wrote. "..." stays. */
+export const undotted = s => (s ?? '').replace(/(?<!\.)\.(?=(\*\*)?[^\S\n]*$)/gm, '');
+/** Text on screen ends without a full stop, so sentences that meet get theirs here and the last one stays open. */
+export const sentences = (...parts) => parts.map(p => undotted(p || '')).filter(Boolean).join('. ');
+
 /** Must stay in step with TextNorm.fold (Swift) and norm (Tools/build_food_db.py). */
 export function fold(s) {
   return s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/ـ/g, '')

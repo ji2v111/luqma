@@ -1,5 +1,5 @@
 // The running app: the user's data on the device, what is on screen, and the link to the server.
-import { Journal, Store, Day, Fmt, Lang, L, tr, newID } from './core.js';
+import { Journal, Store, Day, Fmt, Lang, L, tr, sentences, newID } from './core.js';
 import { loadCatalog, setDishes } from './logic.js';
 import { Foods } from './foods.js';
 import { EN, DISHES, CATALOG } from './data.js';
@@ -36,7 +36,7 @@ class Disk {
     return { rows, outbox, meta: meta ?? {} };
   }
 }
-const failed = e => { console.error(e); app.saveError = L('ما قدرنا نحفظ التغيير.') + ' ' + (e?.message ?? ''); refresh(); };
+const failed = e => { console.error(e); app.saveError = sentences(L('ما قدرنا نحفظ التغيير'), e?.message); refresh(); };
 /** Progress photos and photos waiting to be read. Progress photos go into the backup file; none of them sync. */
 export const Photos = {
   put: (id, blob) => wait(app.db.transaction('photos', 'readwrite').objectStore('photos').put(blob, id)),
@@ -243,7 +243,7 @@ export const Cloud = {
     const r = await fetch(`${Cloud.link.base}/api/${path}`, { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Cloud.link.key, ...(Cloud.link.code && { 'x-owner-code': encodeURIComponent(Cloud.link.code) }) }, body: JSON.stringify(body) });
     if (r.ok && r.headers.get('content-type')?.includes('json')) return r.json();
     Cloud.locked = r.status === 403;
-    const e = Cloud.locked ? new Error(Cloud.link.code ? L('الرمز السري غير صحيح، أو ما انضاف في Cloudflare.') : L('هذا السيرفر خاص بصاحبه، ويحتاج الرمز السري.')) : new Error((r.status === 429 ? L('طلبات كثيرة، نحاول بعد دقيقة.') : r.ok || r.status === 404 || r.status === 405 ? L('الرابط ما فيه سيرفر لقمة.') : L('السيرفر رد بخطأ')) + ` (${r.status})`);
+    const e = Cloud.locked ? new Error(Cloud.link.code ? L('الرمز السري غير صحيح، أو ما انضاف في Cloudflare') : L('هذا السيرفر خاص بصاحبه، ويحتاج الرمز السري')) : new Error((r.status === 429 ? L('طلبات كثيرة، نحاول بعد دقيقة') : r.ok || r.status === 404 || r.status === 405 ? L('الرابط ما فيه سيرفر لقمة') : L('السيرفر رد بخطأ')) + ` (${r.status})`);
     e.shown = true;
     throw e;
   },
@@ -263,7 +263,7 @@ export const Cloud = {
       let captures = null;
       await app.store.sync(async r => { const out = await Cloud.post('sync', r); captures = out.captures ?? captures; return out; }, { device, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: Lang.en ? 'en' : 'ar', weightKg: app.journal.weight() });
       if (captures) Cloud.settle(captures);
-    } catch (e) { Cloud.error = e.shown ? e.message : Cloud.trying ? L('ما وصلنا للسيرفر. تأكد من العنوان، وإن نسخة سيرفرك محدّثة.') : L('ما وصلنا للسيرفر. نحاول مرة ثانية لحالنا.'); if (!e.shown) console.warn(e); }
+    } catch (e) { Cloud.error = e.shown ? e.message : Cloud.trying ? L('ما وصلنا للسيرفر. تأكد من العنوان، وإن نسخة سيرفرك محدّثة') : L('ما وصلنا للسيرفر. نحاول مرة ثانية لحالنا'); if (!e.shown) console.warn(e); }
     Cloud.syncing = false; Cloud.refresh(); refresh();
     if (Cloud.again) { Cloud.again = false; Cloud.soon(2); } else if (!Cloud.error && !document.hidden && Cloud.jobs.some(j => j.state === 'sent')) Cloud.soon(20);
   },
@@ -275,7 +275,7 @@ export const Cloud = {
       const c = by.get(j.id);
       if (c?.status === 'done') { done++; return false; }
       if (c?.status === 'failed') { j.state = 'failed'; j.message = c.message; }
-      else if (!c && Date.now() - j.at > 864e5) { j.state = 'failed'; j.message = L('ما انقرت خلال 24 ساعة، فانحذفت الصورة.'); }
+      else if (!c && Date.now() - j.at > 864e5) { j.state = 'failed'; j.message = L('ما انقرت خلال 24 ساعة، فانحذفت الصورة'); }
       return true;
     });
     Cloud.keepJobs();

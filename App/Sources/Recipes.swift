@@ -58,7 +58,7 @@ struct RecipesTab: View {
                 shelf(L("جاهزة بسرعة"), .quick); shelf(L("بروتين عالي"), .highProtein); shelf(L("فطورك"), .breakfast); shelf(L("شوربات تدفّي"), .soup); shelf(L("حلى بحساب"), .sweet)
             }
             Heading(kitchen.map(tr) ?? (browsing ? L("كل الوصفات") : L("\(list.count) وصفة")))
-            if list.isEmpty { Empty(icon: "fork-knife", title: L("ما لقينا وصفة"), text: L("جرّب اسمًا ثانيًا أو نوعًا ثانيًا.")).card(0) }
+            if list.isEmpty { Empty(icon: "fork-knife", title: L("ما لقينا وصفة"), text: L("جرّب اسمًا ثانيًا أو نوعًا ثانيًا")).card(0) }
             else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(Array(list.prefix(shown).enumerated()), id: \.element.id) { i, c in open(c, "card") { card(c, fav.contains("recipe:" + c.id)) }.rise(min(i % Self.page, 6)) }
@@ -202,7 +202,7 @@ struct KitchenView: View {
                     let q = TextNorm.fold(text), list = dishes.filter { q.isEmpty || TextNorm.fold($0.name).contains(q) || TextNorm.fold($0.title).contains(q) }
                     HStack(spacing: 12) { Icon("magnifying-glass", 20).foregroundStyle(Color.mute); TextField(L("ابحث في \(place.count) طبق"), text: $text).autocorrectionDisabled() }
                         .padding(.horizontal, 18).frame(minHeight: 54).background(Color.card, in: Capsule())
-                    if list.isEmpty { Empty(icon: "fork-knife", title: L("ما لقينا الطبق"), text: L("جرّب اسمًا ثانيًا.")).card(0) }
+                    if list.isEmpty { Empty(icon: "fork-knife", title: L("ما لقينا الطبق"), text: L("جرّب اسمًا ثانيًا")).card(0) }
                     else {
                         Rows(list) { f in
                             let p = Portion(food: f)
@@ -484,7 +484,7 @@ struct RecipeFull: View {
                 ForEach(Array(r.ingredients.enumerated()), id: \.offset) { i, p in ingredient(i, p, grams(p) * k) }
             }
             .dynamicTypeSize(...DynamicTypeSize.large)
-            Text(L("الملح والبهارات حسب ذوقك.") + (people < base ? " " + L("الأوقات محسوبة لطبخة تكفي \(base)، والكمية الأقل ممكن تستوي أسرع.") : "")).lq(13, .regular, .mute).padding(.horizontal, 4)
+            Text(sentences(L("الملح والبهارات حسب ذوقك"), people < base ? L("الأوقات محسوبة لطبخة تكفي \(base)، والكمية الأقل ممكن تستوي أسرع") : "")).lq(13, .regular, .mute).padding(.horizontal, 4)
             if people != base, base > 1 { Button(L("الكمية الأصلية: \(base) أشخاص")) { animate { people = base } }.buttonStyle(Pill()) }
             Heading(L("الخطوات"))
             VStack(spacing: 0) { ForEach(Array(r.steps.enumerated()), id: \.offset) { i, s in step(i, s, k, last: i == r.steps.count - 1) } }

@@ -43,12 +43,12 @@ export function SearchView({ nav, meal: m = null, pick }) {
   const create = (props = {}) => nav.page(CreateFood, { name: text, saved: detail, ...props });
   const netSearch = async () => {
     if (!text.trim()) return;
-    if (!Cloud.online) return setE(L('البحث في الإنترنت يحتاج نت. باقي الأصناف محفوظة في جوالك.'));
+    if (!Cloud.online) return setE(L('البحث في الإنترنت يحتاج نت. باقي الأصناف محفوظة في جوالك'));
     const q = text; setB(true); setE(null);
     try {
       const r = await offSearch(q);
-      if (asked.current === q) { const have = new Set(results.map(f => f.id)), more = r.filter(f => !have.has(f.id)); setO(more); if (!more.length) setE(L('ما لقينا نتائج إضافية.')); }
-    } catch { if (asked.current === q) setE(L('تعذر البحث. تأكد من الإنترنت وحاول مرة ثانية.')); }
+      if (asked.current === q) { const have = new Set(results.map(f => f.id)), more = r.filter(f => !have.has(f.id)); setO(more); if (!more.length) setE(L('ما لقينا نتائج إضافية')); }
+    } catch { if (asked.current === q) setE(L('تعذر البحث. تأكد من الإنترنت وحاول مرة ثانية')); }
     setB(false);
   };
   const tool = (view, props, icon, name, bg, fg) => html`<button class="tool" style=${{ background: bg, color: fg }} onClick=${() => nav.page(view, { meal, ...props })}><${Icon} n=${icon} s=${25} /><span>${name}</span></button>`;
@@ -89,7 +89,7 @@ export function SearchView({ nav, meal: m = null, pick }) {
     return html`<div class="rows"><${Link} t=${L('إنشاء صنف')} icon="plus" on=${() => create()} /></div>
       ${list.length > 0 && html`<${Rows} items=${list} row=${f => html`<${Swipe} on=${() => app.change(null, j => j.store.delete('food', f.id))}>${row(portion(f.food))}<//>`} />`}`;
   };
-  const saved = scope !== 'all', why = { meals: L('وجبة كاملة تسجلها بضغطة، مثل فطورك المعتاد.'), recipes: L('أكلة تطبخها أنت، ونحسب لك سعرات الحصة منها.'), foods: L('منتج أو أكل ما لقيته في البحث وكتبت قيمه بنفسك.') };
+  const saved = scope !== 'all', why = { meals: L('وجبة كاملة تسجلها بضغطة، مثل فطورك المعتاد'), recipes: L('أكلة تطبخها أنت، ونحسب لك سعرات الحصة منها'), foods: L('منتج أو أكل ما لقيته في البحث وكتبت قيمه بنفسك') };
   return html`<header class="top">${saved ? html`<button class="ic" onClick=${() => { setText(''); setScope('all'); }} aria-label=${L('رجوع')}><${Icon} n=${Lang.en ? 'caret-left' : 'caret-right'} s=${20} /></button>` : html`<button class="ic" onClick=${nav.close} aria-label=${L('إغلاق')}><${Icon} n="x" s=${20} /></button>`}
       ${saved ? html`<h2>${L('محفوظاتي')}</h2>` : pick ? html`<h2>${L('اختر مكونًا')}</h2>` : meal == null ? html`<h2>${L('إضافة أكل')}</h2>` : html`<button class="mealpick" onClick=${e => mealsMenu(e, setMeal)}>${app.mealName(meal)}<${Icon} n="caret-down" s=${16} /></button>`}
       ${added > 0 ? html`<button class="pill pop" onClick=${nav.close}>${L('تم، %@', added)}</button>` : null}<${Look} /></header>
@@ -128,7 +128,7 @@ export function FoodDetail({ nav, start, meal: m = null, entry, pick, change, lo
         ${gram ? html`<${Ruler} key="g" v=${p.quantity} on=${setQ} min=${1} max=${3000} step=${1} h=${70} label=${L('الكمية')} unit=${L('غ')} />` : html`<${Ruler} key=${'s' + p.servingIndex} v=${p.quantity} on=${setQ} min=${0.25} max=${50} step=${0.25} major=${4} gap=${15} h=${70} label=${L('الكمية')} />`}</section>
       ${!pick && html`${entry && html`<${MealChips} v=${meal} on=${setMeal} />`}<div class="box"><${When} a=${L('الوقت')} type="time" v=${time} on=${setTime} /></div>`}
       <section class="card facts"><h3>${L('القيم الغذائية')}</h3>${Object.keys(NUTRIENTS).filter(k => n[k] != null).map(k => html`<div class="fact"><span class="grow">${tr(NUTRIENTS[k][0])}</span><b>${Fmt.num(n[k])} ${unitOf(k)}</b><span class="mute pc">${goal[k] > 0 ? Fmt.int(n[k] / goal[k] * 100) + '%' : ''}</span></div>`)}
-        <p class="mute xs">${L('النسبة من هدفك اليومي. العناصر اللي ما تطلع ما ذكرها المصدر.')}</p></section></div></div>
+        <p class="mute xs">${L('النسبة من هدفك اليومي. العناصر اللي ما تطلع ما ذكرها المصدر')}</p></section></div></div>
     <div class="actions"><${Btn} disabled=${!(p.quantity > 0)} onClick=${save}>${change ? L('حفظ التعديل') : pick ? L('أضف المكون') : entry ? L('حفظ التعديل') : meal == null ? L('إضافة') : L('أضف إلى %@', app.mealName(meal))}<//></div></div>`;
 }
 
@@ -150,12 +150,12 @@ export function CreateFood({ nav, name: n0 = '', barcode: b0 = '', editing: ed, 
   };
   return html`<${Page} t=${ed ? L('تعديل الصنف') : L('صنف جديد')} nav=${nav} action=${[L('حفظ'), save]} disabled=${!v.name.trim() || v.n.calories == null}><${Form}>
     <${Section}><${Field} v=${v.name} on=${put('name')} placeholder=${L('اسم الصنف')} aria-label=${L('اسم الصنف')} /><${Field} v=${v.brand} on=${put('brand')} placeholder=${L('الشركة (اختياري)')} aria-label=${L('الشركة (اختياري)')} /><${Field} v=${v.barcode} on=${put('barcode')} inputmode="numeric" placeholder=${L('الباركود (اختياري)')} aria-label=${L('الباركود (اختياري)')} /><//>
-    <${Section} foot=${L('اكتب الوزن إذا تبي تسجل بالغرام.')}><${Field} v=${v.serving} on=${put('serving')} placeholder=${L('وصف الحصة، مثل: كوب')} aria-label=${L('وصف الحصة، مثل: كوب')} /><${NumberField} a=${L('وزن الحصة (اختياري)')} v=${v.grams} on=${put('grams')} unit=${L('غ')} /><//>
+    <${Section} foot=${L('اكتب الوزن إذا تبي تسجل بالغرام')}><${Field} v=${v.serving} on=${put('serving')} placeholder=${L('وصف الحصة، مثل: كوب')} aria-label=${L('وصف الحصة، مثل: كوب')} /><${NumberField} a=${L('وزن الحصة (اختياري)')} v=${v.grams} on=${put('grams')} unit=${L('غ')} /><//>
     <${Section} t=${L('القيم لكل حصة')}>${MAIN4.map(num)}<//><${Section} t=${L('اختياري')}>${Object.keys(NUTRIENTS).filter(k => !MAIN4.includes(k)).map(num)}<//><//><//>`;
 }
 
 /** The ingredient rows shared by meals, recipes and the review after voice or photo. */
-export const Portions = ({ t, items, on, nav }) => html`<${Section} t=${t} foot=${items.length > 0 && L('اضغط الصنف لتعديل كميته، واسحبه على جنب لحذفه.')}>
+export const Portions = ({ t, items, on, nav }) => html`<${Section} t=${t} foot=${items.length > 0 && L('اضغط الصنف لتعديل كميته، واسحبه على جنب لحذفه')}>
   ${items.map(p => html`<${Swipe} key=${p.id} on=${() => on(x => x.filter(q => q.id !== p.id))}><${FoodRow} p=${p} edit open=${() => nav.sheet(FoodDetail, { start: p, change: true, pick: q => on(x => x.map(o => (o.id === p.id ? { ...q, id: p.id } : o))) })} /><//>`)}
   <${Act} icon="plus" on=${() => nav.sheet(SearchView, { meal: 0, pick: p => on(x => [...x, { ...p, id: newID() }]) })}>${L('إضافة صنف')}<//><//>`;
 
@@ -191,7 +191,7 @@ export function RecipeImport({ nav }) {
     let u; try { u = new URL(link.includes('://') ? link.trim() : 'https://' + link.trim()); } catch { /* reported below */ }
     if (u?.protocol !== 'https:') return setE(L('اكتب رابطًا يبدأ بـ https'));
     setB(true); setE(null);
-    try { const r = await fetch(u, { signal: AbortSignal.timeout(15000), credentials: 'omit' }), page = parseRecipePage(await r.text()); if (page) await match(page, u.href); else setE(L('ما لقينا وصفة مقروءة في هالصفحة.')); } catch { setE(L('هالموقع ما يسمح للمتصفح يقرأ صفحته. انسخ المكونات والصقها تحت.')); }
+    try { const r = await fetch(u, { signal: AbortSignal.timeout(15000), credentials: 'omit' }), page = parseRecipePage(await r.text()); if (page) await match(page, u.href); else setE(L('ما لقينا وصفة مقروءة في هالصفحة')); } catch { setE(L('هالموقع ما يسمح للمتصفح يقرأ صفحته. انسخ المكونات والصقها تحت')); }
     setB(false);
   };
   return html`<${Page} t=${L('استيراد وصفة')} nav=${nav}><${Form}><${Section}><${Field} ltr v=${link} on=${setLink} type="url" inputmode="url" placeholder="https://" aria-label=${L('استيراد وصفة من رابط')} />${err && html`<p class="line bad">${err}</p>`}<${Act} disabled=${busy || !link.trim()} on=${load}>${busy ? html`<${Spin} />` : L('استيراد')}<//><//>

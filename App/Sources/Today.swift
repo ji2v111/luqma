@@ -185,8 +185,8 @@ struct FinishView: View {
             Round("check", 92, fill: .brand, tint: .onBrand).scaleEffect(pop ? 1 : 0.4).opacity(pop ? 1 : 0)
                 .background { Circle().stroke(Color.brand.opacity(pop ? 0 : 0.7), lineWidth: 5).scaleEffect(pop ? 2.1 : 0.8) }
             Text(L("اكتمل يومك")).lq(26, .bold)
-            Text(weight.map { L("لو كل يوم مثل هاليوم، بيصير وزنك تقريبًا \(model.weight($0)) بعد 5 أسابيع.") }
-                 ?? L("انحفظ اليوم. سعراتك المسجلة أقل من 1000، فما نقدر نعطيك توقع. إذا هذا كل أكلك، حاول تاكل كفايتك.")).lq(16, .regular, .mute).multilineTextAlignment(.center)
+            Text(weight.map { L("لو كل يوم مثل هاليوم، بيصير وزنك تقريبًا \(model.weight($0)) بعد 5 أسابيع") }
+                 ?? L("انحفظ اليوم. سعراتك المسجلة أقل من 1000، فما نقدر نعطيك توقع. إذا هذا كل أكلك، حاول تاكل كفايتك")).lq(16, .regular, .mute).multilineTextAlignment(.center)
             Button(L("تمام")) { dismiss() }.buttonStyle(.primary).padding(.top, 8)
         }
         .padding(28).presentationDetents([.height(430)]).presentationCornerRadius(38).presentationBackground(Color.page)
@@ -365,7 +365,7 @@ struct SyncSheet: View {
                     .buttonStyle(.primary).disabled(c.syncing || !c.online)
                     Text(c.online ? L("المزامنة تلقائية، والتسجيل يشتغل بدون نت دائمًا") : L("تتزامن لحالها أول ما يرجع النت")).lq(13, .regular, .mute).frame(maxWidth: .infinity)
                 } else {
-                    Text(L("اربط سيرفرك إذا تبي Claude يقرأ يومياتك ويسجل لك، أو تبي نفس اليوميات على جهاز ثاني.")).lq(14, .regular, .mute)
+                    Text(L("اربط سيرفرك إذا تبي Claude يقرأ يومياتك ويسجل لك، أو تبي نفس اليوميات على جهاز ثاني")).lq(14, .regular, .mute)
                     NavigationLink { AdvancedView() } label: { Text(L("إعدادات متقدمة")) }.buttonStyle(.soft)
                 }
             }
@@ -391,7 +391,7 @@ struct PhotoJobs: View {
                         Round(j.kind == "product" ? "barcode" : "camera", fill: j.state == .failed ? .over.opacity(0.14) : .brandSoft, tint: j.state == .failed ? .over : .brand)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(j.note.isEmpty ? (j.kind == "product" ? L("منتج") : L("وجبة")) + L("، ") + model.mealName(j.meal) : j.note).lq(15, .semi, .ink).lineLimit(1)
-                            Text(j.state == .waiting ? L("تنرسل أول ما يتوفر نت") : j.state == .sent ? L("وصلت للسيرفر، افتح Claude يقراها") : j.message ?? L("ما قدر يقراها")).lq(13, .regular, .mute)
+                            Text(j.state == .waiting ? L("تنرسل أول ما يتوفر نت") : j.state == .sent ? L("وصلت للسيرفر، افتح Claude يقراها") : j.message?.undotted ?? L("ما قدر يقراها")).lq(13, .regular, .mute)
                         }
                         Spacer(minLength: 0)
                         Button { model.cloud.remove(j) } label: { Icon("x", 16).foregroundStyle(Color.mute).frame(width: 44, height: 44) }.buttonStyle(.press).accessibilityLabel(L("حذف"))

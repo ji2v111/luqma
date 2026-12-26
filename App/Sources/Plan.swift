@@ -38,12 +38,12 @@ struct PlanView: View {
 
     @ViewBuilder private func week(_ days: [String], _ plan: [PlannedMeal]) -> some View {
         Card(L("خطة على قد هدفك")) {
-            Text(L("نختار الوجبات والكميات حسب هدف سعراتك وبروتينك.")).lq(14, .regular, .mute)
+            Text(L("نختار الوجبات والكميات حسب هدف سعراتك وبروتينك")).lq(14, .regular, .mute)
             Toggle(L("نباتي"), isOn: $veg).font(.lq(16)); Toggle(L("وصفات سريعة فقط"), isOn: $quick).font(.lq(16))
             Button { if plan.isEmpty { make(days, plan) } else { confirm = true } } label: { HStack(spacing: 8) { Icon("sparkle", 19); Text(plan.isEmpty ? L("أنشئ خطة 7 أيام") : L("أنشئ خطة جديدة")) } }
                 .buttonStyle(plan.isEmpty ? .primary : .soft)
         }
-        if plan.isEmpty { Empty(icon: "calendar-blank", title: L("ما عندك خطة"), text: L("أنشئ خطة وتطلع لك وجبات الأسبوع هنا.")) }
+        if plan.isEmpty { Empty(icon: "calendar-blank", title: L("ما عندك خطة"), text: L("أنشئ خطة وتطلع لك وجبات الأسبوع هنا")) }
         ForEach(Array(days.enumerated()), id: \.element) { i, d in
             let m = plan.filter { $0.date == d }.sorted { ($0.meal == 3 ? 9 : $0.meal) < ($1.meal == 3 ? 9 : $1.meal) }
             if !m.isEmpty {
@@ -89,7 +89,7 @@ struct PlanView: View {
 
     @ViewBuilder private func groceries(_ plan: [PlannedMeal]) -> some View {
         let list = Planner.groceries(plan.filter { !$0.logged }), checked = Set(done.split(separator: "|").map(String.init)), got = list.filter { checked.contains($0.name) }.count
-        if list.isEmpty { Empty(icon: "shopping-cart", title: L("القائمة فاضية"), text: L("أنشئ خطة وتطلع لك المقاضي هنا.")).card(0) }
+        if list.isEmpty { Empty(icon: "shopping-cart", title: L("القائمة فاضية"), text: L("أنشئ خطة وتطلع لك المقاضي هنا")).card(0) }
         else {
             HStack(spacing: 14) {
                 ZStack { Ring(value: Double(got), goal: Double(list.count), color: .brand, warns: false); Icon("shopping-cart", 22).foregroundStyle(Color.brand) }.frame(width: 60, height: 60)

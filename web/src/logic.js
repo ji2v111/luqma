@@ -1,6 +1,6 @@
 // Everything that thinks but does not draw: phrase parsing, recipes, the planner, the coach, dish drawings,
 // barcodes from Open Food Facts, recipe pages and the optional Claude API. A port of Packages/LuqmaCore.
-import { L, tr, title, Lang, fold, Fmt, Day, fromRef, newID, NUTRIENTS, SOURCE, per100g, gramIndex, portion, macros4, scale, total, recipePerServing, recipeFood, Goal } from './core.js';
+import { L, tr, sentences, title, Lang, fold, Fmt, Day, fromRef, newID, NUTRIENTS, SOURCE, per100g, gramIndex, portion, macros4, scale, total, recipePerServing, recipeFood, Goal } from './core.js';
 
 // ── Phrases ── "بيضتين وكوب حليب و100 جرام رز" → items
 const GRAMS = { gram: 1, ml: 1, kilogram: 1000, liter: 1000, cup: 200, tablespoon: 15, teaspoon: 5, slice: 28, plate: 300, can: 330 };
@@ -220,27 +220,27 @@ export const Coach = {
   week(j, day = Day.key()) {
     const days = Day.last(7, day), logged = days.map(d => j.summary(d)).filter(s => s.entries.length), n = logged.length, out = [];
     const say = (tone, title, body) => out.push({ tone, title, body });
-    if (n < 2) { say('info', L('نحتاج بيانات أكثر'), L('سجّل أكلك يومين على الأقل هذا الأسبوع ويطلع لك التحليل.')); return out; }
+    if (n < 2) { say('info', L('نحتاج بيانات أكثر'), L('سجّل أكلك يومين على الأقل هذا الأسبوع ويطلع لك التحليل')); return out; }
     const avg = scale(total(logged.map(s => s.food)), 1 / n), goal = scale(total(logged.map(s => s.goal.target)), 1 / n), a = k => avg[k] ?? 0;
     const diff = avg.calories - goal.calories;
-    if (Math.abs(diff) <= goal.calories * 0.07) say('good', L('سعراتك قريبة من هدفك'), L('متوسطك %@ سعرة، وهدفك %@.', Fmt.big(avg.calories), Fmt.big(goal.calories)));
+    if (Math.abs(diff) <= goal.calories * 0.07) say('good', L('سعراتك قريبة من هدفك'), L('متوسطك %@ سعرة، وهدفك %@', Fmt.big(avg.calories), Fmt.big(goal.calories)));
     else {
       const top = j.topFoods('calories', days, 1)[0];
-      if (diff > 0) say('warn', L('فوق هدف السعرات'), L('متوسطك %@ سعرة، أعلى من هدفك بـ%@.', Fmt.big(avg.calories), Fmt.big(diff)) + ' ' + (top ? L('أكبر مصدر هو %@ (%@ سعرة بالأسبوع).', top.name, Fmt.big(top.amount)) : ''));
-      else say('warn', L('تحت هدف السعرات'), L('متوسطك %@ سعرة، أقل من هدفك بـ%@.', Fmt.big(avg.calories), Fmt.big(-diff)) + ' ' + L('الأكل القليل جدًا يصعّب الاستمرار، زد وجبة خفيفة.'));
+      if (diff > 0) say('warn', L('فوق هدف السعرات'), sentences(L('متوسطك %@ سعرة، أعلى من هدفك بـ%@', Fmt.big(avg.calories), Fmt.big(diff)), top && L('أكبر مصدر هو %@ (%@ سعرة بالأسبوع)', top.name, Fmt.big(top.amount))));
+      else say('warn', L('تحت هدف السعرات'), sentences(L('متوسطك %@ سعرة، أقل من هدفك بـ%@', Fmt.big(avg.calories), Fmt.big(-diff)), L('الأكل القليل جدًا يصعّب الاستمرار، زد وجبة خفيفة')));
     }
-    if (a('protein') < goal.protein * 0.85) say('warn', L('بروتينك ناقص'), L('متوسطك %@غ من %@غ. 120غ صدر دجاج تعطيك حوالي 37غ.', Fmt.int(a('protein')), Fmt.int(goal.protein)));
-    else say('good', L('بروتينك ممتاز'), L('متوسطك %@غ يوميًا.', Fmt.int(a('protein'))));
-    if (a('fiber') < goal.fiber * 0.7) say('warn', L('أليافك قليلة'), L('متوسطك %@غ من %@غ. زد العدس والخضار وخبز البر.', Fmt.int(a('fiber')), Fmt.int(goal.fiber)));
-    if (a('sodium') > goal.sodium) { const top = j.topFoods('sodium', days, 1)[0]; say('warn', L('صوديوم مرتفع'), L('متوسطك %@ ملغ.', Fmt.int(a('sodium'))) + ' ' + (top ? L('أكثره من %@.', top.name) : '')); }
+    if (a('protein') < goal.protein * 0.85) say('warn', L('بروتينك ناقص'), L('متوسطك %@غ من %@غ. 120غ صدر دجاج تعطيك حوالي 37غ', Fmt.int(a('protein')), Fmt.int(goal.protein)));
+    else say('good', L('بروتينك ممتاز'), L('متوسطك %@غ يوميًا', Fmt.int(a('protein'))));
+    if (a('fiber') < goal.fiber * 0.7) say('warn', L('أليافك قليلة'), L('متوسطك %@غ من %@غ. زد العدس والخضار وخبز البر', Fmt.int(a('fiber')), Fmt.int(goal.fiber)));
+    if (a('sodium') > goal.sodium) { const top = j.topFoods('sodium', days, 1)[0]; say('warn', L('صوديوم مرتفع'), sentences(L('متوسطك %@ ملغ', Fmt.int(a('sodium'))), top && L('أكثره من %@', top.name))); }
     const water = logged.reduce((t, s) => t + s.log.waterMl, 0) / n, want = j.settings.waterGoalMl;
-    if (water < want * 0.7) say('info', L('اشرب ماء أكثر'), L('متوسطك %@ مل من %@ مل.', Fmt.int(water), Fmt.int(want)));
+    if (water < want * 0.7) say('info', L('اشرب ماء أكثر'), L('متوسطك %@ مل من %@ مل', Fmt.int(water), Fmt.int(want)));
     const w = j.measures('weight').filter(m => m.date >= Day.add(day, -28) && m.date <= day), first = w[0], end = w.at(-1), span = w.length > 1 ? Day.between(first.date, end.date) : 0;
     if (span >= 7) {
       const rate = (end.value - first.value) / span * 7, plan = j.profile.weeklyKg, ok = Math.abs(rate - plan) <= 0.25;
-      say(ok ? 'good' : 'info', ok ? L('وزنك ماشي حسب الخطة') : L('وزنك يتغير بغير المعدل المطلوب'), L('معدلك %@ كغ بالأسبوع، والمطلوب %@.', Fmt.num(rate, 2), Fmt.num(plan, 2)));
+      say(ok ? 'good' : 'info', ok ? L('وزنك ماشي حسب الخطة') : L('وزنك يتغير بغير المعدل المطلوب'), L('معدلك %@ كغ بالأسبوع، والمطلوب %@', Fmt.num(rate, 2), Fmt.num(plan, 2)));
     }
-    if (n < 6) say('info', L('سجّلت %@ من 7 أيام', n), L('كل ما زادت أيام التسجيل صار المتوسط أدق.'));
+    if (n < 6) say('info', L('سجّلت %@ من 7 أيام', n), L('كل ما زادت أيام التسجيل صار المتوسط أدق'));
     return out;
   },
   /** Sent to Claude with a question, only when the user has saved a key. */
@@ -250,7 +250,7 @@ export const Coach = {
     return `الجنس: ${p.sex === 'male' ? 'ذكر' : 'أنثى'}، العمر: ${Goal.age(p.birth)}، الطول: ${Fmt.num(p.heightCm)} سم، الوزن: ${Fmt.num(j.weight())} كغ، الوزن المستهدف: ${Fmt.num(p.goalWeightKg)} كغ، المعدل المطلوب: ${Fmt.num(p.weeklyKg, 2)} كغ أسبوعيًا.
 هدف اليوم: ${line(s.goal.target)}.
 أكل اليوم: ${line(s.food)}. الأصناف: ${s.entries.map(e => e.portion?.food.name ?? 'إضافة سريعة').join('، ')}.
-متوسط آخر 7 أيام (${a.logged} أيام مسجلة): ${line(a.average)}.`;
+متوسط آخر 7 أيام (${a.logged} أيام مسجلة): ${line(a.average)}`;
   },
 };
 

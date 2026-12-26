@@ -22,7 +22,7 @@ const cell = v => (v == null ? '' : typeof v === 'number' ? String(+v.toFixed(2)
 const nutrients = 'calories,protein,fat,carbs,fiber,sugar,saturatedFat,transFat,cholesterol,sodium,potassium,calcium,iron,vitaminC,vitaminA';
 const pack = (file, where) => {
   const rows = db.prepare(`select ref,name,name_en,brand,src,pop,serving,grams,${nutrients} from food where ${where} order by id`).all();
-  writeFileSync(join(dist, 'data', file), gzipSync(rows.map(r => { const v = Object.values(r); if (r.src === 3) v[0] = r.ref.replace(/^off:/, ''); return v.map(cell).join('\t').replace(/\t+$/, m => m); }).join('\n'), { level: 9 }));
+  writeFileSync(join(dist, 'data', file), gzipSync(rows.map(r => { const v = Object.values(r); for (const i of [1, 2]) v[i] = v[i]?.replace(/(?<!\.)\.$/, ''); if (r.src === 3) v[0] = r.ref.replace(/^off:/, ''); return v.map(cell).join('\t').replace(/\t+$/, m => m); }).join('\n'), { level: 9 }));
   return rows;
 };
 const basics = pack('basics.bin', 'src<3');

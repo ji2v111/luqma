@@ -31,6 +31,19 @@ public func L(_ p: Phrase) -> String {
 /// For text that is stored or listed in Arabic, such as exercise names. Text the user typed passes through unchanged.
 public func tr(_ s: String) -> String { Lang.isEnglish ? Lang.table[s] ?? s : s }
 
+/// Text on screen ends without a full stop, so sentences that meet get theirs here and the last one stays open.
+public func sentences(_ parts: String...) -> String { parts.map(\.undotted).filter { !$0.isEmpty }.joined(separator: ". ") }
+extension String {
+    /// Without the full stop at the end of each line, for text that others wrote. "..." stays.
+    public var undotted: String {
+        components(separatedBy: "\n").map { line in
+            var l = Substring(line); while l.last?.isWhitespace == true { l.removeLast() }
+            let marks = l.hasSuffix("**") ? "**" : ""; l.removeLast(marks.count)
+            return l.hasSuffix(".") && !l.hasSuffix("..") ? l.dropLast() + marks : line
+        }.joined(separator: "\n")
+    }
+}
+
 extension Food {
     public var title: String { guard Lang.isEnglish else { return name }; let t = tr(name); return t != name ? t : nameEn ?? name }
 }

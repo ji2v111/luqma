@@ -21,9 +21,9 @@ export function AINotice({ e, retry, fix }) {
 export function AIView({ nav }) {
   const mine = AIKeys.list, on = AIKeys.active, rest = PROVIDERS.filter(p => !mine.some(a => a.id === p.id));
   return html`<${Page} t=${L('الذكاء الاصطناعي')} nav=${nav}><${Form}>
-    ${mine.length > 0 && html`<${Section} t=${L('مزودوك')} foot=${L('المختار هو اللي يجاوبك في المدرب ويقرأ صورك.')}>${mine.map(a => html`<div class="line airow" key=${a.id}><button class="main" role="radio" aria-checked=${a.id === on.id} onClick=${() => { AIKeys.use(a.id); refresh(); }}><${Badge} id=${a.id} /><span class="grow"><b>${titleOf(a)}</b><small dir="ltr">${a.model}</small></span><i class=${cx('radio', a.id === on.id && 'on')}><${Icon} n="check" s=${14} /></i></button><button class="ic" aria-label=${L('إعدادات %@', titleOf(a))} onClick=${() => nav.page(AISetup, { id: a.id })}><${Icon} n="gear" s=${20} /></button></div>`)}<//>`}
+    ${mine.length > 0 && html`<${Section} t=${L('مزودوك')} foot=${L('المختار هو اللي يجاوبك في المدرب ويقرأ صورك')}>${mine.map(a => html`<div class="line airow" key=${a.id}><button class="main" role="radio" aria-checked=${a.id === on.id} onClick=${() => { AIKeys.use(a.id); refresh(); }}><${Badge} id=${a.id} /><span class="grow"><b>${titleOf(a)}</b><small dir="ltr">${a.model}</small></span><i class=${cx('radio', a.id === on.id && 'on')}><${Icon} n="check" s=${14} /></i></button><button class="ic" aria-label=${L('إعدادات %@', titleOf(a))} onClick=${() => nav.page(AISetup, { id: a.id })}><${Icon} n="gear" s=${20} /></button></div>`)}<//>`}
     <section class="sec"><header><h3>${mine.length ? L('أضف مزودًا ثانيًا') : L('اختر المزود اللي عندك')}</h3></header><div class="aigrid">${rest.map((p, i) => html`<button class="aitile rise" key=${p.id} style=${{ animationDelay: Math.min(i, 12) * 25 + 'ms' }} onClick=${() => nav.page(AISetup, { id: p.id })}><${Badge} id=${p.id} s=${46} /><b class="one">${p.name || L('مزود آخر')}</b></button>`)}</div>
-      <p class="foot">${L('المفتاح ينحفظ في جهازك فقط، والطلب يروح منه للمزود مباشرة لما تطلب أنت. الاستخدام على حسابك عند المزود.')}</p></section><//><//>`;
+      <p class="foot">${L('المفتاح ينحفظ في جهازك فقط، والطلب يروح منه للمزود مباشرة لما تطلب أنت. الاستخدام على حسابك عند المزود')}</p></section><//><//>`;
 }
 
 /** Key first; the app checks it, reads the models it may use and picks a good one. */
@@ -50,16 +50,16 @@ export function AISetup({ nav, id }) {
   const remove = async () => { if (await ask({ title: L('نحذف مفتاح %@ من جهازك؟', titleOf(a)), ok: L('حذف المفتاح'), bad: true })) { AIKeys.remove(id); nav.close(); refresh(); } };
   const shown = (models ?? []).filter(m => m.toLowerCase().includes(find.trim().toLowerCase())), ready = clean.key || other;
   return html`<${Page} t=${p.name || L('مزود آخر')} nav=${nav} foot=${models && html`<${Btn} disabled=${busy || !clean.model} onClick=${save}>${busy ? html`<${Spin} />` : L('جرّبه واحفظ')}<//>`}><${Form}>
-    <${Rise} cls="aihead"><${Badge} id=${id} s=${84} /><p class="mute">${other ? L('أي خدمة تتكلم بصيغة OpenAI: سيرفرك الخاص أو مزود ما هو بالقائمة.') : L('انسخ مفتاحك من حسابك في %@ والصقه هنا.', p.name)}</p><//>
+    <${Rise} cls="aihead"><${Badge} id=${id} s=${84} /><p class="mute">${other ? L('أي خدمة تتكلم بصيغة OpenAI: سيرفرك الخاص أو مزود ما هو بالقائمة') : L('انسخ مفتاحك من حسابك في %@ والصقه هنا', p.name)}</p><//>
     <${Section}>${other && html`<${Field} v=${a.name} on=${put('name')} placeholder=${L('اسم المزود')} aria-label=${L('اسم المزود')} /><${Field} ltr v=${a.base} on=${put('base')} type="url" autocomplete="off" placeholder="https://…/v1" aria-label=${L('عنوان API')} />`}
       <${Field} ltr v=${a.key} on=${put('key')} type="password" autocomplete="off" placeholder=${L('المفتاح')} aria-label=${L('المفتاح')} />
       ${p.keys && html`<${Act} icon="link" href=${p.keys}>${L('افتح صفحة المفاتيح')}<//>`}
       ${!models && html`<${Act} icon="check" disabled=${busy || !ready || (other && !clean.base)} on=${check}>${busy ? html`<${Spin} />` : L('تحقق من المفتاح')}<//>`}<//>
     ${err && html`<${AINotice} e=${err} retry=${models ? save : check} />`}
-    ${models && html`<${Section} t=${L('النموذج')} end=${models.length ? L('%@ متاح', models.length) : null} foot=${L('لقراءة الصور اختر نموذجًا يدعمها.')}>
+    ${models && html`<${Section} t=${L('النموذج')} end=${models.length ? L('%@ متاح', models.length) : null} foot=${L('لقراءة الصور اختر نموذجًا يدعمها')}>
       ${models.length > 8 && html`<${Field} ltr v=${find} on=${setFind} placeholder=${L('ابحث باسم النموذج')} aria-label=${L('ابحث باسم النموذج')} />`}
       ${models.length === 0 ? html`<${Field} ltr v=${a.model} on=${put('model')} autocomplete="off" placeholder=${L('اسم النموذج')} aria-label=${L('اسم النموذج')} />`
         : [...new Set([a.model, ...shown])].filter(Boolean).slice(0, 30).map(m => html`<button class="line model" key=${m} role="radio" aria-checked=${m === a.model} onClick=${() => put('model')(m)}><span class="grow one" dir="ltr">${m}</span><i class=${cx('radio', m === a.model && 'on')}><${Icon} n="check" s=${14} /></i></button>`)}
-      ${shown.length > 30 && html`<p class="line mute s">${L('اكتب جزء من الاسم لتشوف الباقي.')}</p>`}<//>`}
+      ${shown.length > 30 && html`<p class="line mute s">${L('اكتب جزء من الاسم لتشوف الباقي')}</p>`}<//>`}
     ${old && html`<${Section}><${Act} bad icon="trash" on=${remove}>${L('حذف المفتاح')}<//><//>`}<//><//>`;
 }
