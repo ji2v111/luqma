@@ -642,6 +642,8 @@ struct FoodRow: View {
     @Environment(AppModel.self) private var model
     var name: String, detail: String, nutrients: Nutrients
     var plate: String?? = nil
+    /// Tapping the row changes the amount, which a pencil says.
+    var edit = false
     /// Logs the food, then calls back so the check shows only once it is really in the diary.
     var add: ((@escaping () -> Void) -> Void)?
     @State private var done = false
@@ -650,7 +652,13 @@ struct FoodRow: View {
             if let plate { Plate(plate, 46) }
             VStack(alignment: .leading, spacing: 4) {
                 Text(name).lq(16, .semi, .ink).lineLimit(2).multilineTextAlignment(.leading)
-                HStack(spacing: 8) { MacroStrip(n: nutrients); Text(detail).lq(13, .regular, .mute).lineLimit(1) }
+                HStack(spacing: 8) {
+                    MacroStrip(n: nutrients)
+                    if edit {
+                        HStack(spacing: 6) { Text(detail).lineLimit(1); Icon("note-pencil", 16) }.font(.lq(13, .semi)).foregroundStyle(Color.brand)
+                            .padding(.horizontal, 11).frame(minHeight: 28).background(Color.brandSoft, in: Capsule())
+                    } else { Text(detail).lq(13, .regular, .mute).lineLimit(1) }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(model.energy(nutrients.calories)).lq(17, .semi, .ink)
@@ -665,6 +673,7 @@ struct FoodRow: View {
     }
 }
 extension FoodRow {
+    init(edit p: Portion) { self.init(name: p.food.title, detail: p.amountText, nutrients: p.nutrients, plate: .some(Dishes.kind(p.food)), edit: true) }
     init(_ p: Portion, add: ((@escaping () -> Void) -> Void)? = nil) {
         self.init(name: p.food.title, detail: [p.amountText, p.food.brand.map(tr) ?? (p.food.source == .usda ? nil : p.food.source.label)].compactMap { $0 }.joined(separator: L("، ")), nutrients: p.nutrients, plate: .some(Dishes.kind(p.food)), add: add)
     }

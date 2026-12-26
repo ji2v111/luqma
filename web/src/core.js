@@ -97,7 +97,10 @@ export function servingLabel(l) {
 }
 export const portion = (food, servingIndex = 0, quantity = 1, id = newID()) => ({ id, food, servingIndex, quantity });
 export const amount = p => scale(p.food.nutrients, (p.food.servings[p.servingIndex]?.multiplier ?? 1) * p.quantity);
+/** An estimated weight is opened in grams, so it can be corrected gram by gram. */
+export const weighed = f => { const g = gramIndex(f); return g < 0 ? portion(f) : portion(f, g, Math.round(f.servings[0].multiplier / f.servings[g].multiplier)); };
 export function amountText(p) {
+  if (p.food.servings[p.servingIndex]?.label === 'غرام') return L('%@ غ', Fmt.num(p.quantity));
   const l = servingLabel(p.food.servings[p.servingIndex]?.label ?? 'حصة');
   return p.quantity === 1 ? l : l === '100 غ' || l === '100 g' ? `${Fmt.num(p.quantity * 100)}${l.slice(3)}` : `${Fmt.num(p.quantity, 2)} × ${l}`;
 }

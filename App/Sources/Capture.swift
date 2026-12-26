@@ -483,7 +483,7 @@ struct PhotoView: View {
                 var seen = Set<String>()
                 foods = try await Self.labels(small).compactMap { FoodLabels.food($0, model.foods) }.filter { seen.insert($0.id).inserted }
             }
-            if foods.isEmpty { error = product ? L("ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة.") : L("ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.") } else { animate { items = foods.map { Portion(food: $0) } } }
+            if foods.isEmpty { error = product ? L("ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة.") : L("ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.") } else { animate { items = foods.map(Portion.weighed) } }
         } catch let e as AIFailure { animate { failure = e } } catch is CancellationError {} catch { self.error = L("تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.") }
     }
 

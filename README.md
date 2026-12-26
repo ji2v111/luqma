@@ -8,6 +8,8 @@
 
 يوميات أكل وماء وتمارين ووزن بالعربي والإنجليزي. نسختان بنفس التصميم والوظائف: **تطبيق آيفون** بـ Swift وSwiftUI، و**تطبيق ويب** يتثبت على أي جهاز ويشتغل كاملًا بدون إنترنت. بياناتك في جهازك، والتسجيل ما يحتاج حساب.
 
+**[افتح لقمة الآن](https://luqma-71e.pages.dev)** · [ثبّتها على جهازك](docs/INSTALL-WINDOWS.md) · [اربطها مع Claude](docs/DEPLOY-CLOUDFLARE.md)
+
 ![اليوم وإضافة الفطور والبحث وتفاصيل الصنف](docs/images/ar-log.jpg)
 
 > **حالة المشروع:** نسخة الويب جاهزة ومختبرة في متصفح Chromium. تطبيق الآيفون ينبني على ماك، وتشغيله على محاكي iOS جزء من اختبارات كل رفع. ما تجرب بعد على جوال فعلي. الصور هنا لقطات حقيقية من نسخة الويب ببيانات تجريبية.
@@ -51,8 +53,9 @@
 
 ## التشغيل والتركيب
 
-- **نسخة الويب والكونيكتور:** [النشر على Cloudflare](docs/DEPLOY-CLOUDFLARE.md) من المتصفح بدون أوامر.
-- **تطبيق الآيفون من ويندوز:** [خطوات AltStore](docs/INSTALL-WINDOWS.md). مع حساب Apple المجاني يحتاج تجديدًا كل 7 أيام، والحساب المدفوع (99 دولار في السنة) مدته سنة.
+- **نسخة الويب:** افتح [لقمة](https://luqma-71e.pages.dev) و[أضفها لشاشتك الرئيسية](docs/INSTALL-WINDOWS.md#1-نسخة-الويب). بدون حساب ولا سيرفر.
+- **كونيكتور Claude (اختياري):** [سو سيرفرك الخاص على Cloudflare](docs/DEPLOY-CLOUDFLARE.md)، خطوات بالصور وبدون أوامر.
+- **تطبيق الآيفون من ويندوز:** [خطوات AltStore](docs/INSTALL-WINDOWS.md#2-تطبيق-الآيفون-من-ويندوز-عن-طريق-altstore). مع حساب Apple المجاني يحتاج تجديدًا كل 7 أيام، والحساب المدفوع (99 دولار في السنة) مدته سنة.
 
 ## الأوفلاين والمزامنة
 
@@ -74,7 +77,7 @@ flowchart LR
 ## الخصوصية
 
 - ما فيه إعلانات ولا أدوات تتبع.
-- السيرفر اختياري ولك أنت. الصور تنحذف منه أول ما تنقرا أو بعد 24 ساعة، والباقي بعد 7 أيام. [التفاصيل](docs/DEPLOY-CLOUDFLARE.md#وش-يتخزن-في-السيرفر-وكم-يبقى)
+- السيرفر اختياري، وكل شخص يسوي سيرفره بنفسه. الصور تنحذف منه أول ما تنقرا أو بعد 24 ساعة، والباقي بعد 7 أيام. [التفاصيل](docs/DEPLOY-CLOUDFLARE.md#وش-يتخزن-في-السيرفر-وكم-يبقى)
 - مفاتيح الذكاء الاصطناعي (إذا أضفتها) تنحفظ في Keychain على الآيفون وفي المتصفح على الويب، وكل مفتاح ما ينرسل إلا لمزوده، وما يدخل في النسخة الاحتياطية.
 - على الآيفون صورة الوجبة تتحلل في الجوال. ما تنرسل لمزود أو لـ Claude إلا لما تطلب.
 - صور التقدم تبقى في جهازك، وتدخل في ملف النسخة الاحتياطية اللي تحفظه أنت.
@@ -143,6 +146,8 @@ swift test --package-path Packages/LuqmaCore
 
 A diary for food, water, exercise and weight, in Arabic and English. There are two versions with the same design and features: an **iPhone app** in Swift and SwiftUI, and a **web app** that installs on any device and works fully offline. Your data stays on your device, and logging needs no account.
 
+**[Open Luqma now](https://luqma-71e.pages.dev)** · [Install it](docs/INSTALL-WINDOWS.en.md) · [Connect it to Claude](docs/DEPLOY-CLOUDFLARE.en.md)
+
 ![Today, adding breakfast, search and food details](docs/images/en-log.jpg)
 
 > **Project status:** the web app is ready and tested in Chromium. The iPhone app is built on a Mac, and every push runs it on the iOS simulator. It has not been tried on a physical iPhone yet. The images are real captures of the web app with sample data.
@@ -186,8 +191,9 @@ A diary for food, water, exercise and weight, in Arabic and English. There are t
 
 ## Running and installing
 
-- **Web app and connector:** [deploy on Cloudflare](docs/DEPLOY-CLOUDFLARE.en.md) from the browser, with no commands.
-- **iPhone app from Windows:** [AltStore steps](docs/INSTALL-WINDOWS.en.md). A free Apple account needs renewing every 7 days; a paid one ($99 a year) lasts a year.
+- **Web app:** open [Luqma](https://luqma-71e.pages.dev) and [add it to your home screen](docs/INSTALL-WINDOWS.en.md#1-the-web-app). No account and no server.
+- **Claude connector (optional):** [create your own server on Cloudflare](docs/DEPLOY-CLOUDFLARE.en.md), with pictures and no commands.
+- **iPhone app from Windows:** [AltStore steps](docs/INSTALL-WINDOWS.en.md#2-the-iphone-app-from-windows-through-altstore). A free Apple account needs renewing every 7 days; a paid one ($99 a year) lasts a year.
 
 ## Offline and sync
 
@@ -209,7 +215,7 @@ flowchart LR
 ## Privacy
 
 - No ads and no trackers.
-- The server is optional and yours. Photos are deleted from it once read or after 24 hours, and everything else after 7 days. [Details](docs/DEPLOY-CLOUDFLARE.en.md#what-the-server-keeps-and-for-how-long)
+- The server is optional, and each person runs their own. Photos are deleted from it once read or after 24 hours, and everything else after 7 days. [Details](docs/DEPLOY-CLOUDFLARE.en.md#what-the-server-keeps-and-for-how-long)
 - AI keys, if you add any, are kept in the Keychain on iPhone and in the browser on the web. Each key is sent only to its own provider and is left out of backups.
 - On iPhone, a meal photo is analysed on the phone. It goes to a provider or to Claude only when you ask.
 - Progress photos stay on your device, and are included in the backup file you save yourself.

@@ -169,6 +169,10 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(p.line("½ cup oats"), .init(quantity: 0.5, unit: .cup, query: "oats"))
         XCTAssertEqual(p.parse("دجاج ورز").map(\.query), ["دجاج", "رز"])
     }
+    func testEstimatedWeightOpensInGrams() {
+        let f = Food.per100g(id: "ai:1", name: "شاورما دجاج", nutrients: Nutrients(calories: 200), serving: "الكمية المقدرة", grams: 350, source: .ai), p = Portion.weighed(f)
+        XCTAssertEqual(p.amountText, "350 غ"); XCTAssertEqual(p.nutrients.calories, 700, accuracy: 0.01)
+    }
     /// The same list is in web.test.js.
     func testMisheardNames() {
         for (said, want) in [("كبسه دجاد", "كبسة دجاج"), ("شاور ما دجاج", "شاورما دجاج"), ("تميز", "تميس"), ("شكشوكا", "شكشوكة"), ("فول مدمص", "فول مدمس"), ("زبادي يونانى", "زبادي يوناني"), ("chiken kabsa", "كبسة دجاج")] { XCTAssertEqual(db.meant(said)?.name, want, said) }

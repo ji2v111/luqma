@@ -8,6 +8,18 @@
     "deploy": "npm run build && wrangler deploy",
     "test": "node --test server/test/server.test.js server/test/goals.test.js"
   },
-  "engines": { "node": ">=22" },
-  "devDependencies": { "miniflare": "^5.20261217.1", "wrangler": "^4.177.0" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "miniflare": "^5.20261217.1",
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "OWNER_CODE": {
+        "description": "A code of your own, 12 characters or more and used nowhere else. Luqma asks for it when you link a device. / رمز من عندك، 12 حرفًا أو أكثر."
+      }
+    }
+  }
 }

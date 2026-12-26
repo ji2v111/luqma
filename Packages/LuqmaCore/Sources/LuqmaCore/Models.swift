@@ -70,9 +70,15 @@ public struct Portion: Codable, Hashable, Identifiable, Sendable {
     public init(id: String = newID(), food: Food, servingIndex: Int = 0, quantity: Double = 1) {
         self.id = id; self.food = food; self.servingIndex = servingIndex; self.quantity = quantity
     }
+    /// An estimated weight is opened in grams, so it can be corrected gram by gram.
+    public static func weighed(_ f: Food) -> Portion {
+        guard let g = f.gramServingIndex else { return Portion(food: f) }
+        return Portion(food: f, servingIndex: g, quantity: (f.servings[0].multiplier / f.servings[g].multiplier).rounded())
+    }
     public var nutrients: Nutrients { food.nutrients(serving: servingIndex, quantity: quantity) }
     public var amountText: String {
         let s = food.servings.indices.contains(servingIndex) ? food.servings[servingIndex] : Serving(label: "حصة", multiplier: 1)
+        if s.label == "غرام" { return L("\(Fmt.num(quantity)) غ") }
         if quantity == 1 { return s.title }
         return s.label == "100 غ" ? L("\(Fmt.num(quantity * 100)) غ") : "\(Fmt.num(quantity, 2)) × \(s.title)"
     }

@@ -114,11 +114,12 @@ export const Segments = ({ items, pick, on, label }) => {
 
 // ── Food rows ──
 export const portionDetail = p => [amountText(p), p.food.brand ? tr(p.food.brand) : (p.food.source === 'usda' ? null : tr(SOURCE[p.food.source] ?? ''))].filter(Boolean).join(L('، '));
-export function FoodRow({ p, name, detail, n, food, add, open, noPlate }) {
+/** `edit`: tapping the row changes the amount, which a pencil says. */
+export function FoodRow({ p, name, detail, n, food, add, open, noPlate, edit }) {
   const [done, set] = useState(false), nut = n ?? amount(p), t = name ?? title(p.food), f = food === undefined ? p?.food : food;
   return html`<div class="food">
-    <button class="main" onClick=${open}>${!noPlate && html`<${Plate} food=${f} s=${46} />`}
-      <span class="grow"><b class="two">${t}</b><span class="sub"><${MacroStrip} n=${nut} /><span class="one">${detail ?? portionDetail(p)}</span></span></span>
+    <button class="main" aria-label=${edit ? L('عدّل كمية %@', t) : undefined} onClick=${open}>${!noPlate && html`<${Plate} food=${f} s=${46} />`}
+      <span class="grow"><b class="two">${t}</b><span class="sub"><${MacroStrip} n=${nut} />${edit ? html`<span class="amt"><span class="one">${amountText(p)}</span><${Icon} n="note-pencil" s=${16} /></span>` : html`<span class="one">${detail ?? portionDetail(p)}</span>`}</span></span>
       <strong>${app.energy(nut.calories)}</strong></button>
     ${add && html`<button class=${cx('plus', done && 'done')} aria-label=${L('أضف %@', t)} onClick=${e => { e.stopPropagation(); add(); set(true); buzz(14); }}><${Round} n=${done ? 'check' : 'plus'} bg=${done ? 'var(--brand)' : 'var(--soft)'} fg=${done ? 'var(--on)' : 'var(--brand)'} /></button>`}</div>`;
 }
