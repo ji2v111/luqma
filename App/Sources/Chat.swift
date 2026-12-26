@@ -37,6 +37,10 @@ final class CoachChat {
         turns = Array(turns.suffix(40))
         if turns.isEmpty { UserDefaults.standard.removeObject(forKey: "chat") } else if let d = try? JSONEncoder().encode(turns) { UserDefaults.standard.set(d, forKey: "chat") }
     }
+    func offer(_ r: Recipe) {
+        var t = ChatTurn(user: false, text: L("وش تبغى أغير في \(r.name)؟")); t.made = [r]
+        turns.append(t); keep()
+    }
     func update(_ id: String, _ f: (inout ChatTurn) -> Void) { if let i = turns.firstIndex(where: { $0.id == id }) { f(&turns[i]); keep() } }
 
     /// The questions and answers that a new question may lean on.
@@ -110,7 +114,8 @@ final class CoachChat {
             }
             let r = try await AIStore.send(key, AI.recipe(key, q, env, from: from)), got = try AI.recipes(key, r.data, status: r.status, after: r.after, env)
             t = say(got.text.isEmpty ? L("هذي وصفتك، راجعها قبل ما تضيفها") : got.text)
-            t.made = got.made; t.ai = key.title; t.tokens = AI.tokens(r.data)
+            t.made = got.made; if t.made.count == 1, let old = from?.recipe, model.keeps(old) { t.made[0].was = old.id }
+            t.ai = key.title; t.tokens = AI.tokens(r.data)
         case .ask:
             let f = try Ask.facts(q, env), found = f.found
             guard let key else {
@@ -133,13 +138,21 @@ extension AppModel {
     /// What the coach may look at: the app's foods and recipes, the user's day, and what they do not eat.
     func askEnv() -> AskEnv {
         let o = PlanChoices.load(), no = PlanRules.banned(o.out, in: ingredientNames), own = myRecipes.filter { c in no.isEmpty || !c.recipe.ingredients.contains { no.contains($0.food.name) } }
-        return AskEnv(db: foods, catalog: own + suited, journal: journal, left: left, out: o.out, mine: read([CustomFood]()) { try $0.store.all(CustomFood.self) }.map(\.food), kitchens: o.kitchens, index: askIndex)
+        return AskEnv(db: foods, catalog: own + suited + sharedRecipes.filter { c in no.isEmpty || !c.recipe.ingredients.contains { no.contains($0.food.name) } }, journal: journal, left: left, out: o.out, mine: read([CustomFood]()) { try $0.store.all(CustomFood.self) }.map(\.food), kitchens: o.kitchens, index: askIndex)
+    }
+    /// A saved recipe of the coach changes only by asking for it: the new one takes its place when it is added.
+    func tweak(_ r: Recipe) { chat.offer(r); askCoach(L("خلها "), type: true) }
+    /// Adds a recipe the user has read, and shares it when it is the coach's own.
+    func keep(_ r: Recipe) -> Bool {
+        let ok = change(L("انضافت لوصفاتك")) { j in try j.store.save(r); if let id = r.was, let old = try j.store.get(Recipe.self, id) { try j.store.delete(old) } }
+        if ok { shared.add(r) }
+        return ok
     }
     /// Opens the chat from anywhere, with a question to send or to finish typing.
     func askCoach(_ q: String, type: Bool = false) {
         tab = .coach
         if type { chat.draft = q } else { chat.send(q, self) }
     }
-    func recipe(_ id: String) -> CatalogRecipe? { catalog.first { $0.id == id } ?? myRecipes.first { $0.id == id } }
+    func recipe(_ id: String) -> CatalogRecipe? { catalog.first { $0.id == id } ?? myRecipes.first { $0.id == id } ?? shared.list.first { $0.id == id } }
     func keeps(_ r: Recipe) -> Bool { read(false) { try $0.store.get(Recipe.self, r.id) != nil } }
 }

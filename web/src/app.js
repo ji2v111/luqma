@@ -1,5 +1,6 @@
 import { html, render, useState, useEffect, useLayoutEffect, useRef, Icon, Sky, Btn, Dialog, Menu, cx, buzz, forward, still } from './ui.js';
 import { L, Day, newID, portion, toRef, Lang } from './core.js';
+import { Shared } from './shared.js';
 import { app, Nav, Cloud, Prefs, setPaint, refresh } from './state.js';
 import { Onboarding } from './onboarding.js';
 import { Today, QuickAdd } from './today.js';
@@ -107,7 +108,8 @@ async function worker() {
   const q = new URLSearchParams(location.search), local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if (local && q.has('still')) document.documentElement.classList.add('still');
   if (Prefs.get('saved')) app.saved = 1;
-  try { await app.start(); } catch (e) {
+  app.sharedList = () => Shared.list;
+  try { await app.start(); Shared.start(); } catch (e) {
     console.error(e);
     document.getElementById('app').innerHTML = '<div class="fail"><h2></h2><p></p></div>';
     document.querySelector('.fail h2').textContent = L('تعذر فتح البيانات'); document.querySelector('.fail p').textContent = L('تأكد إن المتصفح مو في وضع التصفح الخاص وفيه مساحة، ثم افتح الصفحة من جديد');

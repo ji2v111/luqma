@@ -1,0 +1,124 @@
+# code | Arabic | English
+# {0} {1} {2} the lists of ingredients in order, {ب1} the same after "with", {n} {m} minutes, {h} hours, {t} oven heat, {w} water or oil by cups (c) and spoons (s), {x} a count
+wash|اغسل {0} وصفّ الماء|Wash {0} and drain
+soak|انقع {0} {n} وصفّ الماء|Soak {0} for {n}, then drain
+soakh|انقع {0} {h} وصفّ الماء|Soak {0} for {h}, then drain
+soakw|انقع {0} في {w} ماء دافئ {n}|Soak {0} in {w} warm water for {n}
+chop|قطّع {0} قطعًا صغيرة|Chop {0} into small pieces
+slice|قطّع {0} شرائح|Slice {0}
+cube|قطّع {0} مكعبات|Cut {0} into cubes
+big|قطّع {0} قطعًا كبيرة|Cut {0} into large pieces
+halve|اقسم {0} أنصافًا|Halve {0}
+mince|افرم {0} فرمًا ناعمًا|Finely chop {0}
+grate|ابشر {0}|Grate {0}
+crush|اهرس {0} هرسًا خشنًا|Roughly mash {0}
+mash|اهرس {0} لين ينعم القوام|Mash {0} until smooth
+grind|اطحن {0} طحنًا خشنًا|Coarsely grind {0}
+juice|اعصر {0}|Juice {0}
+hollow|جوّف {0} بالملعقة واترك الأطراف سميكة|Hollow out {0} with a spoon, keeping the walls thick
+fry|شوّح {0} في {1} {n} على نار متوسطة|Sauté {0} in {1} for {n} over medium heat
+gold|حمّر {0} في {1} {n} إلى لون ذهبي|Brown {0} in {1} for {n} until golden
+caram|حمّر {0} في {1} {n} على نار هادئة إلى لون بني غامق|Cook {0} in {1} over low heat for {n} until deep brown
+sear|حمّر {0} في {1} {n} على نار عالية من كل الجهات|Sear {0} in {1} over high heat for {n} on all sides
+dfry|اقلِ {0} في {1} {n} على دفعات، ثم صفّ الزيت على ورق|Fry {0} in {1} for {n} in batches, then drain on paper
+melt|ذوّب {0} على نار هادئة|Melt {0} over low heat
+heat|سخّن {0} على نار متوسطة|Heat {0} over medium heat
+warm|سخّن {0} {n} على مقلاة جافة|Warm {0} for {n} in a dry pan
+toast|حمّص {0} {n} في مقلاة جافة لين تطلع الريحة|Toast {0} for {n} in a dry pan until fragrant
+otoast|حمّص {0} في الفرن على {t} {n} لين يقرمش|Toast {0} in the oven at {t} for {n} until crisp
+add|أضف {0}|Add {0}
+addn|أضف {0} وقلّب {n}|Add {0} and stir for {n}
+addw|أضف {0} مع {w} ماء|Add {0} with {w} water
+addb|أضف {0} على دفعات مع التحريك|Add {0} gradually while stirring
+season|تبّل {ب0}|Season with {0}
+pour|اسكب {0} فوق {1}|Pour {0} over {1}
+pourw|اسكب {w} ماء|Pour in {w} water
+boil|اغلِ {0} في {w} ماء {n}|Boil {0} in {w} water for {n}
+cook|اسلق {0} في ماء مملح {n} وصفّ الماء|Boil {0} in salted water for {n}, then drain
+cooke|اسلق {0} {n} من بداية الغليان ثم برّده في ماء بارد|Boil {0} for {n} from the first bubbles, then cool in cold water
+simmer|غطّ القدر واتركه على نار هادئة {n}|Cover the pot and simmer over low heat for {n}
+open|اتركه على نار متوسطة بدون غطاء {n} لين يثخن|Cook uncovered over medium heat for {n} until thick
+press|أغلق قدر الضغط واطبخه {n}|Close the pressure cooker and cook for {n}
+ricein|أضف {0} والماء يعلوه قليلًا، وغطّه على أهدأ نار {n}|Add {0} with the liquid just above it, cover and cook on the lowest heat for {n}
+ricew|اطبخ {0} مع {w} ماء ورشة ملح {n} على أهدأ نار|Cook {0} with {w} water and a pinch of salt for {n} on the lowest heat
+rest|ارفعه عن النار وغطّه {n} يرتاح|Take it off the heat and rest covered for {n}
+steam|اطبخ {0} على البخار {n}|Steam {0} for {n}
+thick|حرّك {0} على نار هادئة {n} لين يثخن القوام|Stir {0} over low heat for {n} until thick
+stir|استمر بالتحريك {n} على نار هادئة|Keep stirring for {n} over low heat
+eggs|اعمل فجوات واكسر فيها {0}، وغطّها {n}|Make wells, crack in {0} and cover for {n}
+scram|أضف {0} وحرّك بهدوء {n} لين يستوي|Add {0} and stir gently for {n} until set
+omel|اسكب {0} في المقلاة مع {1}، واتركه {n} على نار هادئة|Pour {0} into the pan with {1} and cook for {n} over low heat
+flip|اقلبه واتركه {n} على الجهة الثانية|Flip and cook for {n} on the other side
+bake|اخبز الصينية على {t} {n}|Bake the tray at {t} for {n}
+baket|اخبز {0} على {t} {n} إلى لون ذهبي|Bake {0} at {t} for {n} until golden
+roast|ادهن {0} {ب1} واشوِه في الفرن على {t} {n}|Coat {0} with {1} and roast at {t} for {n}
+foil|غطّ الصينية بقصدير وأدخلها فرنًا على {t} {n}|Cover the tray with foil and cook in the oven at {t} for {n}
+brown|اكشف الصينية وحمّر الوجه {n}|Uncover the tray and brown the top for {n}
+broil|حمّر الوجه تحت الشواية {n}|Brown the top under the grill for {n}
+grill|اشوِ {0} {n} مع التقليب|Grill {0} for {n}, turning
+char|اشوِ {0} على اللهب {n} لين يسود القشر، ثم قشّره|Char {0} over a flame for {n} until the skin blackens, then peel
+coal|دخّن القدر بفحمة صغيرة ونقطة زيت، وغطّه {n}|Smoke the pot with a small piece of charcoal and a drop of oil, covered, for {n}
+marin|تبّل {0} {ب1} واتركه {n}|Marinate {0} with {1} for {n}
+marinh|تبّل {0} {ب1} واتركه في الثلاجة {h}|Marinate {0} with {1} in the fridge for {h}
+rub|افرك {0} {ب1}|Rub {0} with {1}
+mix|اخلط {0}|Mix {0}
+with|اخلط {0} مع {1}|Mix {0} with {1}
+whisk|اخفق {0} لين يتجانس|Whisk {0} until smooth
+beat|اخفق {0} {n} لين يصير كريميًا|Beat {0} for {n} until creamy
+foldin|أضف {0} وقلّب بهدوء من تحت لفوق|Fold in {0} gently
+blend|اضرب {0} في الخلاط لين ينعم|Blend {0} until smooth
+blendw|اضرب {0} في الخلاط مع {w} ماء لين ينعم|Blend {0} with {w} water until smooth
+proc|افرم {0} في محضرة الطعام لين يتماسك الخليط|Process {0} until the mixture holds together
+strain|صفّ {0} بمصفاة ناعمة|Strain {0} through a fine sieve
+batter|اخلط {0} مع {w} ماء لين يصير خليطًا سائلًا ناعمًا|Mix {0} with {w} water into a smooth batter
+knead|اعجن {0} مع {w} ماء {n} لين تصير العجينة ملساء|Knead {0} with {w} water for {n} into a smooth dough
+kneadd|اعجن {0} {n} لين تصير العجينة ملساء|Knead {0} for {n} into a smooth dough
+proof|غطّ العجينة واتركها في مكان دافئ {n} لين تنتفخ|Cover the dough and leave it somewhere warm for {n} until puffy
+drest|غطّ العجينة واتركها {n} ترتاح|Cover the dough and rest for {n}
+roll|افرد العجينة رقيقة وقطّعها دوائر|Roll the dough thin and cut rounds
+rolls|افرد العجينة رقيقة وقطّعها مربعات|Roll the dough thin and cut squares
+sheet|افرد العجينة رقيقة بحجم المقلاة|Roll the dough thin to the size of the pan
+divide|قسّم العجينة {x} كرات متساوية|Divide the dough into {x} equal balls
+shape|شكّل الخليط {x} حبات متساوية|Shape the mixture into {x} equal pieces
+patty|شكّل {0} أقراصًا|Shape {0} into patties
+balls|شكّل {0} كرات بحجم الجوزة|Shape {0} into walnut-sized balls
+skew|رتّب {0} على الأسياخ|Thread {0} onto skewers
+skewm|لفّ {0} على الأسياخ واضغط عليه|Press {0} around skewers
+griddle|اخبزها على صاج ساخن {n} على كل جهة|Cook on a hot griddle for {n} on each side
+griddo|اخبزها على صاج ساخن مع {0} {n} على كل جهة|Cook on a hot griddle with {0} for {n} on each side
+ladle|اسكب مغرفة من الخليط على مقلاة ساخنة {n} لين تطلع الفقاعات|Ladle the batter onto a hot pan for {n} until bubbles form
+stuff|احشِ {0} {ب1}|Stuff {0} with {1}
+fillin|وزّع {0} على {1} وأغلق الأطراف جيدًا|Spoon {0} onto {1} and seal the edges well
+wrapup|وزّع {0} على {1} ولفّه بإحكام|Spread {0} over {1} and roll it up tightly
+line|رتّب {0} في الصينية|Arrange {0} in the tray
+layer|افرش {0} في الصينية ووزّع {1} فوقه|Spread {0} in the tray and top with {1}
+again|كرر الطبقات لين تخلص المكونات|Repeat the layers until everything is used
+brush|ادهن الوجه {ب0}|Brush the top with {0}
+spread|افرد {0} على {1}|Spread {0} over {1}
+soaks|بلّل {0} {ب1}|Moisten {0} with {1}
+tear|قطّع {0} بيدك في الصحن|Tear {0} into the dish
+drizz|اسكب {0} على الوجه|Drizzle {0} over the top
+sprink|رشّ {0} على الوجه|Sprinkle {0} on top
+garn|زيّنه {ب0}|Garnish with {0}
+serve|قدّمه ساخنًا|Serve hot
+servew|قدّمه ساخنًا مع {0}|Serve hot with {0}
+servec|قدّمه باردًا|Serve cold
+servecw|قدّمه باردًا مع {0}|Serve cold with {0}
+on|اغرف {0} في الصحن ورتّب {1} فوقه|Spoon {0} onto the plate and arrange {1} on top
+toss|قلّب {0} مع {1} قبل التقديم مباشرة|Toss {0} with {1} just before serving
+ksyrup|اغلِ {0} مع {w} ماء {n} لين يصير قطرًا|Boil {0} with {w} water for {n} into a syrup
+douse|اسكب {0} على الصينية وهي ساخنة|Pour {0} over the tray while hot
+cool|اتركه {n} يبرد|Leave to cool for {n}
+chill|برّده في الثلاجة {h}|Chill in the fridge for {h}
+chilln|برّده في الثلاجة {n}|Chill in the fridge for {n}
+steep|انقع {0} في {w} ماء مغلي {n}|Steep {0} in {w} boiling water for {n}
+brew|اغلِ {0} في {w} ماء {n} على نار هادئة|Simmer {0} in {w} water for {n}
+cup|صبّه في الأكواب|Pour into cups
+cut|قطّعه مربعات|Cut into squares
+cuts|قطّعه شرائح|Cut into slices
+remove|ارفع {0} من القدر وخلّه على جنب|Lift out {0} and set aside
+back|أرجع {0} للقدر|Return {0} to the pot
+taste|ذقه وعدّل الملح والليمون|Taste and adjust the salt and lemon
+flipout|اقلب القدر على صحن التقديم وارفعه بهدوء|Turn the pot over onto a serving dish and lift it off gently
+cut in|قطّع {0} مع {1}|Cut {0} with {1}
+rubin|افرك {0} {ب1} بأطراف أصابعك لين يتفتت|Rub {0} with {1} between your fingertips until crumbly

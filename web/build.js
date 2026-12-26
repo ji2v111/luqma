@@ -30,7 +30,7 @@ pack('products.bin', 'src=3');
 
 // Text, drawings and recipes come from the iPhone app's own files, so the two never drift apart.
 const table = read(core + 'DishArt.swift').split('static let table = """')[1].split('"""')[0].trim().split('\n').map(l => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).split('|').map(s => s.trim())]; });
-const catalog = read(core + 'Recipes.swift').split('static let source = """')[1].split('"""')[0].trim().split('\n').map(l => l.trim());
+const catalog = read(core + 'Recipes.swift').split('static let source = """')[1].split('"""')[0].trim().split('\n').map(l => l.trim()).concat(read('App/Resources/recipes.txt').trim().split('\n')), bookEn = {};
 const plan = read(core + 'PlanRules.swift'), block = k => plan.split(`static let ${k} = """`)[1].split('"""')[0].trim().split('\n').map(l => l.trim());
 const media = read(core + 'MediaCheck.swift').split('static let table = """')[1].split('"""')[0].trim().split('\n').map(l => l.trim().split('|'));
 const asks = read(core + 'AskTables.swift'), told = k => asks.split(`static let ${k} = """`)[1].split('"""')[0].trim().split('\n').map(l => l.trim());
@@ -46,7 +46,16 @@ for (const d of readdirSync(assets).filter(d => d.startsWith('icon-'))) {
 }
 const en = JSON.parse(read('App/Resources/en.json')), untold = [...media, ...ask.notes].flatMap(r => r.slice(2)).filter(t => t && !en[t]);
 if (untold.length) throw new Error('no English for: ' + untold.join(' / '));
-writeFileSync(join(dist, 'src/data.js'), `export const EN=${JSON.stringify(JSON.parse(read('App/Resources/en.json')))};\nexport const DISHES=${JSON.stringify(table)};\nexport const CATALOG=${JSON.stringify(catalog)};\nexport const CARDIO=${JSON.stringify(cardio)};\nexport const STRENGTH=${JSON.stringify(strength)};\nexport const ICONS=${JSON.stringify(icons)};\nexport const PROVIDERS=${JSON.stringify(providers)};\nexport const PLAN=${JSON.stringify({ foods: block('foods'), kitchens: block('kitchens') })};\nexport const MEDIA=${JSON.stringify(media)};\nexport const ASK=${JSON.stringify(ask)};\nexport const SERVER=${server};\n`);
+// What the shared recipe book needs to know a repeat: names in both languages, foods with their weights, and the kitchens.
+const foodNames = [...new Set(catalog.flatMap(l => l.split('|')[5].split(';').map(x => x.split('=')[0])))], foodAt = new Map(foodNames.map((f, i) => [f, i]));
+writeFileSync(join(root, 'server/src/book.gen.js'), `// Made by web/build.js\nexport const BOOK = ${JSON.stringify({ kitchens: db.prepare('select distinct brand from food where src=1 and brand is not null order by brand').all().map(r => r.brand), foods: foodNames, recipes: catalog.map(l => { const p = l.split('|'); return [[p[0], p[8] ?? en[p[0]]].filter(Boolean), p[5].split(';').map(x => { const [f, g] = x.split('='); return [foodAt.get(f), +g]; })]; }) })};\n`);
+// Recipe names are looked up in both languages; the rest of the English is read only when the app is in English.
+for (const p of catalog.map(l => l.split('|'))) if (p[8]) {
+  const a = p[7].split(';'), b = p[10].split(';'); if (a.length !== b.length) throw new Error('steps: ' + p[0]);
+  en[p[0]] = p[8]; bookEn[p[6]] = p[9]; a.forEach((s, i) => { bookEn[s] = b[i]; });
+}
+writeFileSync(join(dist, 'src/book.en.js'), `export const BOOK_EN=${JSON.stringify(bookEn)};`);
+writeFileSync(join(dist, 'src/data.js'), `export const EN=${JSON.stringify(en)};\nexport const DISHES=${JSON.stringify(table)};\nexport const CATALOG=${JSON.stringify(catalog.map(l => l.split('|').slice(0, 8).join('|')))};\nexport const CARDIO=${JSON.stringify(cardio)};\nexport const STRENGTH=${JSON.stringify(strength)};\nexport const ICONS=${JSON.stringify(icons)};\nexport const PROVIDERS=${JSON.stringify(providers)};\nexport const PLAN=${JSON.stringify({ foods: block('foods'), kitchens: block('kitchens') })};\nexport const MEDIA=${JSON.stringify(media)};\nexport const ASK=${JSON.stringify(ask)};\nexport const SERVER=${server};\n`);
 for (const f of readdirSync(join(root, 'App/Resources/Guide'))) cpSync(join(root, 'App/Resources/Guide', f), join(dist, 'guide', f.replace(/^guide-/, '')));
 for (const f of readdirSync(join(root, 'App/Resources/Dishes'))) cpSync(join(root, 'App/Resources/Dishes', f), join(dist, 'dishes', f.replace(/^dish-/, '')));
 

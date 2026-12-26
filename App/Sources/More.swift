@@ -211,7 +211,7 @@ struct LibraryView: View {
         LQForm {
             Section(L("وجباتي")) { ForEach(model.read([SavedMeal]()) { try $0.store.all(SavedMeal.self) }) { m in NavigationLink(m.name) { SavedMealEditor(meal: m) }.swipeActions { del(m) } }
                 NavigationLink { SavedMealEditor(meal: SavedMeal(name: "", items: [])) } label: { Label(L("وجبة جديدة"), image: "icon-plus") } }
-            Section(L("وصفاتي")) { ForEach(model.read([Recipe]()) { try $0.store.all(Recipe.self) }) { r in NavigationLink(r.name) { RecipeEditor(recipe: r) }.swipeActions { del(r) } }
+            Section(L("وصفاتي")) { ForEach(model.read([Recipe]()) { try $0.store.all(Recipe.self) }) { r in NavigationLink(r.name) { if r.by == Ask.chat { RecipeDetail(item: CatalogRecipe(own: r)).covers() } else { RecipeEditor(recipe: r) } }.swipeActions { del(r) } }
                 NavigationLink { RecipeEditor(recipe: Recipe(name: "", servings: 1, ingredients: [])) } label: { Label(L("وصفة جديدة"), image: "icon-plus") }
                 NavigationLink { RecipeImportView() } label: { Label(L("استيراد من رابط"), image: "icon-link") } }
             Section(L("أغذيتي")) { ForEach(model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }) { f in NavigationLink(f.food.name) { CreateFoodView(editing: f.food) }.swipeActions { del(f) } }
@@ -286,6 +286,10 @@ struct SettingsView: View {
             Section(L("اليوميات")) { toggle(L("إظهار وقت التسجيل"), \.showTimestamps); toggle(L("صافي الكارب بدل الكارب"), \.netCarbs); toggle(L("إظهار الصيام في اليوم"), \.showFasting); toggle(L("إظهار GLP-1 في اليوم"), \.showGLP1) }
             Section(L("الماء")) { number(L("الهدف اليومي"), \.waterGoalMl, 250...10000); number(L("حجم الكوب"), \.cupMl, 50...2000) }
             Section(L("الوحدات")) { toggle(L("الوزن بالرطل"), \.usePounds); toggle(L("الطاقة بالكيلوجول"), \.useKilojoules) }
+            Section {
+                Toggle(L("شارك وصفات المدرب اللي أضيفها"), isOn: Binding(get: { model.shared.gives }, set: { model.shared.give($0) }))
+                Toggle(L("جيب وصفات جديدة كل يوم"), isOn: Binding(get: { model.shared.takes }, set: { model.shared.take($0) }))
+            } header: { Text(L("وصفات الناس")) } footer: { Text(L("الوصفة تنرسل لحالها: اسمها ومقاديرها وخطواتها. ما ينرسل اسمك ولا حسابك ولا أي شي من يومياتك، والوصفات اللي تكتبها بنفسك ما تنرسل")) }
             Section {
                 NavigationLink { AdvancedView() } label: { HStack(spacing: 12) { Round("link", 38); VStack(alignment: .leading, spacing: 1) { Text(L("إعدادات متقدمة")).font(.lq(16, .semi)); Text(L("ربط Claude ومزودو الذكاء الاصطناعي")).lq(13, .regular, .mute) } } }
             }

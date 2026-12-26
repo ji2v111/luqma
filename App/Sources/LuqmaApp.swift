@@ -28,6 +28,7 @@ struct LuqmaApp: App {
             .font(.lq(16)).foregroundStyle(Color.ink).tint(.brand)
             .onAppear { Prefs.applyTheme(theme) }
             .onChange(of: theme) { _, t in Prefs.applyTheme(t) }
+            .onChange(of: lang) { if case .success(let m) = model { m.shared.show() } }
         }
     }
 }
@@ -44,10 +45,13 @@ private extension LuqmaApp {
 
 /// Language and appearance, which the user can change at any time.
 @MainActor enum Prefs {
+    /// The recipes that ship beside the first ones, a line for each.
+    static let recipeBook = Bundle.main.url(forResource: "recipes", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
     static let systemLanguage = (Locale.preferredLanguages.first ?? "ar").hasPrefix("ar") ? "ar" : "en"
     static func applyLanguage(_ l: String) {
         if Lang.table.isEmpty, let u = Bundle.main.url(forResource: "en", withExtension: "json"), let d = try? Data(contentsOf: u) {
             Lang.table = (try? JSONDecoder().decode([String: String].self, from: d)) ?? [:]
+            Catalog.learnEnglish(recipeBook)
         }
         Lang.isEnglish = l == "en"
         UIView.appearance().semanticContentAttribute = Lang.isEnglish ? .forceLeftToRight : .forceRightToLeft
@@ -118,7 +122,7 @@ struct RootView: View {
             guard p == .active else { return }
             // After midnight, move from "yesterday's today" to the new day.
             if model.day == Day.add(Day.key(), -1), old == .background { model.day = Day.key() }
-            model.retune(); model.cloud.soonSync(0.5)
+            model.retune(); model.cloud.soonSync(0.5); model.shared.run()
             Task { await Steps.shared.sync(model) }
         }
     }

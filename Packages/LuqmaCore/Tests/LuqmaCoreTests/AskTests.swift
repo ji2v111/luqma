@@ -6,7 +6,7 @@ final class AskTests: XCTestCase {
         let en = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../App/Resources/en.json").standardized
         Lang.table = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: en))
         let db = CoreTests.db, j = try Journal(store: Store(path: ":memory:"))
-        return AskEnv(db: db, catalog: Catalog.load(db), journal: j, left: Nutrients(calories: 900, carbs: 90, fat: 30, protein: 60), out: out, index: AskIndex(db))
+        return AskEnv(db: db, catalog: Catalog.load(db, book: CoreTests.book), journal: j, left: Nutrients(calories: 900, carbs: 90, fat: 30, protein: 60), out: out, index: AskIndex(db))
     }
 
     /// The web app is held to the same table.

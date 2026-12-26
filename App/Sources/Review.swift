@@ -41,11 +41,10 @@ struct RecipeReview: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var turn: String
-    @State var recipe: Recipe
+    var recipe: Recipe
     /// How many of the page's stops were passed, and whether its end was seen.
     @State private var passed = 0
     @State private var read = false
-    @State private var editing: Portion?
     private var stops: [String] { ["parts", "steps"] + stride(from: 2, to: recipe.steps.count, by: 2).map { "step\($0)" } + ["end"] }
 
     var body: some View {
@@ -61,29 +60,20 @@ struct RecipeReview: View {
                 ReviewChecks(checks: checks)
                 ReviewFacts(item: c)
                 Heading(L("المقادير")).id("parts").modifier(Stop(i: 1, passed: $passed))
-                Text(L("اضغط أي مكوّن تعدل وزنه أو تحذفه")).lq(13, .regular, .mute)
+                Text(L("تبغى تغير مكوّن أو كمية؟ اطلبها من المدرب ويعدل الوصفة كاملة")).lq(13, .regular, .mute)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                    ForEach(recipe.ingredients) { p in Button { editing = p } label: { ReviewPart(p: p) }.buttonStyle(.press).accessibilityLabel(L("عدّل كمية \(p.food.title)")) }
+                    ForEach(recipe.ingredients) { ReviewPart(p: $0).accessibilityElement(children: .combine) }
                 }
                 .dynamicTypeSize(...DynamicTypeSize.large)
                 Heading(L("الخطوات")).id("steps").modifier(Stop(i: 2, passed: $passed))
                 ForEach(Array(recipe.steps.enumerated()), id: \.offset) { i, s in
                     ReviewStep(n: i + 1, text: s, uses: Cooking.used(s, recipe.ingredients)).id("step\(i)").modifier(Stop(i: i > 0 && i % 2 == 0 ? i / 2 + 2 : 0, passed: $passed))
                 }
-                Text(L("كتبها AI والقيم تقريبية. تنحفظ في جوالك فقط، وتقدر تعدلها أو تحذفها بعدين")).lq(13, .regular, .mute).id("end")
+                Text(sentences(L("كتبها AI والقيم تقريبية"), model.shared.gives ? L("لما تضيفها توصل لغيرك بدون اسمك ولا أي شي من يومياتك، وتقدر توقف المشاركة من الإعدادات") : L("تنحفظ في جوالك فقط"))).lq(13, .regular, .mute).id("end")
                     .onGeometryChange(for: Bool.self) { [bottom = UIScreen.main.bounds.height - 90] in $0.frame(in: .global).maxY < bottom } action: { if $0, !read { animate { read = true } } }
             } foot: { foot(stop, proxy) }
         }
         .sensoryFeedback(.success, trigger: read)
-        .popup(item: $editing) { p in
-            FoodDetailView(portion: p, change: true, onPick: { new in put(recipe.ingredients.map { $0.id == p.id ? Portion(id: p.id, food: new.food, servingIndex: new.servingIndex, quantity: new.quantity) : $0 }) },
-                           onDrop: recipe.ingredients.count > 2 ? { put(recipe.ingredients.filter { $0.id != p.id }) } : nil).feedback()
-        }
-    }
-    private func put(_ l: [Portion]) {
-        animate { recipe.ingredients = l }
-        let r = recipe
-        model.chat.update(turn) { t in if let i = t.made.firstIndex(where: { $0.id == r.id }) { t.made[i] = r } }
     }
     private func foot(_ stop: Bool, _ proxy: ScrollViewProxy) -> some View {
         VStack(spacing: 8) {
@@ -91,7 +81,7 @@ struct RecipeReview: View {
             HStack(spacing: 10) {
                 Button(L("اطلب تعديل")) { model.chat.draft = L("خلها "); dismiss() }.buttonStyle(.soft).frame(maxWidth: 138)
                 if read, !stop {
-                    Button { if model.change(L("انضافت لوصفاتك"), { [recipe] in try $0.store.save(recipe) }) { dismiss() } } label: { HStack(spacing: 8) { Icon("plus", 19); Text(L("أضفها لوصفاتي")) } }.buttonStyle(.primary).transition(.scale(scale: 0.9).combined(with: .opacity))
+                    Button { if model.keep(recipe) { dismiss() } } label: { HStack(spacing: 8) { Icon("plus", 19); Text(L("أضفها لوصفاتي")) } }.buttonStyle(.primary).transition(.scale(scale: 0.9).combined(with: .opacity))
                 } else {
                     Button { let next = stops[min(passed, stops.count - 1)]; animate { proxy.scrollTo(next, anchor: next == "end" ? .bottom : UnitPoint(x: 0.5, y: 0.14)) } } label: {
                         HStack(spacing: 10) { Ring(value: read ? 1 : Double(passed), goal: read ? 1 : Double(stops.count), color: .onBrand, width: 3, warns: false).frame(width: 24, height: 24); Text(L("كمّل المراجعة")) }
@@ -152,7 +142,6 @@ private struct ReviewPart: View {
         }
         .multilineTextAlignment(.center).minimumScaleFactor(0.8).padding(.horizontal, 6).padding(.vertical, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(alignment: .topTrailing) { Round("note-pencil", 26).padding(7) }
     }
 }
 private struct ReviewStep: View {

@@ -1,0 +1,278 @@
+# code | food in the database | the name with "the" | English | USDA food, serving, grams when it has to be added to the database
+# A line without a food is only a word for the steps: water, salt, spice mixes and things made on the way
+onion|بصل|البصل|onion
+garlic|ثوم|الثوم|garlic
+tomato|طماطم|الطماطم|tomatoes
+paste|معجون طماطم|معجون الطماطم|tomato paste
+tsauce|صلصة طماطم|صلصة الطماطم|tomato sauce
+carrot|جزر|الجزر|carrots
+potato|بطاطس مسلوقة|البطاطس|potatoes
+spud|بطاطس نيئة|البطاطس|potatoes|Potatoes, flesh and skin, raw;حبة;170
+fries|بطاطس مقلية|البطاطس المقلية|fries
+bpotato|بطاطس مشوية|البطاطس|potatoes
+sweetp|بطاطا حلوة|البطاطا الحلوة|sweet potatoes
+pepper|فلفل رومي|الفلفل الرومي|bell pepper
+chili|فلفل حار|الفلفل الحار|chili
+zuc|كوسة|الكوسة|zucchini
+egg|بيض مسلوق|البيض|eggs
+white|بياض بيض|بياض البيض|egg whites
+yolk|صفار بيض|صفار البيض|egg yolks|Egg, yolk, raw, fresh;حبة;17
+aub|باذنجان مطبوخ|الباذنجان|eggplant
+okra|بامية مسلوقة|البامية|okra
+spinach|سبانخ|السبانخ|spinach
+chard|سلق|السلق|chard|Chard, swiss, raw;كوب;36
+cab|ملفوف|الملفوف|cabbage
+ccab|ملفوف مطبوخ|الملفوف|cabbage
+caul|قرنبيط مطبوخ|القرنبيط|cauliflower
+broc|بروكلي مطبوخ|البروكلي|broccoli
+peas|بازلاء مطبوخة|البازلاء|peas
+gbean|فاصوليا خضراء مطبوخة|الفاصوليا الخضراء|green beans
+fava|فول أخضر مطبوخ|الفول الأخضر|green fava beans
+corn|ذرة|الذرة|corn
+pump|قرع مطبوخ|القرع|pumpkin
+turnip|لفت مطبوخ|اللفت|turnip
+beet|شمندر مطبوخ|الشمندر|beets
+taro|قلقاس مطبوخ|القلقاس|taro
+arti|خرشوف مطبوخ|الخرشوف|artichokes
+celery|كرفس|الكرفس|celery
+fennel|شمر أخضر|الشمر|fennel|Fennel, bulb, raw;كوب;87
+leek|كراث|الكراث|leek
+sprO|بصل أخضر|البصل الأخضر|spring onions
+shal|كراث أندلسي|الكراث الأندلسي|shallots|Shallots, raw;ملعقة كبيرة;10
+cuke|خيار|الخيار|cucumber
+lett|خس|الخس|lettuce
+rad|فجل|الفجل|radish
+rocket|جرجير|الجرجير|arugula
+purs|رجلة|الرجلة|purslane|Purslane, raw;كوب;43
+dand|هندباء|الهندباء|dandelion greens|Dandelion greens, raw;كوب;55
+mush|فطر|الفطر|mushrooms
+avo|أفوكادو|الأفوكادو|avocado
+molo|ورق ملوخية|الملوخية|molokhia leaves|Amaranth leaves, cooked, boiled, drained, without salt;كوب;132
+vine|ورق عنب نيء|ورق العنب|vine leaves|Grape leaves, canned;ورقة;4
+pars|بقدونس|البقدونس|parsley
+cori|كزبرة|الكزبرة|fresh coriander
+mint|نعناع|النعناع|mint
+dill|شبت|الشبت|dill|Dill weed, fresh;كوب;9
+basil|ريحان|الريحان|basil|Basil, fresh;كوب;24
+thyme|زعتر أخضر|الزعتر الأخضر|fresh thyme|Thyme, fresh;ملعقة صغيرة;1
+rosem|إكليل الجبل|إكليل الجبل|rosemary|Rosemary, fresh;ملعقة صغيرة;1
+ging|زنجبيل|الزنجبيل|ginger
+lemon|ليمون|الليمون|lemon
+lime|ليمون أخضر|الليمون الأخضر|lime
+orange|برتقال|البرتقال|orange
+olive|زيتون|الزيتون|olives
+bolive|زيتون أسود|الزيتون الأسود|black olives
+golive|زيتون أخضر|الزيتون الأخضر|green olives
+pickle|مخلل خيار|المخلل|pickles
+caper|كبر|الكبر|capers
+sund|طماطم مجففة|الطماطم المجففة|sun-dried tomatoes|Tomatoes, sun-dried;حبة;2
+rice|رز بسمتي مطبوخ|الرز البسمتي|basmati rice
+erice|رز أبيض مطبوخ|الرز|rice
+brice|رز بني مطبوخ|الرز البني|brown rice
+ricef|طحين رز|طحين الرز|rice flour|Rice flour, white, unenriched;ملعقة كبيرة;10
+flour|طحين أبيض|الطحين|flour
+wflour|طحين بر|طحين البر|wholewheat flour
+cornf|دقيق ذرة|دقيق الذرة|cornmeal
+chickf|طحين حمص|طحين الحمص|chickpea flour|Chickpea flour (besan);كوب;92
+barleyf|طحين شعير|طحين الشعير|barley flour|Barley flour or meal;كوب;148
+sorgf|طحين ذرة رفيعة|طحين الذرة الرفيعة|sorghum flour|Sorghum flour, whole-grain;كوب;121
+millet|دخن مطبوخ|الدخن|millet|Millet, cooked;كوب;174
+semo|سميد|السميد|semolina|Semolina, unenriched;كوب;167
+starch|نشا|النشا|cornstarch|Cornstarch;ملعقة كبيرة;8
+yeast|خميرة|الخميرة|yeast|Leavening agents, yeast, baker's, active dry;ملعقة صغيرة;4
+bakp|بيكنج باودر|البيكنج باودر|baking powder|Leavening agents, baking powder, double-acting, sodium aluminum sulfate;ملعقة صغيرة;4.6
+wheat|قمح مجروش|القمح المجروش|cracked wheat|Bulgur, dry;كوب;140
+wheatg|قمح حب|القمح|wheat berries|Wheat, hard red winter;كوب;192
+bulgur|برغل مطبوخ|البرغل|bulgur
+freekeh|فريكة مطبوخة|الفريكة|freekeh|Bulgur, cooked;كوب;182
+barley|شعير مطبوخ|الشعير|barley
+cous|كسكس مطبوخ|الكسكس|couscous
+moghr|مغربية مطبوخة|حبات المغربية|pearl couscous|Couscous, cooked;كوب;157
+pasta|معكرونة مطبوخة|المعكرونة|pasta
+verm|شعيرية|الشعيرية|vermicelli|Pasta, dry, unenriched;كوب;105
+oats|شوفان جاف|الشوفان|oats
+lentil|عدس مطبوخ|العدس|lentils
+rlentil|عدس أحمر|العدس الأحمر|red lentils|Lentils, pink or red, raw;كوب;192
+chick|حمص حب مطبوخ|الحمص|chickpeas
+beans|فاصوليا بيضاء|الفاصوليا البيضاء|white beans
+rbeans|فاصوليا حمراء|الفاصوليا الحمراء|red beans
+cowp|لوبيا|اللوبيا|black-eyed peas
+mung|ماش مطبوخ|الماش|mung beans|Mung beans, mature seeds, cooked, boiled, without salt;كوب;202
+splitp|بازلاء مجروشة|البازلاء المجروشة|split peas|Peas, split, mature seeds, cooked, boiled, without salt;كوب;196
+ful|فول حب مسلوق|الفول|fava beans
+foul|فول مدمس|الفول|fava beans
+favad|فول مجروش|الفول المجروش|split fava beans|Broadbeans (fava beans), mature seeds, raw;كوب;150
+lupin|ترمس مسلوق|الترمس|lupini beans
+oil|زيت نباتي|الزيت|oil
+olio|زيت زيتون|زيت الزيتون|olive oil
+sesoil|زيت سمسم|زيت السمسم|sesame oil|Oil, sesame, salad or cooking;ملعقة كبيرة;13.6
+ghee|سمن|السمن|ghee
+butter|زبدة|الزبدة|butter
+yog|زبادي قليل الدسم|الزبادي|yogurt
+gyog|زبادي يوناني|الزبادي اليوناني|Greek yogurt
+laban|لبن مخيض|اللبن|buttermilk|Milk, buttermilk, fluid, whole;كوب;245
+labneh|لبنة|اللبنة|labneh
+milk|حليب كامل الدسم|الحليب|milk
+lmilk|حليب قليل الدسم|الحليب|milk
+milkp|حليب بودرة|الحليب البودرة|milk powder
+emilk|حليب مبخر|الحليب المبخر|evaporated milk|Milk, canned, evaporated, with added vitamin D and without added vitamin A;ملعقة كبيرة;16
+cmilk|حليب مكثف محلى|الحليب المكثف المحلى|condensed milk
+cream|كريمة طبخ|الكريمة|cream|Cream, fluid, light whipping;ملعقة كبيرة;15
+qish|قشطة|القشطة|clotted cream
+sour|كريمة حامضة|الكريمة الحامضة|sour cream
+feta|جبن فيتا|جبن الفيتا|feta
+wch|جبن أبيض|الجبن الأبيض|white cheese|Cheese, fresh, queso fresco;شريحة;30
+mozz|جبن موزاريلا|جبن الموزاريلا|mozzarella
+ched|جبن شيدر|جبن الشيدر|cheddar
+cott|جبن قريش|الجبن القريش|cottage cheese
+crch|جبن كريمي|الجبن الكريمي|cream cheese
+parm|جبن بارميزان|جبن البارميزان|parmesan
+chix|صدر دجاج مشوي|صدر الدجاج|chicken breast
+thigh|فخذ دجاج مشوي|فخذ الدجاج|chicken thighs
+hen|دجاج كامل مشوي|الدجاج|chicken
+wing|جناح دجاج|أجنحة الدجاج|chicken wings
+lamb|لحم غنم مطبوخ|لحم الغنم|lamb
+goat|لحم تيس مطبوخ|لحم التيس|goat meat
+beef|لحم بقري مشوي|اللحم البقري|beef
+mince|لحم بقري مفروم مطبوخ|اللحم المفروم|ground beef
+lmince|لحم غنم مفروم|لحم الغنم المفروم|ground lamb|Lamb, ground, cooked, broiled;حصة;85
+veal|لحم عجل مطبوخ|لحم العجل|veal|Veal, shoulder, arm, separable lean only, cooked, braised;حصة;85
+liver|كبدة بقر|الكبدة|liver
+cliver|كبدة دجاج|كبدة الدجاج|chicken liver
+kidney|كلاوي مطبوخة|الكلاوي|kidneys|Beef, variety meats and by-products, kidneys, cooked, simmered;حصة;85
+tripe|كرشة مطبوخة|الكرشة|tripe|Beef, variety meats and by-products, tripe, cooked, simmered;حصة;85
+duck|بط مشوي|البط|duck
+quail|سمان مشوي|السمان|quail
+turkey|ديك رومي مشوي|الديك الرومي|turkey
+saus|نقانق دجاج|النقانق|sausages
+bsaus|سجق بقري|السجق|beef sausage|Sausage, beef, fresh, cooked;حبة;43
+past|بسطرمة بقر|البسطرمة|pastrami|Beef, cured, pastrami;شريحة;28
+fish|هامور مشوي|الهامور|grouper
+snap|سمك نهاش|سمك النهاش|snapper
+bass|سمك قاروص|سمك القاروص|sea bass
+mack|كنعد مشوي|الكنعد|kingfish|Fish, mackerel, king, cooked, dry heat;حصة;85
+mullet|سمك بوري|سمك البوري|mullet|Fish, mullet, striped, cooked, dry heat;حصة;93
+carp|سمك شبوط|السمك|carp|Fish, carp, cooked, dry heat;حصة;85
+catf|سمك قرموط|سمك القرموط|catfish|Fish, catfish, channel, wild, cooked, dry heat;حصة;87
+tila|فيليه بلطي|البلطي|tilapia
+salm|سلمون مطبوخ|السلمون|salmon
+sard|سردين معلب|السردين|sardines
+tuna|تونة معلبة بالماء|التونة|tuna
+anch|أنشوجة|الأنشوجة|anchovies|Fish, anchovy, european, canned in oil, drained solids;حبة;4
+shr|روبيان مطبوخ|الروبيان|shrimp
+squid|كالاماري|الكالاماري|squid
+crab|سلطعون|السلطعون|crab
+bread|خبز عربي أبيض|الخبز العربي|flatbread
+wbread|خبز عربي بر|خبز البر|wholewheat flatbread
+toast|خبز أبيض|الخبز|bread
+bag|خبز فرنسي (باغيت)|الخبز الفرنسي|baguette
+bun|خبز البرجر|الخبز|bun
+tort|خبز تورتيلا|خبز التورتيلا|tortillas
+raqaq|خبز رقاق|خبز الرقاق|thin regag bread
+phyl|رقائق جلاش|رقائق الجلاش|phyllo sheets|Phyllo dough;رقاقة;19
+puff|عجينة مورقة|العجينة المورقة|puff pastry|Puff pastry, frozen, ready-to-bake;رقاقة;245
+wrap|رقائق سمبوسة|رقائق السمبوسة|samosa sheets|Wonton wrappers (includes egg roll wrappers);رقاقة;32
+bisc|بسكويت سادة|البسكويت|biscuits
+almond|لوز|اللوز|almonds
+walnut|جوز عين الجمل|الجوز|walnuts
+pist|فستق|الفستق|pistachios
+cash|كاجو|الكاجو|cashews
+pine|صنوبر|الصنوبر|pine nuts
+hazel|بندق|البندق|hazelnuts
+pnut|فول سوداني|الفول السوداني|peanuts
+pbut|زبدة فول سوداني|زبدة الفول السوداني|peanut butter
+ses|سمسم|السمسم|sesame seeds
+tah|طحينة|الطحينة|tahini
+coco|جوز هند مبشور|جوز الهند المبشور|grated coconut|Nuts, coconut meat, dried (desiccated), not sweetened;ملعقة كبيرة;5
+cocom|حليب جوز الهند|حليب جوز الهند|coconut milk
+chia|بذور شيا|بذور الشيا|chia seeds
+raisin|زبيب|الزبيب|raisins
+date|تمر|التمر|dates
+dpaste|عجينة تمر|عجينة التمر|date paste|تمر;ملعقة كبيرة;20
+dibs|دبس تمر|دبس التمر|date syrup
+rdibs|دبس رمان|دبس الرمان|pomegranate molasses
+mol|دبس قصب|الدبس|molasses
+apric|مشمش مجفف|المشمش المجفف|dried apricots
+prune|قراصيا|القراصيا|prunes
+fig|تين مجفف|التين المجفف|dried figs
+pom|رمان|الرمان|pomegranate seeds
+apple|تفاح|التفاح|apples
+banana|موز|الموز|banana
+mango|مانجو|المانجو|mango
+straw|فراولة|الفراولة|strawberries
+quince|سفرجل|السفرجل|quince
+cherry|كرز|الكرز|cherries
+grapef|عصير عنب|عصير العنب|grape juice
+pomj|عصير رمان|عصير الرمان|pomegranate juice
+oj|عصير برتقال|عصير البرتقال|orange juice
+lj|عصير ليمون طازج|عصير الليمون|lemon juice
+tam|تمر هندي ثمرة|التمر الهندي|tamarind
+hib|كركديه بدون سكر|الكركديه|hibiscus
+sugar|سكر|السكر|sugar
+bsugar|سكر بني|السكر البني|brown sugar
+honey|عسل|العسل|honey
+jam|مربى|المربى|jam
+cocoa|كاكاو بودرة|الكاكاو|cocoa
+choc|شوكولاتة داكنة|الشوكولاتة الداكنة|dark chocolate
+halva|حلاوة طحينية|الحلاوة الطحينية|halva
+coffee|قهوة سوداء|القهوة|coffee
+tea|شاي بدون سكر|الشاي|tea
+vin|خل|الخل|vinegar
+must|خردل|الخردل|mustard
+mayo|مايونيز|المايونيز|mayonnaise
+soy|صوص صويا|صوص الصويا|soy sauce
+broth|مرق دجاج|مرق الدجاج|chicken broth
+bbroth|مرق لحم|مرق اللحم|meat broth
+cumin|كمون|الكمون|cumin
+turm|كركم|الكركم|turmeric
+cinn|قرفة|القرفة|cinnamon
+card|هيل مطحون|الهيل|cardamom
+bpep|فلفل أسود|الفلفل الأسود|black pepper
+saff|زعفران|الزعفران|saffron
+cseed|كزبرة ناشفة|الكزبرة الناشفة|ground coriander|Spices, coriander seed;ملعقة صغيرة;1.8
+papr|بابريكا|البابريكا|paprika|Spices, paprika;ملعقة صغيرة;2.3
+clove|قرنفل|القرنفل|cloves|Spices, cloves, ground;ملعقة صغيرة;2.1
+nutm|جوزة الطيب|جوزة الطيب|nutmeg|Spices, nutmeg, ground;ملعقة صغيرة;2.2
+hotp|فلفل أحمر بودرة|الفلفل الأحمر|chili powder|Spices, chili powder;ملعقة صغيرة;2.7
+curry|بهارات كاري|الكاري|curry powder|Spices, curry powder;ملعقة صغيرة;2
+oreg|أوريغانو|الأوريغانو|oregano|Spices, oregano, dried;ملعقة صغيرة;1
+gingp|زنجبيل ناشف|الزنجبيل الناشف|ground ginger|Spices, ginger, ground;ملعقة صغيرة;1.8
+anise|يانسون|اليانسون|aniseed|Spices, anise seed;ملعقة صغيرة;2.1
+fens|بذور شمر|بذور الشمر|fennel seeds|Spices, fennel seed;ملعقة صغيرة;2
+fenu|حلبة|الحلبة|fenugreek|Spices, fenugreek seed;ملعقة صغيرة;3.7
+carr|كراوية|الكراوية|caraway|Spices, caraway seed;ملعقة صغيرة;2.1
+dmint|نعناع ناشف|النعناع الناشف|dried mint|Spearmint, dried;ملعقة صغيرة;0.5
+salt|-|الملح|salt
+water|-|الماء|water
+hot|-|الماء الساخن|hot water
+ice|-|الثلج|ice
+kabsp|-|بهارات الكبسة|kabsa spices
+bzar|-|البزار|bzar spices
+hawaij|-|الحوايج|hawaij spices
+bahar|-|البهارات المشكلة|seven spices
+garam|-|بهارات الجرام ماسالا|garam masala
+ras|-|رأس الحانوت|ras el hanout
+loomi|-|اللومي|dried lime
+sumac|-|السماق|sumac
+zaat|-|الزعتر|zaatar
+bay|-|ورق الغار|bay leaves
+mastic|-|المستكة|mastic
+rosew|-|ماء الورد|rose water
+bloss|-|ماء الزهر|orange blossom water
+van|-|الفانيلا|vanilla
+soda|-|رشة بيكربونات الصوديوم|a pinch of baking soda
+nig|-|حبة البركة|nigella seeds
+harissa|-|الهريسة|harissa
+dough|-|العجينة|dough
+mix|-|الخليط|mixture
+fill|-|الحشوة|filling
+sauce|-|الصلصة|sauce
+stock|-|المرق|broth
+syrup|-|القطر|syrup
+top|-|التتبيلة|dressing
+rice0|-|الرز|rice
+bread0|-|الخبز|bread
+lemon0|-|شرائح الليمون|lemon wedges
+yog0|-|الزبادي|yogurt
+salad0|-|السلطة|salad
+tah0|-|صلصة الطحينة|tahini sauce

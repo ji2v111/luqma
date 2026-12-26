@@ -8,6 +8,9 @@ import { FastingView, GLP1View } from './habits.js';
 import { StepsView, unitOf } from './today.js';
 import { AIKeys, titleOf } from './ai.js';
 import { AIView } from './aiview.js';
+import { Shared } from './shared.js';
+import { RecipeDetail } from './recipes.js';
+import { CHAT, userRecipe } from './ask.js';
 import { MealEditor, RecipeEditor, RecipeImport, CreateFood } from './food.js';
 
 export function MoreView({ nav }) {
@@ -71,7 +74,7 @@ function NutrientGoals({ nav }) {
 function LibraryView({ nav }) {
   const list = (kind, name, open) => app.store.all(kind).map(r => html`<${Swipe} key=${r.id} on=${() => app.change(null, j => j.store.delete(kind, r.id))}><${Go} a=${name(r)} on=${() => open(r)} /><//>`);
   return html`<${Page} t=${L('مكتبتي')} nav=${nav}><${Form}><${Section} t=${L('وجباتي')}>${list('meal', m => m.name, meal => nav.page(MealEditor, { meal }))}<${Act} icon="plus" on=${() => nav.page(MealEditor)}>${L('وجبة جديدة')}<//><//>
-    <${Section} t=${L('وصفاتي')}>${list('recipe', r => r.name, recipe => nav.page(RecipeEditor, { recipe }))}<${Act} icon="plus" on=${() => nav.page(RecipeEditor)}>${L('وصفة جديدة')}<//><${Act} icon="link" on=${() => nav.page(RecipeImport)}>${L('استيراد من رابط')}<//><//>
+    <${Section} t=${L('وصفاتي')}>${list('recipe', r => r.name, recipe => (recipe.by === CHAT ? nav.page(RecipeDetail, { item: userRecipe(recipe) }) : nav.page(RecipeEditor, { recipe })))}<${Act} icon="plus" on=${() => nav.page(RecipeEditor)}>${L('وصفة جديدة')}<//><${Act} icon="link" on=${() => nav.page(RecipeImport)}>${L('استيراد من رابط')}<//><//>
     <${Section} t=${L('أغذيتي')}>${list('food', f => f.food.name, f => nav.page(CreateFood, { editing: f.food }))}<${Act} icon="plus" on=${() => nav.page(CreateFood)}>${L('صنف جديد')}<//><//><//><//>`;
 }
 
@@ -113,6 +116,7 @@ function SettingsView({ nav }) {
     <${Section} t=${L('اليوميات')}>${toggle('showTimestamps', L('إظهار وقت التسجيل'))}${toggle('netCarbs', L('صافي الكارب بدل الكارب'))}${toggle('showFasting', L('إظهار الصيام في اليوم'))}${toggle('showGLP1', L('إظهار GLP-1 في اليوم'))}<//>
     <${Section} t=${L('الماء')}>${ml('waterGoalMl', L('الهدف اليومي'), 250, 10000)}${ml('cupMl', L('حجم الكوب'), 50, 2000)}<//>
     <${Section} t=${L('الوحدات')}>${toggle('usePounds', L('الوزن بالرطل'))}${toggle('useKilojoules', L('الطاقة بالكيلوجول'))}<//>
+    <${Section} t=${L('وصفات الناس')} foot=${L('الوصفة تنرسل لحالها: اسمها ومقاديرها وخطواتها. ما ينرسل اسمك ولا حسابك ولا أي شي من يومياتك، والوصفات اللي تكتبها بنفسك ما تنرسل')}><${Toggle} a=${L('شارك وصفات المدرب اللي أضيفها')} v=${Shared.gives} on=${v => Shared.give(v)} /><${Toggle} a=${L('جيب وصفات جديدة كل يوم')} v=${Shared.takes} on=${v => Shared.take(v)} /><//>
     <${Section}><${Go} icon="link" a=${L('إعدادات متقدمة')} sub=${L('ربط Claude والسيرفر ومفتاح API')} on=${() => nav.page(AdvancedView)} /><//><//><//>`;
 }
 

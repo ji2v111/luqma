@@ -26,8 +26,14 @@ final class AppModel {
     let chat = CoachChat()
     let cloud = Cloud()
     let ai = AIStore()
+    let shared = SharedBook()
     @ObservationIgnored private(set) lazy var places = loadPlaces()
-    @ObservationIgnored private(set) lazy var kitchenCounts = catalog.reduce(into: [String: Int]()) { m, c in for k in c.kitchens { m[k, default: 0] += 1 } }
+    @ObservationIgnored private(set) lazy var kitchenCounts = counted()
+    private func counted() -> [String: Int] { (catalog + shared.list).reduce(into: [String: Int]()) { m, c in for k in c.kitchens { m[k, default: 0] += 1 } } }
+    /// Recipes came from other people or left.
+    func recount() { kitchenCounts = counted(); revision += 1 }
+    /// What other people shared, without what the user already keeps.
+    var sharedRecipes: [CatalogRecipe] { let l = shared.list; if l.isEmpty { return l }; let own = Set(myRecipes.map(\.id)); return l.filter { !own.contains($0.id) } }
     @ObservationIgnored private(set) lazy var ingredientNames = Set(catalog.flatMap { $0.recipe.ingredients.map(\.food.name) })
     @ObservationIgnored private(set) lazy var askIndex = AskIndex(foods)
     @ObservationIgnored private var suits: (out: [String], list: [CatalogRecipe]) = ([], [])
@@ -40,8 +46,8 @@ final class AppModel {
         journal = try Journal(store: Store(path: dir.appending(path: "luqma.sqlite").path(percentEncoded: false)))
         guard let db = Bundle.main.path(forResource: "foods", ofType: "sqlite") else { throw CocoaError(.fileNoSuchFile) }
         foods = try FoodDatabase(path: db)
-        catalog = Catalog.load(foods)
-        cloud.start(self)
+        catalog = Catalog.load(foods, book: Prefs.recipeBook)
+        cloud.start(self); shared.start(self)
     }
 
     /// Reading through here makes the view refresh after any change.
@@ -152,7 +158,7 @@ final class AppModel {
         let told = await cloud.wipe()
         let fm = FileManager.default
         for u in [Self.photoFolder] + ((try? fm.contentsOfDirectory(at: .temporaryDirectory, includingPropertiesForKeys: nil)) ?? []) { try? fm.removeItem(at: u) }
-        ai.clear(); chat.clear(); URLCache.shared.removeAllCachedResponses()
+        ai.clear(); chat.clear(); shared.wipe(); URLCache.shared.removeAllCachedResponses()
         Reminders.schedule([]); Reminders.fast(endsAt: nil)
         let d = UserDefaults.standard
         for k in d.dictionaryRepresentation().keys where ["planOptions", "planVeg", "planQuick", "groceriesDone", "voiceLocale", "device", "wall"].contains(k) { d.removeObject(forKey: k) }

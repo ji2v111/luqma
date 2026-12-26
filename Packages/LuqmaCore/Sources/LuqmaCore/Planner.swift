@@ -28,12 +28,21 @@ public struct CatalogRecipe: Identifiable, Sendable {
 }
 
 public enum Catalog {
-    public static func load(_ db: FoodDatabase) -> [CatalogRecipe] {
+    /// Puts the English of the recipe book in the table; its columns after the eighth are the name, the line about it and the steps.
+    public static func learnEnglish(_ book: String) {
+        for line in book.split(separator: "\n") {
+            let p = line.components(separatedBy: "|"); guard p.count == 11 else { continue }
+            Lang.table[p[0]] = p[8]; Lang.table[p[6]] = p[9]
+            for (a, b) in zip(p[7].components(separatedBy: ";"), p[10].components(separatedBy: ";")) { Lang.table[a] = b }
+        }
+    }
+    /// `book` holds more recipes in the same shape as `source`, from App/Resources/recipes.txt.
+    public static func load(_ db: FoodDatabase, book: String = "") -> [CatalogRecipe] {
         var known: [String: Food] = [:]
         func food(_ n: String) -> Food? { if known[n] == nil { known[n] = db.named(n) }; return known[n] }
-        return source.split(separator: "\n").compactMap { line in
+        return (source.split(separator: "\n") + book.split(separator: "\n")).compactMap { line in
             let p = line.trimmingCharacters(in: .whitespaces).components(separatedBy: "|")
-            guard p.count == 8, let min = Int(p[3]), let servings = Double(p[4]) else { return nil }
+            guard p.count >= 8, let min = Int(p[3]), let servings = Double(p[4]) else { return nil }
             let ing = p[5].components(separatedBy: ";").compactMap { s -> Portion? in
                 let kv = s.components(separatedBy: "=")
                 guard kv.count == 2, let g = Double(kv[1]), let f = food(kv[0]), let i = f.gramServingIndex else { return nil }

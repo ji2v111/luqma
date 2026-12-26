@@ -10,6 +10,7 @@ final class CoreTests: XCTestCase {
         return try! FoodDatabase(path: root.path)
     }()
     var db: FoodDatabase { Self.db }
+    static let book = try! String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../App/Resources/recipes.txt").standardized, encoding: .utf8)
     func journal() throws -> Journal { try Journal(store: Store(path: ":memory:")) }
     func food(_ kcal: Double = 200, name: String = "أكل") -> Food {
         .per100g(id: name, name: name, nutrients: Nutrients(calories: kcal, carbs: 20, fat: 5, protein: 10), serving: "صحن", grams: 250, source: .custom)
@@ -279,13 +280,13 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual([0.25, 0.5, 1, 2].map { Cooking.step(s, $0) }, ["أضف كوب ماء وربع ملعقة ملح", "أضف كوبين ماء ونصف ملعقة ملح", "أضف 4 أكواب ماء وملعقة ملح", "أضف 8 أكواب ماء وملعقتين ملح"])
         XCTAssertEqual(Cooking.step("مع {0.5c} ماء", 0.25), "مع ملعقتين كبيرة ماء"); XCTAssertEqual(Cooking.step("و{1s} خل", 0.05), "ورشة خل"); XCTAssertEqual(Cooking.step("و{5c} ماء", 0.25), "و1¼ كوب ماء")
         XCTAssertEqual(Cooking.step("بدون { قوس"), "بدون { قوس")
-        for c in Catalog.load(db) { for x in c.recipe.steps { XCTAssertFalse(Cooking.step(x, 1 / c.recipe.servings).contains("{"), x) } }
+        for c in Catalog.load(db, book: Self.book) { for x in c.recipe.steps { XCTAssertFalse(Cooking.step(x, 1 / c.recipe.servings).contains("{"), x) } }
     }
     func testKitchens() {
         let k = db.kitchens(), names = Set(k.map(\.name))
         XCTAssertGreaterThan(k.count, 40); XCTAssertEqual(k[0].count, db.dishes(of: k[0].name).count)
         for (place, dish) in FoodDatabase.faces { XCTAssertTrue(names.contains(place), place); XCTAssertNotNil(db.named(dish), dish) }
-        for c in Catalog.load(db) { XCTAssertFalse(c.about.isEmpty); XCTAssertFalse(c.kitchen.isEmpty) }
+        for c in Catalog.load(db, book: Self.book) { XCTAssertFalse(c.about.isEmpty); XCTAssertFalse(c.kitchen.isEmpty) }
     }
     func testBackupWithPhotosAndWipe() throws {
         let a = try journal(); try a.setUp(person()); try a.add([Portion(food: food(), quantity: 2)], day: "2026-01-05", meal: 0)
@@ -297,11 +298,25 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(b.isSetUp); XCTAssertEqual(try b.store.pendingCount(), 0); XCTAssertNil(b.store.lastSync)
     }
 
+    // MARK: shared recipes
+    func testSharedRecipe() throws {
+        let own = try XCTUnwrap(Catalog.load(db).first).recipe
+        var r = own; r.id = "made-by-the-coach"; r.about = "خفيفة"; r.kitchen = "سعودي"; r.tags = ["سناك"]; r.minutes = 20; r.by = Ask.chat; r.was = "older"
+        r.ingredients.append(Portion(food: .per100g(id: "x", name: "توابل سرية", nutrients: Nutrients(calories: 300, carbs: 50, fat: 5, protein: 10), serving: nil, grams: nil, source: .ai), servingIndex: 0, quantity: 0.2))
+        let json = try JSONEncoder().encode(SharedRecipe(r)), text = String(decoding: json, as: UTF8.self)
+        XCTAssertFalse(text.contains("older") || text.contains("\"by\""), "nothing but the recipe")
+        let back = try JSONDecoder().decode(SharedRecipe.self, from: json).recipe(db)
+        XCTAssertEqual(back.perServing.calories, r.perServing.calories, accuracy: 3); XCTAssertEqual(back.from, SharedRecipe.mark); XCTAssertEqual(back.steps, r.steps)
+        XCTAssertEqual(back.ingredients.first?.food, own.ingredients.first?.food); XCTAssertEqual(back.ingredients.last?.food.source, .ai)
+        let one = SharedRecipe(r); var two = one; two.id = "another-recipe"
+        XCTAssertEqual(SharedNews(recipes: [two], next: 2, more: false, gone: [one.id]).added(to: [one]).map(\.id), [two.id])
+    }
+
     // MARK: plan and coach
     func testCatalogAndPlan() throws {
-        let c = Catalog.load(db)
-        XCTAssertEqual(c.count, Catalog.source.split(separator: "\n").count, "every ingredient must exist")
-        for r in c { XCTAssertTrue((90...800).contains(r.recipe.perServing.calories), "\(r.recipe.name) \(r.recipe.perServing.calories)") }
+        let c = Catalog.load(db, book: Self.book)
+        XCTAssertEqual(c.count, (Catalog.source + "\n" + Self.book).split(separator: "\n").count, "every ingredient must exist")
+        for r in c { XCTAssertTrue(((r.has(.drink, .salad, .snack, .soup) ? 15 : 90)...800).contains(r.recipe.perServing.calories), "\(r.recipe.name) \(r.recipe.perServing.calories)") }
         let days = Day.week(of: "2026-01-05")
         for kcal in [1500.0, 2200, 3000] {
             let g = GoalMath.macros(calories: kcal, split: .standard)

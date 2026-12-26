@@ -6,7 +6,7 @@
     "build": "node web/build.js",
     "dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
-    "test": "node --test server/test/server.test.js server/test/goals.test.js"
+    "test": "node --test server/test/server.test.js server/test/goals.test.js server/test/shared.test.js"
   },
   "engines": {
     "node": ">=22"

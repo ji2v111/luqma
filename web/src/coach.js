@@ -25,7 +25,7 @@ const keep = list => { chat.turns = list.slice(-40); Prefs.set('chat', chat.turn
 export function coachEnv() {
   const o = planOptions(), names = [...new Set(app.catalog.flatMap(c => c.recipe.ingredients.map(p => p.food.name)))], no = PlanRules.banned(o.out, names);
   return askEnv({ foods: app.foods, journal: app.journal, left: left(), out: o.out, outNames: o.out.map(x => PlanRules.foods.find(f => f.id === x)?.name ?? x), kitchens: o.kitchens, mine: app.store.all('food').map(f => f.food),
-    catalog: [...app.myRecipes, ...app.catalog].filter(c => !no.size || !c.recipe.ingredients.some(p => no.has(p.food.name))) });
+    catalog: [...app.myRecipes, ...app.catalog, ...app.shared].filter(c => !no.size || !c.recipe.ingredients.some(p => no.has(p.food.name))) });
 }
 /** Opens the chat from anywhere, with a question to send or to finish typing. */
 export function askCoach(q, { type = false } = {}) {
@@ -33,6 +33,11 @@ export function askCoach(q, { type = false } = {}) {
   app.tab = 'coach'; Prefs.set('tab', 'coach');
   if (type) chat.fill = q; else send(q);
   refresh();
+}
+/** A saved recipe of the coach changes only by asking for it: the new one takes its place when it is added. */
+export function tweakRecipe(c) {
+  keep([...turns(), { user: false, text: L('وش تبغى أغير في %@؟', c.recipe.name), made: [{ id: c.id, recipe: c.recipe }] }]);
+  askCoach(L('خلها '), { type: true });
 }
 const recent = () => { const out = []; let u = null; for (const t of turns()) { if (t.user) u = t; else if (u && !t.off && t.text) { out.push({ user: true, text: u.text }, { user: false, text: t.text }); u = null; } } return out.slice(-LIMITS_ASK.turns); };
 
@@ -59,7 +64,7 @@ export async function send(q, how = {}) {
     if (p.do === 'write') {
       if (!key) return say({ text: L('هذي الوصفة ما هي عندنا. أضف مزودًا ويكتبها لك كاملة بالمقادير والأوقات، وتراجعها قبل ما تنضاف'), recipes: cards(Ask.recipes(q, env)), need: true });
       const r = await AI.recipe(key, q, env, p.from);
-      return say({ text: r.text || L('هذي وصفتك، راجعها قبل ما تضيفها'), ai: titleOf(key), tokens: r.tokens, made: r.made.map(({ recipe }) => ({ id: recipe.id, recipe })) });
+      return say({ text: r.text || L('هذي وصفتك، راجعها قبل ما تضيفها'), ai: titleOf(key), tokens: r.tokens, made: r.made.map(({ recipe }) => ({ id: recipe.id, recipe: { ...recipe, ...(p.from && r.made.length === 1 && app.store.get('recipe', p.from.id) && { was: p.from.id }) } })) });
     }
     const found = Ask.facts(q, env);
     if (!key) return say(found.notes.length || found.recipes.length || found.foods.length
@@ -79,7 +84,7 @@ const FoodLine = ({ f }) => { const p = portion(f), n = amount(p); return html`<
 
 /** A recipe the AI wrote. It is only a proposal until the user has read it to the end. */
 function Made({ m, env }) {
-  const c = userRecipe(m.recipe), mine = app.store.get('recipe', c.id), open = () => { buzz(); if (mine) openRecipe(userRecipe(mine)); else Nav.open(RecipeReview, { item: c, env, changed: r => { m.recipe = r; keep(turns()); refresh(); }, tweak: () => { chat.fill = L('خلها '); refresh(); } }, 'page'); };
+  const c = userRecipe(m.recipe), mine = app.store.get('recipe', c.id), open = () => { buzz(); if (mine) openRecipe(userRecipe(mine)); else Nav.open(RecipeReview, { item: c, env, tweak: () => { chat.fill = L('خلها '); refresh(); } }, 'page'); };
   return html`<button class=${cx('made', mine && 'in')} onClick=${open}><span class="madetop"><${Plate} food=${c.food} s=${104} /><span class="grow"><small>${mine ? L('في وصفاتك') : L('وصفة جديدة')}</small><b class="two">${c.recipe.name}</b><span class="two">${c.about}</span></span></span>
     <span class="madefacts">${[['flame', `${app.energy(c.per.calories)} ${app.energyUnit}`], ['clock', L('%@ دقيقة', c.minutes)], ['shopping-cart', L('%@ مكونات', c.recipe.ingredients.length)], ['list-numbers', L('%@ خطوات', c.recipe.steps.length)]].map(([i, t]) => html`<em><${Icon} n=${i} s=${15} />${t}</em>`)}</span>
     <span class="madego"><${Icon} n=${mine ? 'seal-check' : 'book-open'} s=${19} />${mine ? L('افتح الوصفة') : L('راجع الوصفة')}<${Icon} n=${forward()} s=${16} /></span></button>`;
@@ -99,7 +104,7 @@ function From({ t }) {
   return html`<p class="from">${t.ai ? html`<${Icon} n="sparkle" s=${13} />${[t.ai, t.tokens && L('%@ توكن', Fmt.big(t.tokens))].filter(Boolean).join(L('، '))}` : html`<${Icon} n="lightning" s=${13} />${L('من جوالك، بدون توكن')}`}${src.length > 0 && html`<span>${L('المرجع: %@', src.join(L('، ')))}</span>`}</p>`;
 }
 function Answer({ t, last, env }) {
-  const key = AIKeys.active, all = [...app.myRecipes, ...app.catalog], recipes = (t.recipes ?? []).map(id => all.find(c => c.id === id)).filter(Boolean);
+  const key = AIKeys.active, all = [...app.myRecipes, ...app.catalog, ...app.shared], recipes = (t.recipes ?? []).map(id => all.find(c => c.id === id)).filter(Boolean);
   return html`<div class="answer"><p class=${cx('bubble', t.off && 'offtopic')} dir="auto">${t.off && html`<${Icon} n="info" s=${18} />`}<span>${rich(undotted(t.text))}</span></p>
     ${t.made?.map(m => html`<${Made} key=${m.id} m=${m} env=${env} />`)}${t.act && html`<${Action} t=${t} />`}
     ${recipes.length > 0 && html`<section class="card foundlist">${recipes.map(c => html`<${RecipeLine} key=${c.id} c=${c} />`)}</section>`}

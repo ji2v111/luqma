@@ -1,3 +1,5 @@
+import { RecipeDetail } from './recipes.js';
+import { CHAT, userRecipe } from './ask.js';
 import { html, Look, useState, useEffect, useRef, Icon, Plate, Round, Bar, Ring, Heading, Rows, Btn, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, NumberField, Select, Ruler, When, Chips, Page, Spin, Rise, Num, menu, ask, tell, cx, buzz, fit, hm, colorOf, forward, still, useShown } from './ui.js';
 import { L, tr, Lang, Fmt, Day, NUTRIENTS, SOURCE, fold, newID, title, servingLabel, gramIndex, portion, amount, total, macros4, makeFood, recipePerServing, recipeFood, fromRef, toRef } from './core.js';
 import { foodKind, offSearch, normalizeBarcode, parseLine, resolveItem, parseRecipePage } from './logic.js';
@@ -82,7 +84,7 @@ export function SearchView({ nav, meal: m = null, pick }) {
   const recipes = () => {
     const list = store.all('recipe').filter(r => hits(r.name));
     return html`<div class="rows"><${Link} t=${L('إنشاء وصفة')} icon="plus" on=${() => nav.page(RecipeEditor)} /><${Link} t=${L('استيراد وصفة من رابط')} icon="link" on=${() => nav.page(RecipeImport)} /></div>
-      ${list.length > 0 && html`<${Rows} items=${list} row=${r => { const p = portion(recipeFood(r)); return html`<${Swipe} on=${() => app.change(null, j => j.store.delete('recipe', r.id))}><${FoodRow} p=${p} open=${() => (pick ? detail(p) : nav.page(RecipeEditor, { recipe: r }))} add=${() => quick([p])} /><//>`; }} />`}`;
+      ${list.length > 0 && html`<${Rows} items=${list} row=${r => { const p = portion(recipeFood(r)); return html`<${Swipe} on=${() => app.change(null, j => j.store.delete('recipe', r.id))}><${FoodRow} p=${p} open=${() => (pick ? detail(p) : r.by === CHAT ? nav.page(RecipeDetail, { item: userRecipe(r) }) : nav.page(RecipeEditor, { recipe: r }))} add=${() => quick([p])} /><//>`; }} />`}`;
   };
   const foods = () => {
     const list = store.all('food').filter(f => hits(f.food.name));

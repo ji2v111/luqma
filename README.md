@@ -6,7 +6,7 @@
 
 # <img src="App/Assets.xcassets/AppIcon.appiconset/icon.png" width="44" align="center" alt=""> لقمة
 
-يوميات أكل وماء وتمارين ووزن بالعربي والإنجليزي. نسختان بنفس التصميم والوظائف: **تطبيق آيفون** بـ Swift وSwiftUI، و**تطبيق ويب** يتثبت على أي جهاز ويشتغل كاملًا بدون إنترنت. بياناتك في جهازك، والتسجيل ما يحتاج حساب
+يوميات أكل وماء وتمارين ووزن بالعربي والإنجليزي. نسختان بنفس التصميم والوظائف: **تطبيق آيفون** بـ Swift وSwiftUI، و**تطبيق ويب** يتثبت على أي جهاز ويشتغل كاملًا بدون إنترنت. يومياتك في جهازك، والتسجيل ما يحتاج حساب
 
 **[افتح لقمة الآن](https://luqma-71e.pages.dev)** · [ثبّتها على جهازك](docs/INSTALL-WINDOWS.md) · [خطواتك من صحتي](docs/STEPS-SHORTCUT.md) · [اربطها مع Claude](docs/DEPLOY-CLOUDFLARE.md)
 
@@ -36,7 +36,7 @@
 | **تسجيل الأكل** | بحث في 133 ألف صنف داخل الجهاز (منها 1795 طبقًا وصنفًا بأسماء عربية محددة من 44 مطبخًا)، باركود، كتابة أو صوت ("بيضتين و100 جرام رز") مع تصحيح أسماء الأكل («كبسه دجاد» تنفهم كبسة دجاج)، اقتراحات تناسب الوجبة، تصوير الوجبة أو ملصق المنتج، لصق الصور ورقم الباركود مع رد فوري إنها مقبولة أو لا وليه وكيف تصلحها، إضافة سريعة |
 | **اليوميات** | 4 إلى 6 وجبات، نسخ بين الأيام، حفظ كوجبة، ملاحظات، إكمال اليوم مع توقع الوزن |
 | **الأهداف** | حساب السعرات من بياناتك ثم تصحيحها كل أسبوع من سجلك ووزنك، بروتين حسب الوزن مع تمارين المقاومة، توقع وزن يراعي بطء النزول، ماكروز، هدف لكل يوم ولكل وجبة، 16 عنصرًا غذائيًا |
-| **الوصفات والخطة** | 185 وصفة بوصف مختصر وصفحة تفصيلية ووضع طبخ خطوة خطوة، المقادير لشخص واحد وتكبّرها، وتحدد كم أكلت منها. وصفاتك واستيراد وصفة. **خطة على اختياراتك:** أي وجبات تاكل وكم سناك وحجم كل وجبة، وش تشيل من أكلك (كل اللحوم، البصل، المكسرات أو أي مكوّن)، من أي مطابخ، وقت الطبخ، وعدد الأيام من يوم إلى 14، والسعرات والبروتين تتوزع على وجباتك بنسبة معتادة. تبدّل أي وصفة أو تضيف غيرها، وتنسخ المقاضي بضغطة |
+| **الوصفات والخطة** | 310 وصفات بوصف مختصر وصفحة تفصيلية ووضع طبخ خطوة خطوة، المقادير لشخص واحد وتكبّرها، وتحدد كم أكلت منها. وصفاتك واستيراد وصفة، ووصفات يكتبها لك المدرب وتوصلك من ناس غيرك. **خطة على اختياراتك:** أي وجبات تاكل وكم سناك وحجم كل وجبة، وش تشيل من أكلك (كل اللحوم، البصل، المكسرات أو أي مكوّن)، من أي مطابخ، وقت الطبخ، وعدد الأيام من يوم إلى 14، والسعرات والبروتين تتوزع على وجباتك بنسبة معتادة. تبدّل أي وصفة أو تضيف غيرها، وتنسخ المقاضي بضغطة |
 | **العادات** | ماء، خطوات، كارديو ومقاومة وجداول، صيام متقطع، متابعة GLP-1 |
 | **التقدم** | وزن وقياسات وصور، رسوم وتقرير أسبوعي، تصدير CSV ونسخة احتياطية تنفتح في النسختين، وحذف نهائي لبياناتك من الجهاز |
 | **المدرب** | تحليل أسبوعك واقتراح وجبة بدون إنترنت، وسؤال حر بمفتاحك من أي مزود ذكاء اصطناعي: Claude وChatGPT وGemini وغيرها (اختياري) |
@@ -49,7 +49,7 @@
 | التذكيرات | إشعارات | تنضاف لتقويمك |
 | استيراد وصفة من رابط | نعم | أغلب المواقع تمنعه، فتلصق المكونات |
 
-**اللي مو موجود:** المجتمع والأصدقاء، ربط الأجهزة والساعات، توصيل المقاضي، وتطبيق الساعة والودجت
+**اللي مو موجود:** الأصدقاء والمنشورات، ربط الأجهزة والساعات، توصيل المقاضي، وتطبيق الساعة والودجت
 
 ## التشغيل والتركيب
 
@@ -82,6 +82,8 @@ flowchart LR
 - مفاتيح الذكاء الاصطناعي (إذا أضفتها) تنحفظ في Keychain على الآيفون وفي المتصفح على الويب، وكل مفتاح ما ينرسل إلا لمزوده، وما يدخل في النسخة الاحتياطية
 - على الآيفون صورة الوجبة تتحلل في الجوال. ما تنرسل لمزود أو لـ Claude إلا لما تطلب
 - صور التقدم تبقى في جهازك، وتدخل في ملف النسخة الاحتياطية اللي تحفظه أنت
+
+- **وصفات الناس:** الوصفة اللي يكتبها المدرب وتراجعها وتضيفها تنرسل لحالها لغيرك: اسمها ومقاديرها وخطواتها فقط. ما ينرسل اسمك ولا أي شي من يومياتك، والوصفات اللي تكتبها بنفسك ما تنرسل. للحد اليومي يُحفظ رمز مشفّر من عنوان الشبكة ومعرّف عشوائي، وينحذف اليوم اللي بعده. توقف المشاركة من الإعدادات ← وصفات الناس
 
 ## الهوية
 
@@ -152,7 +154,7 @@ swift test --package-path Packages/LuqmaCore
 
 # <img src="App/Assets.xcassets/AppIcon.appiconset/icon.png" width="44" align="center" alt=""> Luqma
 
-A diary for food, water, exercise and weight, in Arabic and English. There are two versions with the same design and features: an **iPhone app** in Swift and SwiftUI, and a **web app** that installs on any device and works fully offline. Your data stays on your device, and logging needs no account
+A diary for food, water, exercise and weight, in Arabic and English. There are two versions with the same design and features: an **iPhone app** in Swift and SwiftUI, and a **web app** that installs on any device and works fully offline. Your diary stays on your device, and logging needs no account
 
 **[Open Luqma now](https://luqma-71e.pages.dev)** · [Install it](docs/INSTALL-WINDOWS.en.md) · [Steps from Health](docs/STEPS-SHORTCUT.en.md) · [Connect it to Claude](docs/DEPLOY-CLOUDFLARE.en.md)
 
@@ -182,7 +184,7 @@ A diary for food, water, exercise and weight, in Arabic and English. There are t
 | **Logging food** | Search 133,000 foods on the device (1,795 of them dishes and foods with specific Arabic names, from 44 cuisines), barcodes, typing or voice ("two eggs and 100 g rice") with food names corrected when misheard or misspelt, suggestions that suit the meal, photos of a meal or a product label, pasting pictures and barcode numbers with an instant answer: accepted or not, why, and how to fix it, quick add |
 | **Diary** | 4 to 6 meals, copy between days, save as a meal, notes, complete the day with a weight forecast |
 | **Goals** | Calories worked out from your details, then corrected every week from your diary and weight; protein by body weight with resistance training; a forecast that allows for weight loss slowing down; macros; goals per day and per meal; 16 nutrients |
-| **Recipes and plan** | 185 recipes, each with a short description, a detailed page and a step-by-step cooking mode. Amounts start at one person and scale up, and you say how much of it you ate. Your own recipes and recipe import. **A plan built on your choices:** which meals you eat, how many snacks and how big each meal is, what to leave out (all meat, onion, nuts or any ingredient), which kitchens, cooking time, and 1 to 14 days, with calories and protein divided over your meals in the usual proportion. Swap or add any recipe, and copy the groceries in one tap |
+| **Recipes and plan** | 310 recipes, each with a short description, a detailed page and a step-by-step cooking mode. Amounts start at one person and scale up, and you say how much of it you ate. Your own recipes and recipe import, recipes the coach writes for you, and ones it wrote for other people. **A plan built on your choices:** which meals you eat, how many snacks and how big each meal is, what to leave out (all meat, onion, nuts or any ingredient), which kitchens, cooking time, and 1 to 14 days, with calories and protein divided over your meals in the usual proportion. Swap or add any recipe, and copy the groceries in one tap |
 | **Habits** | Water, steps, cardio, strength and routines, intermittent fasting, GLP-1 tracking |
 | **Progress** | Weight, measurements and photos, charts and a weekly report, CSV export, a backup that opens in both versions, and permanent deletion of your data from the device |
 | **Coach** | Reads your week and suggests a meal offline. Free questions use your own key from an AI provider: Claude, ChatGPT, Gemini and others (optional) |
@@ -195,7 +197,7 @@ A diary for food, water, exercise and weight, in Arabic and English. There are t
 | Reminders | Notifications | Added to your calendar |
 | Importing a recipe from a link | Yes | Most sites block it, so you paste the ingredients |
 
-**Not included:** community and friends, linking devices and watches, grocery delivery, a watch app and widgets
+**Not included:** friends and posts, linking devices and watches, grocery delivery, a watch app and widgets
 
 ## Running and installing
 
@@ -228,6 +230,8 @@ flowchart LR
 - AI keys, if you add any, are kept in the Keychain on iPhone and in the browser on the web. Each key is sent only to its own provider and is left out of backups
 - On iPhone, a meal photo is analysed on the phone. It goes to a provider or to Claude only when you ask
 - Progress photos stay on your device, and are included in the backup file you save yourself
+
+- **Shared recipes:** a recipe the coach writes, once you have read and added it, is sent on its own for others to use: only its name, amounts and steps. Your name and your diary are never sent, and neither are recipes you write yourself. For the daily limit, a scrambled code made from the network address and a random identifier is kept, then deleted the next day. Turn sharing off in Settings → Recipes from people
 
 ## Brand
 

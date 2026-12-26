@@ -209,7 +209,7 @@ struct FoodSearchView: View {
         }
         if !list.isEmpty {
             Rows(list) { r in
-                NavigationLink { RecipeEditor(recipe: r) } label: { FoodRow(Portion(food: r.asFood)) { quick(Portion(food: r.asFood), $0) } }
+                NavigationLink { if r.by == Ask.chat { RecipeDetail(item: CatalogRecipe(own: r)).covers() } else { RecipeEditor(recipe: r) } } label: { FoodRow(Portion(food: r.asFood)) { quick(Portion(food: r.asFood), $0) } }
                     .buttonStyle(Press(scale: 0.98)).contextMenu { delete { model.change { try $0.store.delete(r) } } }
             }
         }

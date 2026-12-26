@@ -14,13 +14,15 @@ jobs:
         with: { node-version: 22 }
       - name: Every text has English
         run: python3 Tools/strings.py
+      - name: The recipe book is up to date
+        run: python3 Tools/recipes.py --check
       - name: One set of brand colors
         run: python3 Tools/brand.py
       - name: Server tests
-        run: npm ci && npm test
+        run: npm ci && npm run build && npm test
       - name: Web app in a browser
         run: |
-          npm run build && npm i --no-save playwright && npx playwright install --with-deps chromium
+          npm i --no-save playwright && npx playwright install --with-deps chromium
           node --test web/test/web.test.js
 
   ipa:

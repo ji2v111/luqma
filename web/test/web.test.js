@@ -10,13 +10,13 @@ const { chromium } = (() => { try { return need('playwright'); } catch { return 
 
 const dist = new URL('../dist', import.meta.url).pathname, TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webmanifest: 'application/manifest+json', wasm: 'application/wasm', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
 const csp = readFileSync(dist + '/_headers', 'utf8').match(/Content-Security-Policy: (.*)/)[1];
-let mf, browser, server, base, down = false, patch = '';
+let mf, book, browser, server, base, down = false, patch = '';
 const handler = async (q, r) => {
   if (down) return q.socket.destroy();
   const path = decodeURIComponent(q.url.split('?')[0]);
   if (/^\/(api|mcp)\//.test(path)) {
     const body = []; for await (const c of q) body.push(c);
-    const a = await fetch(new URL(q.url, await mf.ready), { method: q.method, headers: { 'content-type': 'application/json', ...(q.headers.authorization && { authorization: q.headers.authorization }), ...(q.headers['x-owner-code'] && { 'x-owner-code': q.headers['x-owner-code'] }) }, ...(body.length && { body: Buffer.concat(body) }) });
+    const a = await fetch(new URL(q.url, await (path.startsWith('/api/recipes') ? book : mf).ready), { method: q.method, headers: { 'content-type': 'application/json', ...(q.headers.authorization && { authorization: q.headers.authorization }), ...(q.headers['x-owner-code'] && { 'x-owner-code': q.headers['x-owner-code'] }) }, ...(body.length && { body: Buffer.concat(body) }) });
     r.writeHead(a.status, { 'content-type': a.headers.get('content-type') ?? 'text/plain', ...Object.fromEntries([...a.headers].filter(([k]) => k.startsWith('access-control'))) }); return r.end(Buffer.from(await a.arrayBuffer()));
   }
   const f = dist + (path === '/' ? '/index.html' : path);
@@ -28,10 +28,12 @@ before(async () => {
   const out = await build({ entryPoints: [new URL('../../server/src/index.js', import.meta.url).pathname], bundle: true, format: 'esm', write: false });
   mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: out.outputFiles[0].text, d1Databases: ['DB'], bindings: { OWNER_CODE: 'رمز سري' }, compatibilityDate: '2026-12-01' }));
   await mf.ready;
+  const shared = await build({ stdin: { contents: `import { shared } from ${JSON.stringify(new URL('../../server/src/shared.js', import.meta.url).pathname)}; export default { fetch: shared };`, resolveDir: '/' }, bundle: true, format: 'esm', write: false });
+  book = new Miniflare(convertV4MiniflareOptions({ modules: true, script: shared.outputFiles[0].text, d1Databases: ['RECIPES'], compatibilityDate: '2026-12-01' })); await book.ready;
   server = http.createServer((q, r) => handler(q, r).catch(e => { console.error(e); r.destroy(); })); await new Promise(r => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;
   browser = await chromium.launch();
 });
-after(async () => { await browser?.close(); server?.close(); await mf?.dispose(); });
+after(async () => { await browser?.close(); server?.close(); await mf?.dispose(); await book?.dispose(); });
 
 const open = async (query = '?still', o = {}) => {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'ar-SA', serviceWorkers: query.includes('nosw') ? 'block' : 'allow', ...o }), p = await c.newPage(), errors = [];
@@ -511,6 +513,17 @@ test('the coach writes a recipe: read to the end before it can be added, then it
   await top(p, 'text=أضفها لوصفاتي').click(); await p.waitForFunction(() => luqma.myRecipes.length === 1); await p.waitForFunction(() => !luqma.layers.length);
   const r = await p.evaluate(async () => { const c = luqma.myRecipes[0], { Cooking } = await import('/src/logic.js'); return { chat: c.chat, kitchen: c.kitchen, minutes: c.recipe.steps.map(Cooking.minutes), kcal: Math.round(c.per.calories), own: c.recipe.ingredients.filter(p => p.food.source !== 'ai').length }; });
   assert.deepEqual({ ...r, kcal: Math.abs(r.kcal - 290) < 40, own: r.own >= 4 }, { chat: true, kitchen: 'مصري', minutes: [10, 7, 25], kcal: true, own: true });
+  // It reaches the shared book, with nothing in it but the recipe.
+  const db = await book.getD1Database('RECIPES'), rows = async () => (await db.prepare('select data from recipe').all().catch(() => ({ results: [] }))).results;
+  for (let i = 0; i < 40 && !(await rows()).length; i++) await p.waitForTimeout(100);
+  const given = JSON.parse((await rows())[0].data); assert.equal(given.name, 'صينية دجاج بالبشاميل'); assert.ok(!('by' in given) && Math.abs(given.ingredients[0].calories - 120) < 60);
+  // Someone else gets it, can report it, or keep it.
+  const o = await open('?still&nosw&demo'); await o.evaluate(async () => { const { Shared } = await import('/src/shared.js'); await Shared.run(); });
+  await o.waitForFunction(() => luqma.shared.length === 1); await o.locator('.tabbar button').nth(1).click(); await o.locator('.mineshelf .wide').click(); await settled(o); await top(o, '.rcard').click(); await settled(o);
+  assert.ok(Math.abs(await o.evaluate(() => luqma.shared[0].per.calories) - 290) < 40);
+  await top(o, '.dishbar [aria-label^="خيارات"]').click(); await o.getByText('أضفها لوصفاتي').click(); await o.waitForFunction(() => luqma.myRecipes.length === 1 && !luqma.shared.length);
+  assert.equal((await rows()).length, 1, 'it is not handed in twice'); await o.end();
+  const off = await open('?still&nosw&demo'); await off.evaluate(async () => { const { Shared } = await import('/src/shared.js'); await Shared.run(); await Shared.report(Shared.list[0].id); }); assert.equal(await off.evaluate(() => luqma.shared.length), 0); await off.end();
   await p.locator('.tabbar button').nth(1).click(); await p.locator('.mineshelf .ai').click(); await settled(p); assert.equal(await top(p, '.rcard').count(), 1);
   await p.goBack(); await p.waitForFunction(() => !luqma.layers.length); await settled(p);
   extra = [{ name: 'لحم خنزير', grams: 100, calories: 240, protein: 27, carbs: 0, fat: 14 }];

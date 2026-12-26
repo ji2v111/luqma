@@ -4,7 +4,8 @@ import { L, tr, sentences, Fmt, Day, fold, scale, portion, title, amountText } f
 import { Planner, PlanRules, TAGS, HIGH_PROTEIN, QUICK, BREAKFAST, SOUP, SWEET, VEGETARIAN, Cooking } from './logic.js';
 import { app, Nav, Prefs } from './state.js';
 import { intoMeal, MacroLine, FoodDetail, RecipeEditor, RecipeImport } from './food.js';
-import { askCoach } from './coach.js';
+import { askCoach, tweakRecipe } from './coach.js';
+import { Shared } from './shared.js';
 import { left } from './plan.js';
 
 const facts = c => [`${app.energy(c.per.calories)} ${app.energyUnit}`, L('بروتين %@ غ', Fmt.int(c.per.protein)), L('%@ دقيقة', c.minutes)].join(L('، '));
@@ -23,7 +24,7 @@ export const Kitchens = ({ items, pick, on, all }) => html`<div class="shelf kit
 function Grid({ list, reset }) {
   const [shown, setShown] = useState(PAGE), fav = c => app.isFavourite(c.food.id);
   useEffect(() => setShown(PAGE), [reset]);
-  return html`<div class="rgrid">${list.slice(0, shown).map((c, i) => html`<button key=${c.id} class="rcard rise" style=${{ animationDelay: Math.min(i % PAGE, 6) * 40 + 'ms' }} onClick=${() => openRecipe(c)}><span class=${cx('top', tint(c))}><${Plate} food=${c.food} s=${118} />${fav(c) && html`<i><${Icon} n="heart-fill" s=${16} /></i>`}${c.chat && html`<i class="ai"><${Icon} n="sparkle" s=${15} /></i>`}</span>
+  return html`<div class="rgrid">${list.slice(0, shown).map((c, i) => html`<button key=${c.id} class="rcard rise" style=${{ animationDelay: Math.min(i % PAGE, 6) * 40 + 'ms' }} onClick=${() => openRecipe(c)}><span class=${cx('top', tint(c))}><${Plate} food=${c.food} s=${118} />${fav(c) && html`<i><${Icon} n="heart-fill" s=${16} /></i>`}${(c.chat || c.shared) && html`<i class="ai"><${Icon} n=${c.shared ? 'users' : 'sparkle'} s=${15} /></i>`}</span>
       <span class="txt"><b class="two">${tr(c.recipe.name)}</b><small class="two">${tr(c.about)}</small><span class="bits"><em><${Icon} n="flame" s=${13} />${app.energy(c.per.calories)}</em>${c.minutes > 0 && html`<em><${Icon} n="clock" s=${13} />${L('%@ د', c.minutes)}</em>`}</span></span></button>`)}</div>
     ${list.length > shown && html`<${Btn} cls="soft" onClick=${() => setShown(shown + PAGE)}>${L('عرض المزيد (%@)', list.length - shown)}<//>`}`;
 }
@@ -31,14 +32,14 @@ const NONE = () => html`<${Empty} card icon="fork-knife" t=${L('ما لقينا 
 const holds = q => c => [c.recipe.name, ...c.kitchens, ...c.recipe.ingredients.map(p => p.food.name)].some(s => fold(s).includes(q) || fold(tr(s)).includes(q));
 const order = (list, q) => { const fav = c => app.isFavourite(c.food.id); return list.sort((a, b) => fav(b) - fav(a) || (q ? fold(b.recipe.name).includes(q) - fold(a.recipe.name).includes(q) : 0)); };
 /** Recipes the user keeps: what the coach wrote, and what they wrote or brought in themselves. */
-export const MINE = { chat: () => L('من المدرب'), own: () => L('وصفاتي') };
-const mineOf = k => app.myRecipes.filter(c => (k === 'chat' ? c.chat : !c.chat));
+export const MINE = { chat: () => L('من المدرب'), own: () => L('وصفاتي'), shared: () => L('من الناس') };
+const mineOf = k => k === 'shared' ? app.shared : app.myRecipes.filter(c => (k === 'chat' ? c.chat : !c.chat));
 const asking = text => askCoach(text ? L('اكتب لي وصفة %@', text) : L('اكتب لي وصفة '), { type: !text });
 
 export function Recipes() {
   const [tag, setTag] = useState(null), [text, setText] = useState(''), browsing = !text && !tag, q = fold(text), fav = c => app.isFavourite(c.food.id);
   const hero = Planner.suggestions(app.suited, left(), 1)[0] ?? app.catalog[0], mine = app.myRecipes;
-  const list = order([...mine, ...app.catalog].filter(c => (!tag || c.tags.includes(tag)) && (!q || holds(q)(c))), q);
+  const list = order([...mine, ...app.catalog, ...app.shared].filter(c => (!tag || c.tags.includes(tag)) && (!q || holds(q)(c))), q);
   const shelf = (t, g) => html`<div class="shelfwrap"><${Heading} t=${t} link=${[L('الكل'), () => setTag(g)]} /><div class="shelf">${app.catalog.filter(c => c.tags.includes(g)).slice(0, 10).map(c => html`<button key=${c.id} class=${tint(c)} onClick=${() => openRecipe(c)}><${Plate} food=${c.food} s=${116} /><b class="two">${tr(c.recipe.name)}</b><span>${app.energy(c.per.calories)} ${app.energyUnit}</span></button>`)}</div></div>`;
   return html`<label class="search"><${Icon} n="magnifying-glass" s=${20} /><input dir="auto" autocomplete="off" placeholder=${L('ابحث باسم الوصفة أو مكوّن')} value=${text} onInput=${e => setText(e.target.value)} />${text && html`<button aria-label=${L('مسح')} onClick=${() => setText('')}><${Icon} n="x" s=${17} /></button>`}</label>
     ${browsing && html`<${KitchenWall} />`}
@@ -55,14 +56,15 @@ const AskCard = ({ text }) => html`<button class="askcard" onClick=${() => askin
 
 /** The world's kitchens, by region, with the user's own shelves first. */
 export function KitchenWall() {
-  const groups = PlanRules.kitchens, [at, setAt] = useState(Prefs.get('wall', 0)), counts = app.kitchenCounts, chat = mineOf('chat').length, own = mineOf('own').length, group = groups[at] ?? groups[0];
+  const groups = PlanRules.kitchens, [at, setAt] = useState(Prefs.get('wall', 0)), counts = app.kitchenCounts, chat = mineOf('chat').length, own = mineOf('own').length, others = app.shared.length, group = groups[at] ?? groups[0];
   const names = group.parts.flatMap(p => p.kitchens).filter(k => counts[k]), face = Object.fromEntries(places().map(p => [p.name, p.food]));
   const open = name => { buzz(); Nav.open(KitchenRecipes, { name }, 'page'); };
   return html`<section class="wall"><${Heading} t=${L('اختر مطبخك')} link=${[L('الكل'), () => Nav.open(AllKitchens, {}, 'page')]} />
     <${Chips} items=${groups.map((g, i) => [i, tr(g.name)])} pick=${at} on=${i => { setAt(i); Prefs.set('wall', i); }} />
     <div class="walls" key=${at}>${names.map((k, i) => html`<${Tile} key=${k} name=${k} food=${face[k]} count=${counts[k]} i=${i} on=${() => open(k)} />`)}</div>
     <div class="mineshelf"><button class="ai" onClick=${() => (chat ? open('chat') : asking())}><${Round} n="sparkle" s=${46} bg="rgba(255,255,255,.18)" fg="#fff" /><span class="grow"><b>${MINE.chat()}</b><small>${chat ? L('%@ وصفة', chat) : L('اطلب وصفة ما لقيتها')}</small></span></button>
-      <button onClick=${() => open('own')}><${Round} n="chef-hat" s=${46} /><span class="grow"><b>${MINE.own()}</b><small>${own ? L('%@ وصفة', own) : L('أضف وصفتك')}</small></span></button></div></section>`;
+      <button onClick=${() => open('own')}><${Round} n="chef-hat" s=${46} /><span class="grow"><b>${MINE.own()}</b><small>${own ? L('%@ وصفة', own) : L('أضف وصفتك')}</small></span></button>
+      ${others > 0 && html`<button class="wide" onClick=${() => open('shared')}><${Round} n="users" s=${46} /><span class="grow"><b>${MINE.shared()}</b><small>${L('%@ وصفة كتبها المدرب لغيرك، وتتجدد كل يوم', others)}</small></span><${Icon} n=${forward()} s=${18} /></button>`}</div></section>`;
 }
 const Tile = ({ name, food, count, i = 0, on }) => html`<button class=${cx('ktile rise', 't' + TINTS[i % 6])} style=${{ animationDelay: Math.min(i, 9) * 35 + 'ms' }} onClick=${on}><span class="kname"><b>${tr(name)}</b><small>${L('%@ وصفة', count)}</small></span><${Plate} food=${food} s=${104} /></button>`;
 export function AllKitchens({ nav }) {
@@ -72,10 +74,10 @@ export function AllKitchens({ nav }) {
 }
 /** One kitchen's recipes, or a shelf of the user's own. */
 export function KitchenRecipes({ nav, name }) {
-  const [tag, setTag] = useState(null), [text, setText] = useState(''), q = fold(text), mine = MINE[name], all = mine ? mineOf(name) : [...app.myRecipes, ...app.catalog].filter(c => c.kitchens.includes(name));
+  const [tag, setTag] = useState(null), [text, setText] = useState(''), q = fold(text), mine = MINE[name], all = mine ? mineOf(name) : [...app.myRecipes, ...app.catalog, ...app.shared].filter(c => c.kitchens.includes(name));
   const tags = TAGS.filter(t => all.some(c => c.tags.includes(t))), list = order(all.filter(c => (!tag || c.tags.includes(tag)) && (!q || holds(q)(c))), q), food = mine ? all[0]?.food : places().find(k => k.name === name)?.food;
   return html`<header class="top"><button class="ic" onClick=${nav.close} aria-label=${L('رجوع')}><${Icon} n=${back()} s=${20} /></button><span class="grow"></span><${Look} /></header>
-    <div class="scroll body stack results"><div class=${cx('khero', name === 'chat' ? 'ai' : tint({ id: name }))}><span><h2>${mine ? mine() : tr(name)}</h2><p>${name === 'chat' ? L('كتبها المدرب وراجعتها أنت، ومحفوظة في جوالك') : name === 'own' ? L('اللي كتبتها أو استوردتها') : L('%@ وصفة بمقاديرها وأوقاتها', all.length)}</p></span>${food ? html`<${Plate} food=${food} s=${150} />` : html`<${Round} n=${name === 'chat' ? 'sparkle' : 'chef-hat'} s=${84} />`}</div>
+    <div class="scroll body stack results"><div class=${cx('khero', name === 'chat' ? 'ai' : tint({ id: name }))}><span><h2>${mine ? mine() : tr(name)}</h2><p>${name === 'chat' ? L('كتبها المدرب وراجعتها أنت، ومحفوظة في جوالك') : name === 'own' ? L('اللي كتبتها أو استوردتها') : name === 'shared' ? L('كتبها المدرب لناس غيرك وراجعوها، وأضافوها') : L('%@ وصفة بمقاديرها وأوقاتها', all.length)}</p></span>${food ? html`<${Plate} food=${food} s=${150} />` : html`<${Round} n=${name === 'chat' ? 'sparkle' : name === 'shared' ? 'users' : 'chef-hat'} s=${84} />`}</div>
       ${all.length > 8 && html`<label class="search"><${Icon} n="magnifying-glass" s=${20} /><input dir="auto" autocomplete="off" placeholder=${L('ابحث باسم الوصفة أو مكوّن')} value=${text} onInput=${e => setText(e.target.value)} /></label>`}
       ${tags.length > 1 && html`<${Chips} items=${[[null, L('كل الأنواع')], ...tags.map(t => [t, tr(t)])]} pick=${tag} on=${setTag} />`}
       ${list.length ? html`<${Grid} list=${list} reset=${tag + q} />` : all.length || !mine ? html`<${NONE} />` : null}
@@ -106,10 +108,11 @@ const Badge = ({ i, t }) => html`<span class="badge2"><${Icon} n=${i} s=${14} />
 
 /** The first page of a recipe: what it is, in brief, and what it gives you. */
 export function RecipeDetail({ nav, item }) {
+  const keep = () => { if (app.change(L('انضافت لوصفاتك'), j => j.store.save('recipe', item.recipe))) nav.close(); };
   const [[pot, n], setN] = useState([1, 1]), r = item.recipe, fact = (i, a, b) => html`<div><${Icon} n=${i} s=${20} /><b>${a}</b><small>${b}</small></div>`;
-  return html`<div class="dish recipe"><div class="dishbar"><button class="ic glass" aria-label=${L('رجوع')} onClick=${nav.close}><${Icon} n=${back()} s=${20} /></button><span class="grow"></span><${Look} />${item.mine && html`<button class="ic glass" aria-label=${L('خيارات %@', r.name)} onClick=${e => menu(e, [[L('تعديل'), () => { nav.close(); Nav.open(RecipeEditor, { recipe: r }); }], [L('حذف'), async () => { if (await ask({ title: L('تحذف %@؟', r.name), ok: L('حذف'), bad: true }) && app.change(L('انحذفت الوصفة'), j => j.store.delete('recipe', r.id))) nav.close(); }]])}><${Icon} n="dots-three" s=${22} /></button>`}<${FavButton} food=${item.food} /></div>
+  return html`<div class="dish recipe"><div class="dishbar"><button class="ic glass" aria-label=${L('رجوع')} onClick=${nav.close}><${Icon} n=${back()} s=${20} /></button><span class="grow"></span><${Look} />${item.mine && html`<button class="ic glass" aria-label=${L('خيارات %@', r.name)} onClick=${e => menu(e, [item.chat ? [L('اطلب تعديل'), () => tweakRecipe(item)] : [L('تعديل'), () => { nav.close(); Nav.open(RecipeEditor, { recipe: r }); }], [L('حذف'), async () => { if (await ask({ title: L('تحذف %@؟', r.name), ok: L('حذف'), bad: true }) && app.change(L('انحذفت الوصفة'), j => j.store.delete('recipe', r.id))) nav.close(); }]])}><${Icon} n="dots-three" s=${22} /></button>`}${item.shared && html`<button class="ic glass" aria-label=${L('خيارات %@', r.name)} onClick=${e => menu(e, [[L('أضفها لوصفاتي'), keep], [L('اطلب تعديل'), () => { keep(); tweakRecipe({ ...item, id: r.id }); }], [L('بلّغ عنها'), async () => { if (await ask({ title: L('فيها شي غلط؟'), text: L('نخفيها عنك الحين، وإذا بلّغ عنها أكثر من شخص تنحذف من عند الكل'), ok: L('بلّغ'), bad: true })) { Shared.report(r.id); app.show(L('شكرًا، أخفيناها عنك')); nav.close(); } }]])}><${Icon} n="dots-three" s=${22} /></button>`}<${FavButton} food=${item.food} /></div>
     <div class="scroll" onScroll=${solid}><div class="teal"><${Rise}><${Plate} food=${item.food} s=${262} /><//></div><div class="dishbody stack">
-      <div class="intro">${(item.kitchen || item.chat) && html`<span class="brand s">${[item.kitchen && tr(item.kitchen), item.chat && L('من المدرب')].filter(Boolean).join(L('، '))}</span>`}<h2>${tr(r.name)}</h2>${item.about && html`<p class="mute">${tr(item.about)}</p>`}</div>
+      <div class="intro">${(item.kitchen || item.chat || item.shared) && html`<span class="brand s">${[item.kitchen && tr(item.kitchen), item.chat && L('من المدرب'), item.shared && L('من الناس')].filter(Boolean).join(L('، '))}</span>`}<h2>${tr(r.name)}</h2>${item.about && html`<p class="mute">${tr(item.about)}</p>`}</div>
       ${item.tags.length > 0 && html`<div class="badges">${item.tags.map(t => html`<${Badge} i=${t === VEGETARIAN ? 'leaf' : 'check'} t=${tr(t)} />`)}</div>`}
       ${r.steps.length > 0 && html`<button class="fullbtn" onClick=${() => nav.page(RecipeFull, { item, start: pot })}><span class="fan">${r.ingredients.slice(0, 3).map(p => html`<${Plate} food=${p.food} s=${44} />`)}</span><span class="grow"><b>${L('الوصفة بالتفصيل')}</b><small>${L('المقادير و%@ خطوات', r.steps.length)}</small></span><${Icon} n=${forward()} s=${18} /></button>`}
       ${item.minutes > 0 && html`<div class="rfacts">${fact('clock', item.minutes, L('دقيقة'))}${fact('list-numbers', r.steps.length, L('خطوات'))}${fact('shopping-cart', r.ingredients.length, L('مكونات'))}${fact('flame', app.energy(item.per.calories), app.energyUnit)}</div>`}

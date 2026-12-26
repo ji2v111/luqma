@@ -56,10 +56,12 @@ export const setPaint = f => { paint = f; };
 export function refresh() { if (!queued) { queued = true; queueMicrotask(() => { queued = false; paint(); }); } }
 
 export const app = {
+  /** Recipes from other people, set by shared.js so that this file needs nothing from it. */
+  get shared() { return app.sharedList?.() ?? []; },
   day: Day.key(), tab: Prefs.get('tab', 'today'), layers: [], toast: null, dialog: null, menu: null, adding: false, saved: null, update: null,
 
   async start() {
-    app.applyLang(Prefs.get('lang') ?? ((navigator.language || 'ar').startsWith('ar') ? 'ar' : 'en'));
+    await app.applyLang(Prefs.get('lang') ?? ((navigator.language || 'ar').startsWith('ar') ? 'ar' : 'en'));
     app.applyTheme();
     setDishes(DISHES);
     app.db = await open();
@@ -77,7 +79,8 @@ export const app = {
     Cloud.start();
   },
 
-  applyLang(l) { Lang.en = l === 'en'; Lang.table = EN; Object.assign(document.documentElement, { lang: l, dir: Lang.en ? 'ltr' : 'rtl' }); document.title = Lang.en ? 'Luqma' : 'لقمة'; },
+  applyLang(l) { Lang.en = l === 'en'; Lang.table = EN; Object.assign(document.documentElement, { lang: l, dir: Lang.en ? 'ltr' : 'rtl' }); document.title = Lang.en ? 'Luqma' : 'لقمة';
+    return Lang.en && !app.bookEn ? import('./book.en.js').then(m => { app.bookEn = true; Object.assign(EN, m.BOOK_EN); refresh(); }).catch(e => console.warn(e)) : null; },
   setLang(l) { Prefs.set('lang', l); app.applyLang(l); refresh(); },
   get theme() { return Prefs.get('theme', 0); },
   applyTheme() {
@@ -135,7 +138,7 @@ export const app = {
   get myRecipes() { return app.store.all('recipe').map(userRecipe).reverse(); },
   /** The built-in recipes without what the user leaves out of their food. */
   get suited() { const out = Prefs.get('planOptions', {}).out ?? []; if (!out.length) return app.catalog; const no = PlanRules.banned(out, [...new Set(app.catalog.flatMap(c => c.recipe.ingredients.map(p => p.food.name)))]); return app.catalog.filter(c => !c.recipe.ingredients.some(p => no.has(p.food.name))); },
-  get kitchenCounts() { return (app.counts ??= app.catalog.reduce((m, c) => { for (const k of c.kitchens) m[k] = (m[k] ?? 0) + 1; return m; }, {})); },
+  get kitchenCounts() { return (app.counts ??= [...app.catalog, ...app.shared].reduce((m, c) => { for (const k of c.kitchens) m[k] = (m[k] ?? 0) + 1; return m; }, {})); },
   summary: (d = app.day) => app.journal.summary(d),
   mealName: i => (app.settings.mealNames[i] != null ? tr(app.settings.mealNames[i]) : L('وجبة %@', i + 1)),
   /** The meal that usually matches the time of day. */
