@@ -1,6 +1,7 @@
 import { html, Look, useState, useEffect, useRef, Icon, Round, Num, Bar, Card, Heading, Rows, Rise, Btn, Swipe, Form, Section, Line, Go, Segments, Select, RulerField, When, Chips, Page, cx, when, dayTitle, back, forward, colorOf, useShown, uid } from './ui.js';
 import { L, tr, Lang, Fmt, Day, MEASURES, NUTRIENTS, LIMITS, scale, total, newID } from './core.js';
 import { app, Nav, Photos, shrink } from './state.js';
+import { MediaCheck, PickFile, PasteBtn, Verdict, useDrops, verdict } from './media.js';
 import { TabTitle, unitOf, short } from './today.js';
 import { MacroLine } from './food.js';
 
@@ -74,10 +75,12 @@ export function MeasureList({ nav, kind }) {
 }
 export function MeasureEntry({ nav, kind: k0 }) {
   const last = k => { const v = app.journal.measures(k).at(-1)?.value; return k === 'weight' ? Math.round(app.weightValue(v ?? app.profile.startWeightKg) * 10) / 10 : v ?? (k === 'bodyFat' ? 25 : 80); };
-  const [kind, setK] = useState(k0), [v, setV] = useState(() => last(k0)), [date, setD] = useState(app.day > Day.key() ? Day.key() : app.day), [pic, setPic] = useState(null);
+  const [kind, setK] = useState(k0), [v, setV] = useState(() => last(k0)), [date, setD] = useState(app.day > Day.key() ? Day.key() : app.day), [pic, setPic] = useState(null), [told, tell] = useState(null);
   const lim = kind === 'weight' ? [Math.ceil(app.weightValue(20)), Math.floor(app.weightValue(400))] : kind === 'bodyFat' ? [1, 75] : [10, 300];
   useEffect(() => () => pic && URL.revokeObjectURL(pic.url), [pic]);
-  const take = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { const b = await shrink(f, 1600, 0.82); setPic({ b, url: URL.createObjectURL(b) }); } catch { app.show(L('ما قدرنا نفتح الصورة')); } };
+  const take = async f => { const { verdict: v, image } = await MediaCheck.open(f); tell(v); if (!image) return; image.close(); try { const b = await shrink(f, 1600, 0.82); setPic({ b, url: URL.createObjectURL(b) }); } catch { tell(verdict('photo-open')); } };
+  const pasted = c => (c.file ? take(c.file) : tell(c.verdict ?? verdict('paste-text')));
+  useDrops(nav, f => kind === 'weight' && take(f), () => {});
   const save = async () => {
     let photo; if (pic && kind === 'weight') { photo = newID(); try { await Photos.put(photo, pic.b); } catch { photo = null; app.show(L('ما قدرنا نحفظ الصورة')); } }
     if (app.change(L('انحفظ القياس'), j => { j.logMeasure(kind, kind === 'weight' ? app.kilograms(v) : v, date); if (photo) { const r = j.store.get('measure', `${date}:${kind}`); if (r.photo) Photos.del(r.photo).catch(() => {}); j.store.save('measure', { ...r, photo }); } })) nav.close();
@@ -85,7 +88,7 @@ export function MeasureEntry({ nav, kind: k0 }) {
   return html`<${Page} t=${L('تسجيل قياس')} nav=${nav} foot=${html`<${Btn} onClick=${save}>${L('حفظ')}<//>`}><div class="stack pad"><${Chips} items=${kinds()} pick=${kind} on=${k => { setK(k); setV(last(k)); }} />
     <div class="bigruler"><${RulerField} key=${kind} v=${v} on=${setV} min=${lim[0]} max=${lim[1]} step=${0.1} unit=${unitFor(kind)} label=${tr(MEASURES[kind][0])} size=${92} /></div>
     <div class="box"><${When} a=${L('التاريخ')} v=${date} max=${Day.key()} on=${d => d <= Day.key() && setD(d)} /></div>
-    ${kind === 'weight' && html`<section class="card">${pic && html`<img class="preview" src=${pic.url} alt="" />`}<label class="btn soft"><${Icon} n="image" s=${20} /><span>${pic ? L('تغيير الصورة') : L('إضافة صورة تقدم')}</span><input type="file" accept="image/*" onChange=${take} /></label><p class="mute s">${L('الصور تبقى في جوالك')}</p></section>`}</div><//>`;
+    ${kind === 'weight' && html`<section class="card">${pic && html`<img class="preview" src=${pic.url} alt="" />`}<div class="row pair pick3"><${PickFile} icon="image" t=${pic ? L('تغيير الصورة') : L('إضافة صورة تقدم')} on=${take} /><${PasteBtn} on=${pasted} /></div><${Verdict} v=${told} nav=${nav} /><p class="mute s">${L('الصور تبقى في جوالك')}</p></section>`}</div><//>`;
 }
 
 export function TopFoods({ n, days, limit = 10 }) {

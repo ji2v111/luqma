@@ -31,6 +31,8 @@ public func L(_ p: Phrase) -> String {
 }
 /// "1 servings" reads "1 serving".
 private let one = #"(^|[^\d.,])1 (serving|recipe|kitchen|minute|hour|day|meal|step|ingredient|food|photo|option|time|week|month)s\b"#
+/// Like `L`, for a text kept in a table.
+public func filled(_ key: String, _ args: [String]) -> String { var p = Phrase(stringLiteral: key); p.args = args; return L(p) }
 /// For text that is stored or listed in Arabic, such as exercise names. Text the user typed passes through unchanged.
 public func tr(_ s: String) -> String { Lang.isEnglish ? Lang.table[s] ?? s : s }
 

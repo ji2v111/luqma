@@ -389,6 +389,29 @@ test('recipes: short page, the full recipe for more people, cooking step by step
   await top(p, '.kgrid button').first().click(); await top(p, '.food .plus').first().click(); await top(p, '.mealtile').first().waitFor();
   await p.end();
 });
+test('pictures and barcodes: what is accepted, why not, pasting and dropping', async () => {
+  const p = await open('?still&demo&nosw'); await p.waitForFunction(() => luqma.journal.isSetUp); await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const cases = [...readFileSync(new URL('../../Packages/LuqmaCore/Tests/LuqmaCoreTests/CoreTests.swift', import.meta.url), 'utf8').split('static let barcodes')[1].split('\n\n')[0].matchAll(/\("([^"]*)", "([^"]*)", "([^"]*)"/g)].map(m => m.slice(1));
+  assert.ok(cases.length > 12, String(cases.length));
+  for (const [raw, code, id] of cases) assert.deepEqual(await p.evaluate(async r => { const { MediaCheck } = await import('/src/media.js'), x = MediaCheck.barcode(r); return [x.code, x.verdict.id]; }, raw), [code, id], raw);
+  const go = (view, props) => p.evaluate(async ([v, q]) => { const { Nav } = await import('/src/state.js'), m = await import('/src/capture.js'); Nav.open(m[v], q); }, [view, props]);
+  const says = async t => { await top(p, '.verdict').getByText(t).first().waitFor(); }, draw = (w, h, kind) => p.evaluate(async ([w, h, kind]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = kind === 'blank' ? '#777' : '#eee'; g.fillRect(0, 0, w, h); if (kind === 'food') for (let i = 0; i < 90; i++) { g.fillStyle = `hsl(${i * 40} 70% 45%)`; g.fillRect((i * 97) % w, (i * 61) % h, 60, 40); } const b = await new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); }, [w, h, kind]);
+  await go('PhotoView', { kind: 'meal' });
+  const paste = () => top(p, '.pick3 .btn').nth(2).click();
+  await p.evaluate(() => navigator.clipboard.writeText('كبسة')); await paste(); await says('المنسوخ نص، مو صورة');
+  await draw(120, 90, 'food'); await paste(); await says('الصورة صغيرة');
+  await draw(900, 700, 'blank'); await paste(); await says('الصورة فاضية'); assert.equal(await top(p, '.shot img').count(), 0);
+  await draw(900, 700, 'food'); await paste(); await says('الصورة مقبولة'); await top(p, '.shot img').waitFor();
+  await p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'a.pdf', { type: 'application/pdf' })); document.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })); }); await says('هذا الملف مو صورة');
+  await top(p, '.verdict .link').click(); await top(p, '.faq').waitFor(); assert.ok(await top(p, '.faq .kgroup').count() > 15);
+  await p.goBack(); await p.goBack(); await settled(p);
+  await go('BarcodeView', {});
+  await top(p, '.codein input').fill('6281007023451'); await top(p, '.scan .plus').click(); await says('فيه رقم غلط أو ناقص في الباركود');
+  await draw(900, 700, 'food'); await top(p, '.pick3 .btn').nth(1).click(); await says('الصورة مقبولة، بس ما فيها باركود واضح');
+  await top(p, '.verdict .btn').click(); await top(p, '.shot img').waitFor(); await says('الصورة مقبولة');
+  await p.end();
+});
+
 test('a plan keeps to the chosen meals, kitchens and foods, and its groceries can be copied', async () => {
   const p = await open('?still&demo&nosw'); await p.waitForFunction(() => luqma.journal.isSetUp);
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);

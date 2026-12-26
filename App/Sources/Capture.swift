@@ -32,6 +32,11 @@ struct BarcodeView: View {
     @State private var typed = ""
     @State private var photo = false
     @State private var create = false
+    @State private var told: MediaVerdict?
+    /// A picture without a barcode in it may still show the label.
+    @State private var kept: UIImage?
+    @State private var pick: PhotosPickerItem?
+    private var right: Bool { !MediaCheck.barcode(typed).code.isEmpty }
     var body: some View {
         VStack(spacing: 14) {
             ZStack {
@@ -44,23 +49,62 @@ struct BarcodeView: View {
                 }
             }
             if let code = missing { notFound(code).transition(.move(edge: .bottom).combined(with: .opacity)) } else {
-                HStack(spacing: 10) {
-                    TextField(L("أو اكتب رقم الباركود"), text: $typed).keyboardType(.numberPad).padding(.horizontal, 20).frame(minHeight: 52).background(Color.card, in: Capsule())
-                    Button { let c = typed; Task { await look(c) } } label: { Round("magnifying-glass", 52, fill: .brand, tint: .onBrand) }.buttonStyle(.press).disabled(typed.isEmpty || busy).accessibilityLabel(L("بحث"))
-                }
-                Button { missing = nil; photo = true } label: { HStack(spacing: 8) { Icon("image", 19); Text(L("ما فيه باركود؟ صوّر الملصق")) } }.buttonStyle(.soft)
+                entry
             }
         }
         .padding(18).background(Color.page).animation(Motion.on ? Motion.spring : nil, value: missing)
         .titled(L("مسح الباركود")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .task { if access == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .video); access = AVCaptureDevice.authorizationStatus(for: .video) } }
         .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
-        .navigationDestination(isPresented: $photo) { PhotoView(kind: "product", meal: meal, barcode: missing ?? "") }
+        .navigationDestination(isPresented: $photo) { PhotoView(kind: "product", meal: meal, barcode: missing ?? "", given: kept) }
+        .onChange(of: pick) { _, p in guard let p else { return }; pick = nil; Task { busy = true; let o = await Media.check(p); busy = false; await open(o) } }
         .navigationDestination(isPresented: $create) { CreateFoodView(barcode: missing ?? "") { p in
             let add = { (i: Int) in model.log([p], meal: i); dismiss() }
             if let meal { add(meal) } else { ask = Pending(name: p.food.title, kcal: p.nutrients.calories, add: add) }
         } }
         .asksMeal($ask)
+    }
+    @ViewBuilder private var entry: some View {
+        if let told {
+            VerdictCard(v: told) {
+                if kept != nil { Button { photo = true } label: { HStack(spacing: 8) { Icon("image", 19); Text(L("اقرأ الملصق في هذه الصورة")) } }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 48)).padding(.top, 8) }
+            }
+        }
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                TextField(L("أو اكتب رقم الباركود"), text: $typed).keyboardType(.numberPad)
+                if right { Icon("seal-check", 22).foregroundStyle(Color.brand).transition(.scale.combined(with: .opacity)) }
+            }
+            .padding(.horizontal, 20).frame(minHeight: 52).background(Color.card, in: Capsule()).overlay { Capsule().strokeBorder(Color.brand, lineWidth: right ? 2 : 0) }
+            .animation(Motion.on ? Motion.spring : nil, value: right)
+            Button { enter(typed) } label: { Round("magnifying-glass", 52, fill: .brand, tint: .onBrand) }.buttonStyle(.press).disabled(typed.isEmpty || busy).accessibilityLabel(L("بحث"))
+        }
+        .onChange(of: typed) { if told != nil { animate { told = nil } } }
+        HStack(spacing: 9) {
+            PhotosPicker(selection: $pick, matching: .images) { TileLabel(icon: "image", text: L("صورة باركود")) }.buttonStyle(.press)
+            PasteTile { pasted($0) }
+            Button { kept = nil; missing = nil; photo = true } label: { TileLabel(icon: "camera", text: L("صوّر الملصق")) }.buttonStyle(.press)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        GuideLink()
+    }
+    /// Typed or pasted: says what is wrong with the number before searching for it.
+    private func enter(_ raw: String) {
+        let c = MediaCheck.barcode(raw)
+        kept = nil; animate { told = c.verdict.id == "code" ? nil : c.verdict }
+        if !c.code.isEmpty, c.verdict.state != .bad { Task { await look(c.code) } }
+    }
+    private func pasted(_ p: Media.Pasted) {
+        switch p {
+        case .image(let i): Task { busy = true; let o = await Media.check(i); busy = false; await open(o) }
+        case .text(let t): enter(t)
+        case .problem(let v): kept = nil; animate { told = v }
+        }
+    }
+    private func open(_ o: Media.Opened) async {
+        guard let i = o.image else { kept = nil; animate { told = o.verdict }; return }
+        busy = true; let c = await Media.barcode(i); busy = false
+        if let c { enter(c) } else { kept = i; animate { told = MediaCheck.verdict("code-none") } }
     }
     private func notFound(_ code: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -78,7 +122,7 @@ struct BarcodeView: View {
         guard !busy else { return }
         busy = true; defer { busy = false }
         switch await Products.look(raw, model) {
-        case .found(let f): found = Portion(food: f)
+        case .found(let f): told = nil; found = Portion(food: f)
         case .missing: offline = false; missing = raw
         case .offline: offline = true; missing = raw
         }
@@ -371,6 +415,8 @@ struct PhotoView: View {
     var kind: String
     var meal: Int?
     var barcode = ""
+    var given: UIImage?
+    @State private var told: MediaVerdict?
     @State private var pick: PhotosPickerItem?
     @State private var camera = false
     @State private var image: UIImage?
@@ -392,8 +438,9 @@ struct PhotoView: View {
             else { shoot }
         }
         .titled(product ? L("تصوير منتج") : L("تصوير الوجبة"), draft: true).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
-        .fullScreenCover(isPresented: $camera) { CameraPicker { take($0) }.ignoresSafeArea() }
-        .onChange(of: pick) { _, p in Task { if let d = try? await p?.loadTransferable(type: Data.self), let i = UIImage(data: d) { take(i) } } }
+        .fullScreenCover(isPresented: $camera) { CameraPicker { i in Task { await use(Media.check(i)) } }.ignoresSafeArea() }
+        .onChange(of: pick) { _, p in guard let p else { return }; pick = nil; Task { busy = true; let o = await Media.check(p); busy = false; await use(o) } }
+        .task { if let given, image == nil { await use(Media.check(given)) } }
         .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
         .asksMeal($ask)
     }
@@ -409,15 +456,14 @@ struct PhotoView: View {
                     if busy { Color.black.opacity(0.35); Loader(size: 72, look: .photo) }
                 }
                 .frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
-                HStack(spacing: 10) {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { HStack(spacing: 8) { Icon("camera", 20); Text(image == nil ? L("التقط صورة") : L("صورة ثانية")) } }.buttonStyle(Primary(fill: image == nil ? .brand : .brandSoft, text: image == nil ? .onBrand : .brand, height: 52)) }
-                    PhotosPicker(selection: $pick, matching: .images) { HStack(spacing: 8) { Icon("image", 20); Text(L("من الصور")) } }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 52))
-                }
+                sources
+                if let told { VerdictCard(v: told) }
                 if linked || key != nil { TextField(product ? L("كم أكلت؟ مثل: نص علبة (اختياري)") : L("ملاحظة تساعد التقدير (اختياري)"), text: $note, axis: .vertical).padding(.horizontal, 20).frame(minHeight: 54).background(Color.card, in: RoundedRectangle(cornerRadius: 27, style: .continuous)) }
                 if let failure, let key { AINotice(e: failure, account: key) { Task { await scan(key) } } }
                 if let error { Notice(text: error) }
                 Text(explain(key, linked)).lq(13, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
                 if !linked, key == nil { NavigationLink { AIView() } label: { HStack(spacing: 8) { Icon("sparkle", 18); Text(L("أضف مزود ذكاء اصطناعي")) } }.buttonStyle(.soft) }
+                if told == nil || told?.state == .ok { GuideLink() }
             }
             .padding(18)
         }
@@ -450,14 +496,31 @@ struct PhotoView: View {
         .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.page)
     }
 
-    private func take(_ i: UIImage) {
-        animate { image = i }; error = nil; failure = nil
-        Task {
-            // The camera may already see a barcode we know.
-            guard let c = await Self.barcode(i) else { return }
-            code = c
-            busy = true; defer { busy = false }
-            if case .found(let f) = await Products.look(c, model) { found = Portion(food: f) }
+    private var sources: some View {
+        HStack(spacing: 9) {
+            if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { TileLabel(icon: "camera", text: image == nil ? L("التقط صورة") : L("صورة ثانية"), strong: image == nil) }.buttonStyle(.press) }
+            PhotosPicker(selection: $pick, matching: .images) { TileLabel(icon: "image", text: L("من الصور")) }.buttonStyle(.press)
+            PasteTile { p in
+                switch p {
+                case .image(let i): Task { await use(Media.check(i)) }
+                case .text: animate { told = MediaCheck.verdict("paste-text") }
+                case .problem(let v): animate { told = v }
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    private func use(_ o: Media.Opened) async {
+        error = nil; failure = nil; code = ""
+        animate { image = o.image; told = o.verdict }
+        // The camera may already see a barcode we know.
+        guard let i = o.image, let c = await Media.barcode(i) else { return }
+        code = c
+        busy = true; defer { busy = false }
+        switch await Products.look(c, model) {
+        case .found(let f): animate { told = MediaCheck.verdict("code") }; found = Portion(food: f)
+        case .missing: animate { told = MediaCheck.verdict("code-miss").with(c) }
+        case .offline: animate { told = MediaCheck.verdict("code-offline").with(c) }
         }
     }
     private func send() {
@@ -493,15 +556,6 @@ struct PhotoView: View {
             let r = VNClassifyImageRequest()
             try VNImageRequestHandler(cgImage: cg).perform([r])
             return (r.results ?? []).filter { $0.confidence > 0.25 }.map(\.identifier)
-        }.value
-    }
-    nonisolated private static func barcode(_ image: UIImage) async -> String? {
-        guard let cg = image.cgImage else { return nil }
-        return await Task.detached {
-            let r = VNDetectBarcodesRequest()
-            r.symbologies = [.ean13, .ean8, .upce]
-            try? VNImageRequestHandler(cgImage: cg).perform([r])
-            return r.results?.first?.payloadStringValue
         }.value
     }
 }

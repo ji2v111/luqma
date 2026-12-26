@@ -336,6 +336,23 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(dishes(0, 1), dishes(1, 1)); XCTAssertNotEqual(dishes(0, 1), dishes(2, 1))
         XCTAssertFalse(Planner.suggestions(c, remaining: Nutrients(calories: 600, protein: 40)).isEmpty)
     }
+    /// The same cases are in web.test.js.
+    func testBarcodeAndPhotoChecks() {
+        for (raw, code, id) in Self.barcodes { let r = MediaCheck.barcode(raw); XCTAssertEqual(r.code, code, raw); XCTAssertEqual(r.verdict.id, id, raw) }
+        XCTAssertEqual(MediaCheck.barcode("12345").verdict.whyText, "عدد أرقامه 5، والباركود 8 أو 12 أو 13 رقم")
+        let w = 100, flat = [UInt8](repeating: 120, count: w * w), board = (0..<(w * w)).map { UInt8(($0 / w / 10 + $0 % w / 10) % 2 == 0 ? 40 : 210) }
+        let soft = (0..<(w * w)).map { UInt8(60 + ($0 % w)) }
+        func id(_ g: [UInt8], _ side: Int = 1000) -> String { MediaCheck.photo(width: side, height: side, gray: g, columns: w).id }
+        XCTAssertEqual(id(board, 150), "photo-small"); XCTAssertEqual(id(flat), "photo-blank"); XCTAssertEqual(id(board), "photo")
+        XCTAssertEqual(id(soft), "photo-blur"); XCTAssertEqual(id(board.map { $0 / 8 }), "photo-dark")
+        XCTAssertEqual(Set(MediaCheck.all.map(\.id)).count, MediaCheck.all.count)
+        XCTAssertTrue(MediaCheck.all.allSatisfy { $0.state == .ok || !$0.fix.isEmpty })
+    }
+    static let barcodes: [(String, String, String)] = [
+        ("6281007023450", "6281007023450", "code"), ("٦٢٨١٠٠٧٠٢٣٤٥٠", "6281007023450", "code"), ("Barcode: 6 281007 023450", "6281007023450", "code"), ("036000291452", "036000291452", "code"),
+        ("96385074", "96385074", "code"), ("04252614", "042100005264", "code"), ("6281007023451", "", "code-digit"), ("12345", "", "code-short"), ("123456789012345678", "", "code-long"),
+        ("", "", "code-empty"), ("https://example.com/6281007023450", "", "code-link"), ("كبسة", "", "code-link"), ("9780306406157", "9780306406157", "code-book"), ("2012345000001", "2012345000001", "code-shop")]
+
     func testFoodGroups() {
         for (n, g) in ["نقانق دجاج": ["bird"], "صوص سمك": ["fish"], "خبز أبيض": ["gluten"], "حليب جوز الهند": [], "زبدة فول سوداني": ["peanut"], "دقيق ذرة": [], "لحم بقري مفروم مطبوخ": ["red"], "بصل أخضر": ["onion"], "فاصوليا خضراء مطبوخة": [], "صوص صويا": ["gluten", "soy"], "زيت زيتون": []] { XCTAssertEqual(PlanRules.groups(of: n), g, n) }
     }

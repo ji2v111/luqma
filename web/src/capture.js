@@ -8,6 +8,7 @@ import { app, Cloud, Prefs, Photos, shrink, base64, refresh } from './state.js';
 import { FoodDetail, CreateFood, Portions, MacroLine, intoMeal } from './food.js';
 import { openClaude } from './today.js';
 import { AdvancedView } from './more.js';
+import { MediaCheck, PickFile, PasteBtn, Verdict, GuideLink, useDrops, verdict } from './media.js';
 
 const Codes = {
   /** The browser's own reader where there is one (Android), else ZXing (iPhone). Both work offline. */
@@ -34,7 +35,7 @@ async function look(raw) {
 }
 
 export function BarcodeView({ nav, meal }) {
-  const video = useRef(), S = useRef({ busy: false }).current, [cam, setCam] = useState('wait'), [miss, setMiss] = useState(null), [busy, setBusy] = useState(false), [typed, setT] = useState('');
+  const video = useRef(), S = useRef({ busy: false }).current, [cam, setCam] = useState('wait'), [miss, setMiss] = useState(null), [busy, setBusy] = useState(false), [typed, setT] = useState(''), [told, tell] = useState(null), [kept, keep] = useState(null);
   S.paused = !!miss || app.layers.at(-1)?.nav !== nav;
   const find = async raw => {
     if (S.busy || !raw) return;
@@ -44,6 +45,19 @@ export function BarcodeView({ nav, meal }) {
     if (!S.alive) return;
     if (r.food) nav.sheet(FoodDetail, { start: portion(r.food), meal, logged: nav.close }); else setMiss({ code: raw, offline: r.offline });
   };
+  /** Typed or pasted: says what is wrong with the number before searching for it. */
+  const enter = raw => { const { code, verdict: v } = MediaCheck.barcode(raw); keep(null); tell(v.id === 'code' ? null : v); if (code && v.state !== 'bad') find(code); };
+  const open = async file => {
+    if (S.busy) return;
+    S.busy = true; setBusy(true); setMiss(null); keep(null); tell(null);
+    const { verdict: v, image } = await MediaCheck.open(file), code = image && await Codes.read(image).catch(() => null);
+    image?.close(); S.busy = false; setBusy(false);
+    if (!S.alive) return;
+    if (code) return enter(code);
+    tell(image ? verdict('code-none') : v); if (image) keep(file);
+  };
+  const pasted = c => (c.file ? open(c.file) : c.text ? (setT(c.text.length < 40 ? c.text : ''), enter(c.text)) : tell(c.verdict));
+  useDrops(nav, open, t => pasted({ text: t }));
   useEffect(() => {
     S.alive = true;
     let stream, timer;
@@ -64,14 +78,15 @@ export function BarcodeView({ nav, meal }) {
     })();
     return () => { S.alive = false; clearTimeout(timer); stream?.getTracks().forEach(t => t.stop()); };
   }, []);
-  const photo = () => { const code = miss?.code ?? ''; setMiss(null); nav.page(PhotoView, { kind: 'product', meal, barcode: code }); };
+  const photo = () => { const code = miss?.code ?? ''; setMiss(null); nav.page(PhotoView, { kind: 'product', meal, barcode: code }); }, right = MediaCheck.barcode(typed).code;
   return html`<${Page} t=${L('مسح الباركود')} nav=${nav} cls="scan">
     <div class="camera"><video ref=${video} playsinline muted></video>
       ${cam === 'on' ? html`<div class=${cx('frame', busy && 'busy')}><i></i><i></i><i></i><i></i><u></u>${busy && html`<${Spin} s=${64} color="dark" />`}</div>` : cam === 'off' && html`<div class="camoff"><${Icon} n="camera" s=${34} /><b>${L('الكاميرا مقفلة')}</b><p>${L('اسمح للموقع بالكاميرا من إعدادات المتصفح، أو اكتب رقم الباركود تحت')}</p></div>`}</div>
     ${miss ? html`<section class="card up"><h3>${miss.offline ? L('المنتج مو محفوظ في جوالك') : L('ما لقينا هالمنتج')}</h3><p class="mute s">${miss.offline ? L('نحتاج نت للبحث عنه. تقدر تصوّر الملصق الآن وتنرسل الصورة لحالها أول ما يرجع النت') : L('صوّر ملصق القيم الغذائية ويقراه Claude، أو اكتبه بنفسك')}</p>
         <${Btn} icon="camera" onClick=${photo}>${L('صوّر الملصق')}<//><div class="row"><${Btn} cls="soft" onClick=${() => nav.page(CreateFood, { barcode: miss.code, saved: p => intoMeal(meal, i => { app.log([p], i); nav.close(); }, { name: title(p.food), kcal: p.food.nutrients.calories }) })}>${L('أضفه يدويًا')}<//><${Btn} cls="soft" onClick=${() => { S.last = null; setMiss(null); }}>${L('امسح غيره')}<//></div></section>`
-      : html`<form class="row" onSubmit=${e => { e.preventDefault(); find(typed); }}><input class="pillinput" inputmode="numeric" dir="auto" placeholder=${L('أو اكتب رقم الباركود')} aria-label=${L('أو اكتب رقم الباركود')} value=${typed} onInput=${e => setT(e.target.value)} /><button class="plus" disabled=${!normalizeBarcode(typed) || busy} aria-label=${L('بحث')}><${Round} n="magnifying-glass" s=${52} bg="var(--brand)" fg="var(--on)" /></button></form>
-        <${Btn} cls="soft" icon="image" onClick=${photo}>${L('ما فيه باركود؟ صوّر الملصق')}<//>`}<//>`;
+      : html`<${Verdict} v=${told} nav=${nav}>${kept && html`<button class="btn soft" onClick=${() => nav.page(PhotoView, { kind: 'product', meal, file: kept })}><${Icon} n="image" s=${20} /><span>${L('اقرأ الملصق في هذه الصورة')}</span></button>`}<//>
+        <form class="row" onSubmit=${e => { e.preventDefault(); enter(typed); }}><label class=${cx('pillinput codein', right && 'right')}><input inputmode="numeric" dir="auto" placeholder=${L('أو اكتب رقم الباركود')} aria-label=${L('أو اكتب رقم الباركود')} value=${typed} onInput=${e => { setT(e.target.value); tell(null); }} />${right && html`<${Icon} n="seal-check" s=${22} />`}</label><button class="plus" disabled=${!typed.trim() || busy} aria-label=${L('بحث')}><${Round} n="magnifying-glass" s=${52} bg="var(--brand)" fg="var(--on)" /></button></form>
+        <div class="row pair pick3"><${PickFile} icon="image" t=${L('صورة باركود')} on=${open} /><${PasteBtn} on=${pasted} /><button class="btn soft" onClick=${photo}><${Icon} n="camera" s=${22} /><span>${L('صوّر الملصق')}</span></button></div><${GuideLink} nav=${nav} />`}<//>`;
 }
 
 function Review({ nav, items, on, meal, t }) {
@@ -113,23 +128,25 @@ export function VoiceView({ nav, meal }) {
 }
 
 /** A photo of a meal or a product's label. A barcode in the picture is looked up first; the rest needs an AI service or the linked Claude. */
-export function PhotoView({ nav, kind, meal, barcode = '' }) {
-  const [shot, setShot] = useState(null), [note, setNote] = useState(''), [items, set] = useState(null), [busy, setB] = useState(false), [sent, setSent] = useState(false), [err, setE] = useState(null), code = useRef(barcode);
+export function PhotoView({ nav, kind, meal, barcode = '', file: given }) {
+  const [shot, setShot] = useState(null), [note, setNote] = useState(''), [items, set] = useState(null), [busy, setB] = useState(false), [sent, setSent] = useState(false), [err, setE] = useState(null), [told, tell] = useState(null), code = useRef(barcode);
   const product = kind === 'product', ai = AIKeys.active, linked = !!Cloud.link, title = product ? L('تصوير منتج') : L('تصوير الوجبة');
   useEffect(() => () => shot && URL.revokeObjectURL(shot.url), [shot]);
-  const take = async e => {
-    const file = e.target.files[0]; e.target.value = '';
-    if (!file) return;
-    setE(null); setB(true); code.current = barcode;
+  const take = async file => {
+    setE(null); tell(null); setB(true); code.current = barcode;
+    const { verdict: v, image } = await MediaCheck.open(file);
+    tell(v);
+    if (!image) { setShot(null); setB(false); return; }
     try {
-      const blob = await shrink(file, 1400, 0.72);
-      setShot({ blob, url: URL.createObjectURL(blob) });
-      const img = await createImageBitmap(file), c = await Codes.read(img).catch(() => null);
-      img.close();
-      if (c) { code.current = c; const r = await look(c); if (r.food) nav.sheet(FoodDetail, { start: portion(r.food), meal, logged: nav.close }); }
-    } catch { setE(L('ما قدرنا نفتح الصورة')); }
-    setB(false);
+      const blob = await shrink(file, 1400, 0.72); setShot({ blob, url: URL.createObjectURL(blob) });
+      const c = MediaCheck.barcode(await Codes.read(image).catch(() => null) ?? '').code;
+      if (c) { code.current = c; const r = await look(c); if (r.food) { tell(verdict('code')); nav.sheet(FoodDetail, { start: portion(r.food), meal, logged: nav.close }); } else tell(verdict(r.offline ? 'code-offline' : 'code-miss', c)); }
+    } catch { setShot(null); tell(verdict('photo-open')); }
+    image.close(); setB(false);
   };
+  const pasted = c => (c.file ? take(c.file) : tell(c.verdict ?? verdict('paste-text')));
+  useDrops(nav, take, () => tell(verdict('paste-text')));
+  useEffect(() => { if (given) take(given); }, []);
   const send = () => intoMeal(meal, sendTo, { name: note.trim() || (product ? L('منتج') : L('وجبة')) });
   const sendTo = async meal => { try { await Cloud.send(shot.blob, { kind, day: app.day, meal, note: note.trim(), barcode: code.current }); setSent(true); } catch { setE(L('ما قدرنا نحفظ الصورة')); } };
   const scan = async () => {
@@ -139,12 +156,12 @@ export function PhotoView({ nav, kind, meal, barcode = '' }) {
   };
   if (items) return html`<${Review} nav=${nav} t=${title} items=${items} on=${set} meal=${meal} />`;
   if (sent) return html`<${Page} t=${title} nav=${nav} foot=${html`<${Btn} onClick=${() => { openClaude(); nav.close(); }}>${L('انسخ الطلب وافتح Claude')}<//><${Btn} cls="soft" onClick=${nav.close}>${L('تمام')}<//>`}><div class="sentpage"><${Rise}><${Round} n="sparkle" s=${96} bg="var(--brand)" fg="var(--on)" /><//><${Rise} i=${1}><h2>${Cloud.online ? L('في الطريق إلى Claude') : L('محفوظة لين يرجع النت')}</h2><//><${Rise} i=${2}><p class="mute">${L('افتح Claude وقل له: اقرأ صور لقمة. بعدها ترجع القيم والكميات ليومك لحالها')}</p><//></div><//>`;
-  const picker = (camera, icon, t, cls) => html`<label class=${'btn ' + cls}><${Icon} n=${icon} s=${20} /><span>${t}</span><input type="file" accept="image/*" capture=${camera ? 'environment' : undefined} onChange=${take} /></label>`;
   return html`<${Page} t=${title} nav=${nav} foot=${shot && (linked || ai) && html`${linked && html`<${Btn} icon="sparkle" disabled=${busy} onClick=${send}>${L('أرسلها إلى Claude')}<//>`}${ai && html`<${Btn} cls=${linked ? 'soft' : 'primary'} disabled=${busy} onClick=${scan}>${L('اقرأها الآن مع %@', titleOf(ai))}<//>`}`}><div class="stack pad">
     <div class=${cx('shot', product && 'product')}>${shot ? html`<img src=${shot.url} alt="" />` : html`<${Icon} n=${product ? 'barcode' : 'fork-knife'} s=${54} /><p>${product ? L('صوّر الباركود أو جدول القيم الغذائية') : L('صوّر الصحن من فوق وخله كامل في الصورة')}</p>`}${busy && html`<div class="wait"><${Spin} s=${72} color="dark" /></div>`}</div>
-    <div class="row pair">${picker(true, 'camera', shot ? L('صورة ثانية') : L('التقط صورة'), shot ? 'soft' : 'primary')}${picker(false, 'image', L('من الصور'), 'soft')}</div>
+    <div class="row pair pick3"><${PickFile} camera icon="camera" cls=${shot ? 'soft' : 'primary'} t=${shot ? L('صورة ثانية') : L('التقط صورة')} on=${take} /><${PickFile} icon="image" t=${L('من الصور')} on=${take} /><${PasteBtn} on=${pasted} /></div>
+    <${Verdict} v=${told} nav=${nav} />
     ${(linked || ai) && html`<input class="pillinput" dir="auto" maxlength="300" placeholder=${product ? L('كم أكلت؟ مثل: نص علبة (اختياري)') : L('ملاحظة تساعد التقدير (اختياري)')} aria-label=${L('ملاحظة تساعد التقدير (اختياري)')} value=${note} onInput=${e => setNote(e.target.value)} />`}
     ${err && (err.kind ? html`<${AINotice} e=${err} retry=${scan} fix=${() => nav.page(AISetup, { id: ai.id })} />` : html`<${Notice} text=${err} />`)}
     <p class="mute s">${ai ? L('تُرسل الصورة من جهازك إلى %@ لما تضغط. النتيجة تقديرية وتقدر تعدلها', titleOf(ai)) : linked ? L('تمر الصورة على سيرفرك إلى Claude، وترجع القيم والكميات ليومياتك. تنحذف من السيرفر أول ما يخلص أو بعد 24 ساعة كحد أقصى') : product ? L('إذا الباركود واضح في الصورة نبحث عنه فورًا. قراءة الملصق نفسه تحتاج مزود ذكاء اصطناعي') : L('تقدير الوجبة من الصورة يحتاج مزود ذكاء اصطناعي. بدونه سجّلها بالبحث أو بالصوت')}</p>
-    ${!linked && !ai && html`<${Btn} cls="soft" icon="sparkle" onClick=${() => nav.sheet(AIView)}>${L('أضف مزود ذكاء اصطناعي')}<//>`}</div><//>`;
+    ${!linked && !ai && html`<${Btn} cls="soft" icon="sparkle" onClick=${() => nav.sheet(AIView)}>${L('أضف مزود ذكاء اصطناعي')}<//>`}${(!told || told.state === 'ok') && html`<${GuideLink} nav=${nav} />`}</div><//>`;
 }

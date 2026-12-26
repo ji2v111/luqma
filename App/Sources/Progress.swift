@@ -208,6 +208,7 @@ struct MeasureEntryView: View {
     @State private var date = Date()
     @State private var pick: PhotosPickerItem?
     @State private var image: UIImage?
+    @State private var told: MediaVerdict?
     private var limits: ClosedRange<Double> {
         switch kind { case .weight: model.weightValue(20).rounded(.up)...model.weightValue(400).rounded(.down); case .bodyFat: 1...75; default: 10...300 }
     }
@@ -220,7 +221,18 @@ struct MeasureEntryView: View {
                 if kind == .weight {
                     VStack(alignment: .leading, spacing: 12) {
                         if let image { Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 240).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) }
-                        PhotosPicker(selection: $pick, matching: .images) { HStack(spacing: 8) { Icon("image", 20); Text(image == nil ? L("إضافة صورة تقدم") : L("تغيير الصورة")) } }.buttonStyle(.soft)
+                        HStack(spacing: 9) {
+                            PhotosPicker(selection: $pick, matching: .images) { TileLabel(icon: "image", text: image == nil ? L("إضافة صورة تقدم") : L("تغيير الصورة")) }.buttonStyle(.press)
+                            PasteTile { p in
+                                switch p {
+                                case .image(let i): Task { await use(Media.check(i)) }
+                                case .text: animate { told = MediaCheck.verdict("paste-text") }
+                                case .problem(let v): animate { told = v }
+                                }
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        if let told { VerdictCard(v: told) }
                         Text(L("الصور تبقى في جوالك")).lq(13, .regular, .mute)
                     }
                     .card()
@@ -231,7 +243,7 @@ struct MeasureEntryView: View {
         .background(Color.page).titled(L("تسجيل قياس"), draft: true).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .onAppear { date = min(Day.date(model.day), Date()); load() }
         .onChange(of: kind) { _, _ in load() }
-        .onChange(of: pick) { _, p in Task { if let d = try? await p?.loadTransferable(type: Data.self) { image = UIImage(data: d) } } }
+        .onChange(of: pick) { _, p in guard let p else { return }; pick = nil; Task { await use(Media.check(p)) } }
         .safeAreaInset(edge: .bottom) {
             Button(L("حفظ")) {
                 let k = kind, v = k == .weight ? model.kilograms(value) : value, d = Day.key(date), p = k == .weight ? image.flatMap(model.savePhoto) : nil
@@ -240,6 +252,7 @@ struct MeasureEntryView: View {
             .buttonStyle(.primary).padding(.horizontal, 18).padding(.bottom, 8)
         }
     }
+    private func use(_ o: Media.Opened) async { animate { told = o.verdict; if let i = o.image { image = i } } }
     private func load() {
         let last = model.read([BodyMeasure]()) { try $0.measures(kind) }.last?.value
         value = kind == .weight ? (model.weightValue(last ?? model.profile.startWeightKg) * 10).rounded() / 10 : last ?? (kind == .bodyFat ? 25 : 80)

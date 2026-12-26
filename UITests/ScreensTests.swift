@@ -81,6 +81,15 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    /// A wrong barcode says so at once, and the guide explains what is accepted.
+    func testBarcodeCheckAndGuide() {
+        launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
+        tab("تسجيل"); tap("باركود"); allow(6)
+        let field = app.textFields["أو اكتب رقم الباركود"].firstMatch; wait(field, "barcode field"); field.tap(); field.typeText("6281007023451")
+        app.buttons["بحث"].firstMatch.tap(); wait(has("فيه رقم غلط أو ناقص في الباركود"), "wrong digit"); sleep(1); shot("72-barcode-wrong")
+        app.buttons["دليل الصور والباركود"].firstMatch.tap(); wait(has("الباركود المقبول"), "guide"); sleep(1); shot("73-media-guide"); app.swipeUp(); sleep(1); shot("74-media-guide-lower")
+    }
+
     /// Typed text goes through the phrase parser, the review list and the diary.
     func testTypedPhrase() {
         launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
