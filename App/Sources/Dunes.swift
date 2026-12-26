@@ -70,46 +70,71 @@ private struct SkyScene: View {
     @State private var shown = false
     private static let dunes: [(y: Double, amp: Double, k: Double, phase: Double, time: Double)] = [(322, 24, 2, 0.4, 260), (366, 20, 2, 2.2, 200), (412, 17, 3, 4.1, 150), (478, 11, 2, 1.1, 110)]
 
+    // Split into small typed pieces: as one expression it is too much for the compiler.
     var body: some View {
-        let s = SkyState(hour), c = (scheme == .dark ? s.dark : s.light).map { Color(hex: $0) }, dark = scheme == .dark
-        GeometryReader { g in
-            let w = g.size.width
-            ZStack(alignment: .topLeading) {
-                LinearGradient(stops: [.init(color: c[0], location: 0), .init(color: c[1], location: 0.36), .init(color: c[2], location: 0.62)], startPoint: .top, endPoint: .bottom)
-                Stars().opacity(s.stars * (dark ? 1 : 0.9))
-                ZStack {
-                    RadialGradient(colors: [c[3].opacity(dark ? 0.34 : 0.6), c[3].opacity(0)], center: .center, startRadius: 0, endRadius: 200).frame(width: 400, height: 400)
-                    Circle().fill(Color(hex: dark ? 0xFFDFA0 : 0xFFF8E2)).frame(width: 66, height: 66).opacity(dark ? s.sunDim : 1)
-                }
-                .position(x: w * s.sun.x, y: s.sun.y).opacity(s.sun.up ? 1 : 0).offset(y: shown ? 0 : 110)
-                ZStack {
-                    RadialGradient(colors: [c[3].opacity(dark ? 0.24 : 0.8), c[3].opacity(0)], center: .center, startRadius: 0, endRadius: 130).frame(width: 260, height: 260)
-                    Crescent().fill(Color(hex: dark ? 0xF6E7BE : 0xFFFDF2)).frame(width: 42, height: 42).opacity(dark ? s.moonDim : 1)
-                }
-                .position(x: w * s.moon.x, y: s.moon.y).opacity(s.moon.up ? 1 : 0).offset(y: shown ? 0 : 110)
-                Group {
-                    cloud(120, 24).offset(x: slide ? w + 40 : -160, y: 104)
-                    cloud(170, 30).offset(x: slide ? -200 : w * 0.72, y: 196)
-                }
-                .opacity(s.clouds * (dark ? 0.1 : 0.6))
-                ForEach(0..<4, id: \.self) { i in
-                    let d = Self.dunes[i]
-                    Dune(y: d.y, amp: d.amp, k: d.k, phase: d.phase).fill(i == 3 ? Color.page : c[4 + i])
-                        .frame(width: w * 3.2).offset(x: slide ? -w * 1.6 : 0)
-                        .animation(slide ? .linear(duration: d.time).repeatForever(autoreverses: false) : nil, value: slide)
-                        .offset(y: shown ? 0 : 46 + Double(i) * 22)
-                }
+        let s = SkyState(hour)
+        let c: [Color] = (dark ? s.dark : s.light).map { Color(hex: $0) }
+        GeometryReader { g in scene(s, c, g.size.width) }
+            .frame(height: 530).clipped()
+            .animation(.easeInOut(duration: 1.4), value: hour)
+            .environment(\.layoutDirection, .leftToRight).allowsHitTesting(false).accessibilityHidden(true)
+            .onAppear {
+                guard Motion.on else { shown = true; return }
+                withAnimation(.spring(response: 1.3, dampingFraction: 0.86)) { shown = true }
+                withAnimation(.linear(duration: 170).repeatForever(autoreverses: true)) { slide = true }
             }
-            .frame(width: w, height: 530, alignment: .topLeading)
+    }
+    private var dark: Bool { scheme == .dark }
+    private var drop: CGFloat { shown ? 0 : 110 }
+
+    private func scene(_ s: SkyState, _ c: [Color], _ w: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            backdrop(c)
+            Stars().opacity(dark ? s.stars : s.stars * 0.9)
+            sun(s, c[3]).position(x: w * CGFloat(s.sun.x), y: CGFloat(s.sun.y)).opacity(s.sun.up ? 1 : 0).offset(y: drop)
+            moon(s, c[3]).position(x: w * CGFloat(s.moon.x), y: CGFloat(s.moon.y)).opacity(s.moon.up ? 1 : 0).offset(y: drop)
+            clouds(w).opacity(s.clouds * (dark ? 0.1 : 0.6))
+            ForEach(0..<4, id: \.self) { i in dune(i, i == 3 ? Color.page : c[4 + i], w) }
         }
-        .frame(height: 530).clipped()
-        .animation(.easeInOut(duration: 1.4), value: hour)
-        .environment(\.layoutDirection, .leftToRight).allowsHitTesting(false).accessibilityHidden(true)
-        .onAppear {
-            guard Motion.on else { shown = true; return }
-            withAnimation(.spring(response: 1.3, dampingFraction: 0.86)) { shown = true }
-            withAnimation(.linear(duration: 170).repeatForever(autoreverses: true)) { slide = true }
+        .frame(width: w, height: 530, alignment: .topLeading)
+    }
+    private func backdrop(_ c: [Color]) -> some View {
+        let stops: [Gradient.Stop] = [.init(color: c[0], location: 0), .init(color: c[1], location: 0.36), .init(color: c[2], location: 0.62)]
+        return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
+    }
+    private func glow(_ color: Color, _ opacity: Double, _ radius: CGFloat) -> some View {
+        let colors: [Color] = [color.opacity(opacity), color.opacity(0)]
+        return RadialGradient(colors: colors, center: .center, startRadius: 0, endRadius: radius).frame(width: radius * 2, height: radius * 2)
+    }
+    private func sun(_ s: SkyState, _ color: Color) -> some View {
+        let disc = Color(hex: dark ? 0xFFDFA0 : 0xFFF8E2)
+        return ZStack {
+            glow(color, dark ? 0.34 : 0.6, 200)
+            Circle().fill(disc).frame(width: 66, height: 66).opacity(dark ? s.sunDim : 1)
         }
+    }
+    private func moon(_ s: SkyState, _ color: Color) -> some View {
+        let disc = Color(hex: dark ? 0xF6E7BE : 0xFFFDF2)
+        return ZStack {
+            glow(color, dark ? 0.24 : 0.8, 130)
+            Crescent().fill(disc).frame(width: 42, height: 42).opacity(dark ? s.moonDim : 1)
+        }
+    }
+    private func clouds(_ w: CGFloat) -> some View {
+        let first: CGFloat = slide ? w + 40 : -160
+        let second: CGFloat = slide ? -200 : w * 0.72
+        return ZStack(alignment: .topLeading) {
+            cloud(120, 24).offset(x: first, y: 104)
+            cloud(170, 30).offset(x: second, y: 196)
+        }
+    }
+    private func dune(_ i: Int, _ color: Color, _ w: CGFloat) -> some View {
+        let d = Self.dunes[i]
+        let x: CGFloat = slide ? -w * 1.6 : 0
+        let y: CGFloat = shown ? 0 : 46 + CGFloat(i) * 22
+        let move: Animation? = slide ? Animation.linear(duration: d.time).repeatForever(autoreverses: false) : nil
+        return Dune(y: d.y, amp: d.amp, k: d.k, phase: d.phase).fill(color)
+            .frame(width: w * 3.2).offset(x: x).animation(move, value: slide).offset(y: y)
     }
     private func cloud(_ w: Double, _ h: Double) -> some View {
         ZStack { Capsule().frame(width: w, height: h * 0.6).offset(y: h * 0.2); Ellipse().frame(width: w * 0.5, height: h).offset(x: -w * 0.08) }.foregroundStyle(.white).blur(radius: 7)
@@ -124,8 +149,9 @@ private struct Dune: Shape {
         p.move(to: CGPoint(x: 0, y: r.height))
         for i in 0...160 {
             let a = Double(i) / 80 * 2 * .pi
-            let top = y + amp * sin(a * k + phase) + amp * 0.4 * sin(a * (k + 1) + phase * 2.1)
-            p.addLine(to: CGPoint(x: r.width * Double(i) / 160, y: top))
+            let big: Double = amp * sin(a * k + phase)
+            let small: Double = amp * 0.4 * sin(a * (k + 1) + phase * 2.1)
+            p.addLine(to: CGPoint(x: r.width * Double(i) / 160, y: y + big + small))
         }
         p.addLine(to: CGPoint(x: r.width, y: r.height))
         p.closeSubpath()
@@ -141,8 +167,12 @@ private struct Crescent: Shape {
 
 private struct Stars: View {
     private static let list: [(x: Double, y: Double, r: Double, o: Double)] = (0..<46).map { i in
-        func rand(_ k: Double) -> Double { abs(sin(Double(i) * 12.9898 + k * 78.233) * 43758.5453).truncatingRemainder(dividingBy: 1) }
-        return (rand(1), 8 + rand(2) * 290, 1 + rand(3) * 1.7, 0.4 + rand(4) * 0.6)
+        func rand(_ k: Double) -> Double {
+            let v: Double = sin(Double(i) * 12.9898 + k * 78.233) * 43758.5453
+            return abs(v).truncatingRemainder(dividingBy: 1)
+        }
+        let x: Double = rand(1), y: Double = 8 + rand(2) * 290, r: Double = 1 + rand(3) * 1.7, o: Double = 0.4 + rand(4) * 0.6
+        return (x: x, y: y, r: r, o: o)
     }
     var body: some View {
         Canvas { ctx, size in
