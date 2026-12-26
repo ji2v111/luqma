@@ -125,6 +125,17 @@ final class ScreensTests: XCTestCase {
         app.buttons["English"].firstMatch.tap(); wait(has("Your meals"), "English"); shot("98-english")
     }
 
+    /// The Shortcut guide for a watch's steps: every step shows, and going back returns to the one before.
+    func testStepsGuide() {
+        launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
+        app.buttons["المزيد"].firstMatch.tap(); tap("الخطوات"); has("طريقة تجهيز الاختصار").tap()
+        for i in 1...12 {
+            wait(app.navigationBars["الخطوة \(i) من 12"], "step \(i)"); if [1, 2, 7, 11].contains(i) { shot("88-guide-\(i)") }
+            if i == 12 { tap("السابق"); wait(app.navigationBars["الخطوة 11 من 12"], "back"); tap("التالي"); tap("خلصت") } else { tap("التالي") }
+        }
+        wait(has("طريقة تجهيز الاختصار"), "steps page")
+    }
+
     func testEnglishDark() {
         launch("-demo", "-still", lang: "en", theme: "2")
         wait(has("Your meals"), "today", 20); shot("90-en-today"); app.swipeUp(); shot("91-en-today-lower"); app.swipeDown(velocity: .fast)
