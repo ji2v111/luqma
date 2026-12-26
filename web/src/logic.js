@@ -17,7 +17,7 @@ const UNITS = map({
   slice: 'شريحه شرايح slice slices', plate: 'صحن طبق plate', can: 'علبه can',
 });
 const DUALS = map({ cup: 'كوبين كاسين', tablespoon: 'ملعقتين', piece: 'حبتين قطعتين رغيفين', slice: 'شريحتين', plate: 'صحنين', can: 'علبتين' });
-const NOISE = new Set('من of اكلت شربت كلت تناولت ate had i the some انا اليوم مع with and'.split(' '));
+const NOISE = new Set('من of اكلت شربت كلت تناولت ate had i the some انا اليوم مع with and تقريبا حوالي على بعد فطرت تغديت تعشيت الفطور الغداء الغدا العشاء العشا about'.split(' '));
 const FRACTIONS = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
 const isNum = s => /^\d+(\.\d+)?$/.test(s);
 

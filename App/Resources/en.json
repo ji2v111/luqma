@@ -2718,5 +2718,9 @@
   "بروتين حسب وزني إذا أتمرن مقاومة": "Protein by weight when I do strength training",
   "هدف البروتين الآن": "Protein goal now",
   "زاد هدفك %@ سعرة حسب سجلك": "Your goal rose by %@ kcal, based on your diary",
-  "نقص هدفك %@ سعرة حسب سجلك": "Your goal fell by %@ kcal, based on your diary"
+  "نقص هدفك %@ سعرة حسب سجلك": "Your goal fell by %@ kcal, based on your diary",
+  "من تبويب الأتمتة: الوقت، مثلًا 11:50 مساءً كل يوم، وشغّله فورًا بدون سؤال": "In the Automation tab: Time of Day, for example 11:50 PM daily, set to run immediately without asking",
+  "من قائمة الاختصار: أضفه إلى الشاشة الرئيسية، وحطه جنب لقمة": "From the shortcut's menu, add it to the Home Screen, next to Luqma",
+  "بعدها تتحدث الخطوات لحالها كل يوم. الرابط سري مثل رابط الكونيكتور.": "After that, steps update by themselves every day. The link is secret, like the connector's.",
+  "اضغط الاختصار، ثم افتح لقمة واضغط تحديث في بطاقة الخطوات. إذا طلعت لك فقاعة لصق صغيرة اضغطها. وإذا ربطت سيرفرك من الإعدادات المتقدمة تتحدث الخطوات لحالها.": "Tap the shortcut, then open Luqma and tap Update on the steps card. If a small Paste bubble appears, tap it. If you link your server in Advanced settings, steps update by themselves."
 }

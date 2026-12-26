@@ -65,7 +65,8 @@ public struct PhraseParser {
     static let duals: [String: MeasureUnit] = [
         "كوبين": .cup, "كاسين": .cup, "ملعقتين": .tablespoon, "حبتين": .piece, "قطعتين": .piece, "شريحتين": .slice, "صحنين": .plate, "علبتين": .can, "رغيفين": .piece,
     ]
-    static let noise: Set<String> = ["من", "of", "اكلت", "شربت", "كلت", "تناولت", "ate", "had", "i", "the", "some", "انا", "اليوم", "مع", "with", "and"]
+    static let noise: Set<String> = ["من", "of", "اكلت", "شربت", "كلت", "تناولت", "ate", "had", "i", "the", "some", "انا", "اليوم", "مع", "with", "and",
+        "تقريبا", "حوالي", "على", "بعد", "فطرت", "تغديت", "تعشيت", "الفطور", "الغداء", "الغدا", "العشاء", "العشا", "about"]
     static let fractions: [Character: Double] = ["½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1.0 / 3, "⅔": 2.0 / 3, "⅛": 0.125]
 
     public func parse(_ text: String) -> [ParsedItem] {
@@ -147,10 +148,10 @@ extension ParsedItem {
     /// Finds the best food and converts the spoken unit to one of its servings.
     public func resolve(in db: FoodDatabase, extra: [Food] = []) -> Portion? {
         let q = TextNorm.fold(query)
-        var food = extra.first { TextNorm.fold($0.name) == q } ?? db.search(query, limit: 1).first
+        var food = extra.first { TextNorm.fold($0.name) == q } ?? db.meant(query)
         if food == nil {   // drop trailing words until something matches: "رز ابيض بايت" → "رز ابيض"
             var w = query.split(separator: " ")
-            while food == nil, w.count > 1 { w.removeLast(); food = db.search(w.joined(separator: " "), limit: 1).first }
+            while food == nil, w.count > 1 { w.removeLast(); food = db.meant(w.joined(separator: " ")) }
         }
         guard let f = food else { return nil }
         if let u = unit, u != .piece {
