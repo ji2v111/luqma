@@ -2722,5 +2722,7 @@
   "من قائمة الاختصار: أضفه إلى الشاشة الرئيسية، وحطه جنب لقمة": "From the shortcut's menu, add it to the Home Screen, next to Luqma",
   "اضغط الاختصار، ثم افتح لقمة واضغط تحديث في بطاقة الخطوات. إذا طلعت لك فقاعة لصق صغيرة اضغطها. وإذا ربطت سيرفرك من الإعدادات المتقدمة تتحدث الخطوات لحالها.": "Tap the shortcut, then open Luqma and tap Update on the steps card. If a small Paste bubble appears, tap it. If you link your server in Advanced settings, steps update by themselves.",
   "من تبويب الأتمتة: تطبيق، ثم عند فتحه، واختر تطبيقًا تفتحه كثير مثل واتساب، وشغّله فورًا بدون سؤال": "In the Automation tab: App, Is Opened, choose an app you open often, such as WhatsApp, set to run immediately without asking",
-  "كل ما فتحت هالتطبيق وعندك إنترنت توصل خطواتك لسيرفرك، وتلقاها في لقمة. الرابط سري مثل رابط الكونيكتور.": "Each time you open that app while online, your steps go to your server and appear in Luqma. The link is secret, like the connector's."
+  "كل ما فتحت هالتطبيق وعندك إنترنت توصل خطواتك لسيرفرك، وتلقاها في لقمة. الرابط سري مثل رابط الكونيكتور.": "Each time you open that app while online, your steps go to your server and appear in Luqma. The link is secret, like the connector's.",
+  "عدّل كمية %@": "Change the amount of %@",
+  "اضغط الصنف لتعديل كميته، واسحبه على جنب لحذفه.": "Tap a food to change its amount, or swipe it aside to delete it."
 }

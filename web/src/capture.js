@@ -1,6 +1,6 @@
 // Barcode, voice and photos.
 import { html, useState, useEffect, useRef, Icon, Round, Btn, Notice, Form, Section, Act, Page, Chips, Spin, Rise, cx, buzz } from './ui.js';
-import { L, Lang, portion, total, amount, title } from './core.js';
+import { L, Lang, portion, weighed, total, amount, title } from './core.js';
 import { parsePhrase, resolveItem, normalizeBarcode, offProduct } from './logic.js';
 import { AI, AIKeys, titleOf } from './ai.js';
 import { AIView, AISetup, AINotice } from './aiview.js';
@@ -134,7 +134,7 @@ export function PhotoView({ nav, kind, meal, barcode = '' }) {
   const sendTo = async meal => { try { await Cloud.send(shot.blob, { kind, day: app.day, meal, note: note.trim(), barcode: code.current }); setSent(true); } catch { setE(L('ما قدرنا نحفظ الصورة.')); } };
   const scan = async () => {
     setB(true); setE(null);
-    try { const f = await AI.photo(ai, await base64(shot.blob), { label: product, hint: note.trim() }); if (f.length) set(f.map(x => portion(x, 0, 1))); else setE(product ? L('ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة.') : L('ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.')); } catch (e) { setE(e.kind ? e : L('تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.')); }
+    try { const f = await AI.photo(ai, await base64(shot.blob), { label: product, hint: note.trim() }); if (f.length) set(f.map(weighed)); else setE(product ? L('ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة.') : L('ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث.')); } catch (e) { setE(e.kind ? e : L('تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية.')); }
     setB(false);
   };
   if (items) return html`<${Review} nav=${nav} t=${title} items=${items} on=${set} meal=${meal} />`;

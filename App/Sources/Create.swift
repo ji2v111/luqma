@@ -56,12 +56,12 @@ struct PortionsSection: View {
     @State private var picking = false
     @State private var editing: Portion?
     var body: some View {
-        Section(title) {
-            ForEach(items) { p in Button { editing = p } label: { FoodRow(p) }.buttonStyle(Press(scale: 0.98)) }.onDelete { items.remove(atOffsets: $0) }
+        Section {
+            ForEach(items) { p in Button { editing = p } label: { FoodRow(edit: p) }.buttonStyle(Press(scale: 0.98)).accessibilityLabel(L("عدّل كمية \(p.food.title)")).accessibilityValue(p.amountText) }.onDelete { items.remove(atOffsets: $0) }
             Button(L("إضافة صنف"), image: ImageResource(name: "icon-plus", bundle: .main)) { picking = true }
-        }
+        } header: { Text(title) } footer: { if !items.isEmpty { Text(L("اضغط الصنف لتعديل كميته، واسحبه على جنب لحذفه.")) } }
         .popup(isPresented: $picking) { NavigationStack { FoodSearchView { p in items.append(Portion(food: p.food, servingIndex: p.servingIndex, quantity: p.quantity)) } } }
-        .popup(item: $editing) { p in FoodDetailView(portion: p, onPick: { new in if let i = items.firstIndex(where: { $0.id == p.id }) { items[i] = new } }).feedback() }
+        .popup(item: $editing) { p in FoodDetailView(portion: p, change: true, onPick: { new in if let i = items.firstIndex(where: { $0.id == p.id }) { items[i] = new } }).feedback() }
     }
 }
 

@@ -100,7 +100,7 @@ export function SearchView({ nav, meal: m = null, pick }) {
 }
 
 /** One food: the plate, its values and how much was eaten. */
-export function FoodDetail({ nav, start, meal: m = null, entry, pick, logged }) {
+export function FoodDetail({ nav, start, meal: m = null, entry, pick, change, logged }) {
   const [p, setP] = useState({ ...start }), [meal, setMeal] = useState(m), [time, setTime] = useState(hm(entry ? fromRef(entry.loggedAt) : new Date())), head = useRef(), on = useShown();
   const f = p.food, n = amount(p), kind = foodKind(f), g = gramIndex(f), gram = p.servingIndex === g, fav = app.isFavourite(f.id), goal = app.journal.goal(app.day).base, mine = !!app.store.get('food', f.id);
   const setQ = q => setP(x => ({ ...x, quantity: q }));
@@ -129,7 +129,7 @@ export function FoodDetail({ nav, start, meal: m = null, entry, pick, logged }) 
       ${!pick && html`${entry && html`<${MealChips} v=${meal} on=${setMeal} />`}<div class="box"><${When} a=${L('الوقت')} type="time" v=${time} on=${setTime} /></div>`}
       <section class="card facts"><h3>${L('القيم الغذائية')}</h3>${Object.keys(NUTRIENTS).filter(k => n[k] != null).map(k => html`<div class="fact"><span class="grow">${tr(NUTRIENTS[k][0])}</span><b>${Fmt.num(n[k])} ${unitOf(k)}</b><span class="mute pc">${goal[k] > 0 ? Fmt.int(n[k] / goal[k] * 100) + '%' : ''}</span></div>`)}
         <p class="mute xs">${L('النسبة من هدفك اليومي. العناصر اللي ما تطلع ما ذكرها المصدر.')}</p></section></div></div>
-    <div class="actions"><${Btn} disabled=${!(p.quantity > 0)} onClick=${save}>${pick ? L('أضف المكون') : entry ? L('حفظ التعديل') : meal == null ? L('إضافة') : L('أضف إلى %@', app.mealName(meal))}<//></div></div>`;
+    <div class="actions"><${Btn} disabled=${!(p.quantity > 0)} onClick=${save}>${change ? L('حفظ التعديل') : pick ? L('أضف المكون') : entry ? L('حفظ التعديل') : meal == null ? L('إضافة') : L('أضف إلى %@', app.mealName(meal))}<//></div></div>`;
 }
 
 export function MacroLine({ n }) {
@@ -155,8 +155,8 @@ export function CreateFood({ nav, name: n0 = '', barcode: b0 = '', editing: ed, 
 }
 
 /** The ingredient rows shared by meals, recipes and the review after voice or photo. */
-export const Portions = ({ t, items, on, nav }) => html`<${Section} t=${t}>
-  ${items.map(p => html`<${Swipe} key=${p.id} on=${() => on(x => x.filter(q => q.id !== p.id))}><${FoodRow} p=${p} open=${() => nav.sheet(FoodDetail, { start: p, pick: q => on(x => x.map(o => (o.id === p.id ? { ...q, id: p.id } : o))) })} /><//>`)}
+export const Portions = ({ t, items, on, nav }) => html`<${Section} t=${t} foot=${items.length > 0 && L('اضغط الصنف لتعديل كميته، واسحبه على جنب لحذفه.')}>
+  ${items.map(p => html`<${Swipe} key=${p.id} on=${() => on(x => x.filter(q => q.id !== p.id))}><${FoodRow} p=${p} edit open=${() => nav.sheet(FoodDetail, { start: p, change: true, pick: q => on(x => x.map(o => (o.id === p.id ? { ...q, id: p.id } : o))) })} /><//>`)}
   <${Act} icon="plus" on=${() => nav.sheet(SearchView, { meal: 0, pick: p => on(x => [...x, { ...p, id: newID() }]) })}>${L('إضافة صنف')}<//><//>`;
 
 /** A new meal or recipe was saved: log it now as well? */

@@ -248,6 +248,8 @@ struct FoodDetailView: View {
     /// Without one, the user is asked after confirming the amount.
     @State var meal: Int? = nil
     var entry: DiaryEntry?
+    /// `onPick` gets a food that was already chosen, with its new amount.
+    var change = false
     var onPick: ((Portion) -> Void)?
     var onLogged: (() -> Void)?
     @State private var time = Date()
@@ -298,7 +300,7 @@ struct FoodDetailView: View {
         }
         .overlay(alignment: .top) { topBar(f) }
         .overlay(alignment: .bottom) {
-            Button(action: save) { Text(onPick != nil ? L("أضف المكون") : entry != nil ? L("حفظ التعديل") : meal.map { L("أضف إلى \(model.mealName($0))") } ?? L("إضافة")) }.buttonStyle(.primary).disabled(portion.quantity <= 0)
+            Button(action: save) { Text(change ? L("حفظ التعديل") : onPick != nil ? L("أضف المكون") : entry != nil ? L("حفظ التعديل") : meal.map { L("أضف إلى \(model.mealName($0))") } ?? L("إضافة")) }.buttonStyle(.primary).disabled(portion.quantity <= 0)
                 .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 8)
                 .background { LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45)).ignoresSafeArea() }
         }

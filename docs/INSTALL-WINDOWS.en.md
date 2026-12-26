@@ -1,16 +1,24 @@
 [العربية](INSTALL-WINDOWS.md)
 
-# Installing Luqma from Windows
+# Installing Luqma
 
 There are two ways. The first is easier and never expires.
 
 ## 1. The web app
 
-[Deploy the site](DEPLOY-CLOUDFLARE.en.md), open it in Safari, then Share → **Add to Home Screen**. It needs no computer and no renewal, and works offline.
+**[Open Luqma](https://luqma-71e.pages.dev)** and install it on your device. It needs no computer, no account and no renewal.
 
-How it differs from the iPhone app: steps come through an iOS shortcut, estimating a meal from a photo needs an AI provider or Claude, and reminders go into your phone's calendar.
+![Open the site, tap Share, then Add to Home Screen](images/guide/en-install.png)
 
-## 2. The iPhone app through AltStore
+- **iPhone (Safari):** Share → **Add to Home Screen** → **Add**.
+- **Android (Chrome):** menu → **Install app**.
+- **Computer (Chrome or Edge):** the install button in the address bar.
+
+Open the app once while online and wait until it says "Ready" next to **Working offline** (tap the cloud on the home screen). The download is about 18 MB and happens once.
+
+How it differs from the iPhone app: steps come through an iOS shortcut, estimating a meal from a photo needs an AI provider or [the Claude connector](DEPLOY-CLOUDFLARE.en.md), and reminders go into your phone's calendar.
+
+## 2. The iPhone app from Windows, through AltStore
 
 You need an iPhone on iOS 17 or later, a cable and an Apple account. A second Apple account, not your main one, is the better choice.
 
