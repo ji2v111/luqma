@@ -494,8 +494,8 @@ test('the coach: what a question needs is settled on the phone, and other subjec
 
 test('the coach writes a recipe: read to the end before it can be added, then it has its own shelf', async () => {
   const p = await open('?still&nosw&demo'), sent = [];
-  const ing = [['صدر دجاج نيء', 500, 600, 113, 0, 13], ['حليب قليل الدسم', 600, 252, 20, 30, 6], ['طحين أبيض', 40, 146, 4, 30, 0.4], ['زيت زيتون', 14, 124, 0, 0, 14], ['بصل', 100, 40, 1, 9, 0]].map(([name, grams, calories, protein, carbs, fat]) => ({ name, grams, calories, protein, carbs, fat }));
-  const steps = ['اطبخ البصل والدجاج في الزيت', 'اعمل الصلصة من الطحين والحليب', 'اخبز الصينية لين تتحمر'].map((text, i) => ({ text, minutes: [10, 7, 25][i] }));
+  const ing = [['صدر دجاج نيء', 500, 600, 113, 0, 13], ['حليب قليل الدسم', 600, 252, 20, 30, 6], ['طحين أبيض', 40, 146, 4, 30, 0.4], ['زيت زيتون', 14, 124, 0, 0, 14], ['قرنبيط', 200, 50, 4, 10, 0.6]].map(([name, grams, calories, protein, carbs, fat]) => ({ name, grams, calories, protein, carbs, fat }));
+  const steps = ['اطبخ القرنبيط والدجاج في الزيت', 'اعمل الصلصة من الطحين والحليب', 'اخبز الصينية لين تتحمر'].map((text, i) => ({ text, minutes: [10, 7, 25][i] }));
   let extra = [];
   await p.route(/generativelanguage/, r => {
     const q = r.request(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
