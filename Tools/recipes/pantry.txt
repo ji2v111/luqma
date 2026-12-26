@@ -276,3 +276,114 @@ lemon0|-|شرائح الليمون|lemon wedges
 yog0|-|الزبادي|yogurt
 salad0|-|السلطة|salad
 tah0|-|صلصة الطحينة|tahini sauce
+# World kitchens
+paneer|جبن بانير|البانير|paneer|Cheese, white, queso blanco;مكعب;30
+tofu|توفو|التوفو|tofu
+tempeh|تمبيه|التمبيه|tempeh
+cocow|ماء جوز الهند|ماء جوز الهند|coconut water
+rnood|نودلز رز مطبوخة|نودلز الرز|rice noodles
+enood|نودلز بيض مطبوخة|نودلز البيض|egg noodles|Noodles, egg, enriched, cooked;كوب;160
+soba|نودلز سوبا مطبوخة|نودلز السوبا|soba noodles|Noodles, japanese, soba, cooked;كوب;114
+udon|نودلز أودون مطبوخة|نودلز الأودون|udon noodles|Pasta, cooked, unenriched, without added salt;كوب;140
+glass|شعيرية زجاجية|الشعيرية الزجاجية|glass noodles|Noodles, chinese, cellophane or long rice (mung beans), dehydrated;كوب;140
+miso|ميسو|الميسو|miso
+kimchi|كيمتشي|الكيمتشي|kimchi
+fsauce|صوص سمك|صوص السمك|fish sauce
+oys|صوص محار|صوص المحار|oyster sauce|Sauce, oyster, ready-to-serve;ملعقة كبيرة;18
+hoisin|صوص هويسن|صوص الهويسن|hoisin sauce|Sauce, hoisin, ready-to-serve;ملعقة كبيرة;16
+srir|صوص سريراتشا|السريراتشا|sriracha
+sprout|براعم الماش|براعم الماش|bean sprouts|Mung beans, mature seeds, sprouted, raw;كوب;104
+pak|ملفوف صيني|الملفوف الصيني|bok choy
+bamboo|براعم الخيزران|براعم الخيزران|bamboo shoots|Bamboo shoots, canned, drained solids;كوب;131
+wchest|كستناء الماء|كستناء الماء|water chestnuts|Waterchestnuts, chinese, canned, solids and liquids;نصف كوب;70
+daikon|فجل أبيض|الفجل الأبيض|daikon|Radishes, oriental, raw;كوب;116
+lgrass|عشبة الليمون|عشبة الليمون|lemongrass|Lemon grass (citronella), raw;عود;15
+nori|أعشاب نوري|أعشاب النوري|nori|Seaweed, laver, raw;ورقة;2.6
+kelp|أعشاب واكامي|أعشاب الواكامي|wakame|Seaweed, wakame, raw;ملعقة كبيرة;10
+shii|فطر شيتاكي|فطر الشيتاكي|shiitake mushrooms
+edam|إدامامي|الإدامامي|edamame
+grice|رز دبق مطبوخ|الرز الدبق|sticky rice
+gricef|طحين رز دبق|طحين الرز الدبق|glutinous rice flour|Flour, rice, glutinous;كوب;160
+sago|لؤلؤ التابيوكا|لؤلؤ التابيوكا|tapioca pearls|Tapioca, pearl, dry;كوب;152
+pinea|أناناس|الأناناس|pineapple
+papaya|بابايا|البابايا|papaya
+lychee|ليتشي|الليتشي|lychees
+jack|جاك فروت|الجاك فروت|jackfruit
+guava|جوافة|الجوافة|guava
+passf|باشن فروت|الباشن فروت|passion fruit
+octo|أخطبوط|الأخطبوط|octopus||meat
+mussel|بلح البحر|بلح البحر|mussels||meat
+scal|اسكالوب بحري|الاسكالوب البحري|scallops||meat
+lobs|لوبستر|اللوبستر|lobster||meat
+cod|سمك قد|سمك القد|cod||meat
+trout|سمك تراوت|سمك التراوت|trout|Fish, trout, mixed species, cooked, dry heat;قطعة;62|meat
+herr|رنجة مخللة|الرنجة|pickled herring|Fish, herring, Atlantic, pickled;قطعة;15|meat
+ssalm|سلمون مدخن|السلمون المدخن|smoked salmon||meat
+corned|لحم بقري مملح|اللحم المملح|corned beef|Beef, cured, corned beef, brisket, cooked;حصة;85|meat
+salami|سلامي بقري|السلامي البقري|beef salami|Salami, cooked, beef;شريحة;26|meat
+musts|بذور خردل|بذور الخردل|mustard seeds|Spices, mustard seed, ground;ملعقة صغيرة;2
+cassava|كاسافا|الكاسافا|cassava
+plant|بلانتين مسلوق|البلانتين|plantains|Plantains, green, boiled;كوب;137
+fplant|بلانتين مقلي|البلانتين المقلي|fried plantains|Plantains, green, fried;كوب;118
+kale|كيل|الكيل|kale
+bbeans|فاصوليا سوداء|الفاصوليا السوداء|black beans
+pinto|فاصوليا بنتو|فاصوليا البنتو|pinto beans|Beans, pinto, mature seeds, cooked, boiled, without salt;كوب;171
+ctort|تورتيلا ذرة|تورتيلا الذرة|corn tortillas|Tortillas, ready-to-bake or -fry, corn;حبة;28
+hominy|ذرة هوميني|ذرة الهوميني|hominy|Hominy, canned, white;كوب;165
+quinoa|كينوا مطبوخة|الكينوا|quinoa
+jalap|هالبينو|الهالبينو|jalapeños|Peppers, jalapeno, raw;حبة;14
+tomati|توماتيلو|التوماتيلو|tomatillos|Tomatillos, raw;حبة;34
+rcab|ملفوف أحمر|الملفوف الأحمر|red cabbage
+sauerk|زاوركراوت|الزاوركراوت|sauerkraut
+parsn|جزر أبيض مطبوخ|الجزر الأبيض|parsnips|Parsnips, cooked, boiled, drained, without salt;كوب;156
+bruss|كرنب بروكسل مطبوخ|كرنب بروكسل|Brussels sprouts|Brussels sprouts, cooked, boiled, drained, without salt;كوب;156
+aspar|هليون مطبوخ|الهليون|asparagus
+buckw|حنطة سوداء مطبوخة|الحنطة السوداء|buckwheat|Buckwheat groats, roasted, cooked;كوب;168
+buckwf|طحين حنطة سوداء|طحين الحنطة السوداء|buckwheat flour|Buckwheat flour, whole-groat;كوب;120
+horser|فجل حار|الفجل الحار|horseradish|Horseradish, prepared;ملعقة صغيرة;5
+rye|خبز الجاودار|خبز الجاودار|rye bread
+ricot|جبن ريكوتا|الريكوتا|ricotta
+gruy|جبن غرويير|الغرويير|gruyère|Cheese, gruyere;شريحة;28
+swiss|جبن سويسري|الجبن السويسري|Swiss cheese
+bluec|جبن أزرق|الجبن الأزرق|blue cheese|Cheese, blue;قطعة;28
+goatc|جبن ماعز|جبن الماعز|goat cheese
+gouda|جبن جودا|الجودا|gouda
+maple|شراب القيقب|شراب القيقب|maple syrup
+blueb|توت أزرق|التوت الأزرق|blueberries
+rasp|توت أحمر|التوت الأحمر|raspberries
+peach|خوخ|الخوخ|peaches
+pear|كمثرى|الكمثرى|pears
+plum|برقوق|البرقوق|plums
+cranb|توت بري مجفف|التوت البري|dried cranberries
+wmelon|بطيخ|البطيخ|watermelon
+melon|شمام|الشمام|cantaloupe
+kiwi|كيوي|الكيوي|kiwi
+pecan|بيكان|البيكان|pecans
+macad|مكاديميا|المكاديميا|macadamias
+pseed|بذور قرع|بذور القرع|pumpkin seeds
+ladyf|أصابع الست|بسكويت أصابع الست|ladyfingers|Cookies, ladyfingers, without lemon juice and rind;حبة;11
+ketch|كاتشب|الكاتشب|ketchup
+bbq|صوص باربكيو|صوص الباربكيو|barbecue sauce
+worc|صوص ورشستر|صوص الورشستر|Worcestershire sauce|Sauce, worcestershire;ملعقة كبيرة;17
+tchips|تورتيلا شيبس|شيبس التورتيلا|tortilla chips
+teff|تيف حب|طحين التيف|teff flour|Teff, uncooked;كوب;193
+palmo|زيت النخيل|زيت النخيل|palm oil|Oil, palm;ملعقة كبيرة;13.6
+gelat|جيلاتين بودرة|الجيلاتين|gelatin|Gelatins, dry powder, unsweetened;ملعقة كبيرة;7
+soym|حليب صويا|حليب الصويا|soy milk
+icec|آيس كريم فانيلا|الآيس كريم|vanilla ice cream
+espr|إسبريسو|الإسبريسو|espresso
+crois|كرواسون زبدة|الكرواسون|croissants
+curl|-|أوراق الكاري|curry leaves
+hing|-|الحلتيت|asafoetida
+galang|-|الخولنجان|galangal
+klime|-|ورق اللايم|lime leaves
+fivesp|-|البهارات الخمس|five-spice
+sichu|-|فلفل سيشوان|Sichuan pepper
+dashi|-|مرق الداشي|dashi
+matcha|-|الماتشا|matcha
+cajun|-|بهارات الكيجن|Cajun spice
+tacos|-|بهارات التاكو|taco seasoning
+berb|-|بهارات البربري|berbere
+allsp|-|الفلفل الإفرنجي|allspice
+sodaw|-|الماء الفوار|sparkling water
+dressing|-|التتبيلة|the dressing

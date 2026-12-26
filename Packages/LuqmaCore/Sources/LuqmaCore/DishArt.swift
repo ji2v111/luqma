@@ -2,7 +2,7 @@
 /// The web app reads the same table (see web/build.js), so keep one `kind: phrase|phrase` per line.
 public enum DishArt {
     static let table = """
-    banana: موز|banana
+    banana: موز|بلانتين|banana
     apple: تفاح|تفاح احمر|apple
     greenapple: تفاح اخضر|green apple
     orange: برتقال|بوملي|جريب فروت|orange|grapefruit|pummelo
@@ -33,12 +33,12 @@ public enum DishArt {
     driedfruit: زبيب|قراصيا|تين مجفف|مشمش مجفف|توت بري مجفف|فواكه مجففه|raisin|prune|dried fruit
     fruit: فواكه|فاكهه|سلطه فواكه|جاك فروت|دوريان|فاكهه النجمه|fruit|berry|fruit salad|jackfruit|durian|carambola
     dates: تمر|رطب|بلح|معجون تمر|date
-    tomato: طماطم|بندوره|tomato|tomatoe|بيكو
+    tomato: طماطم|توماتيلو|بندوره|tomato|tomatoe|بيكو
     cucumber: خيار|cucumber
     carrot: جزر|carrot|أمك حورية
     lettuce: خس|ملفوف صيني|lettuce|romaine|pak choi|bok choy
     spinach: سبانخ|سلق|كيل|spinach|kale|chard|collard|هندبه|غومن|سوكوما ويكي|كالدو فيردي|شوربه خضراء
-    greens: صوص بيستو|pesto|جرجير|بقدونس|كزبره|نعناع|كرفس|كراث|بصل اخضر|سبيرولينا|arugula|parsley|coriander|cilantro|mint|spearmint|basil|celery|leek|scallion|seaweed|بوك تشوي بالثوم|هندباء|رجله|بقله|شمر|ريحان|شبت|اكليل الجبل|حلبه خضراء
+    greens: صوص بيستو|اعشاب نوري|اعشاب واكامي|براعم|براعم الماش|براعم الخيزران|عشبه الليمون|pesto|جرجير|بقدونس|كزبره|نعناع|كرفس|كراث|بصل اخضر|سبيرولينا|arugula|parsley|coriander|cilantro|mint|spearmint|basil|celery|leek|scallion|seaweed|بوك تشوي بالثوم|هندباء|رجله|بقله|شمر|ريحان|شبت|اكليل الجبل|حلبه خضراء
     cabbage: ملفوف|كرنب|cabbage|brussels sprout|زاوركراوت
     onion: بصل|onion|shallot
     garlic: ثوم|زنجبيل|garlic|ginger|ginger root
@@ -51,7 +51,7 @@ public enum DishArt {
     zucchini: كوسه|كوسا|zucchini|squash
     eggplant: باذنجان|eggplant|aubergine
     pepper: فلفل رومي|فلفل بارد|pepper|bell pepper|sweet pepper|بيمينتوس بادرون
-    chili: فلفل حار|فلفل|chili|chilli|jalapeno|hot chili pepper
+    chili: فلفل حار|هالبينو|فلفل|chili|chilli|jalapeno|hot chili pepper
     corn: ذره|corn|sweet corn|كورن بريد|ايلوت|إلوتيه
     cornkernels: ذره معلبه|ذره حلوه|canned corn|بولينتا|كينكي
     mushroom: فطر|مشروم|mushroom
@@ -91,7 +91,7 @@ public enum DishArt {
     crab: سلطعون|لوبستر|استاكوزا|crab|lobster|crustacean|crayfish
     hotdog: هوت دوق|hot dog|hotdog|كورن دوغ كوري|كورن دوغ
     sausage: نقانق|سجق|sausage|frankfurter|salami|sucuk|bratwurst|chorizo|توكبوكي|زاوركراوت لحم|بويرفورس|مقانق
-    deli: مرتديلا|لانشون|mortadella|bologna|luncheon meat|ham
+    deli: مرتديلا|سلامي|لانشون|mortadella|bologna|luncheon meat|ham
     kabsa: كبسه|كبسه دجاج|مضغوط|مضغوط دجاج|مجبوس|مجبوس دجاج|مدفون دجاج|kabsa|machboos|زرشك بولو|بلوف|قابلي بلاو|تييبوديين|مثلوثه|قبولي|تهشين|كوم تام|جامبالايا|جولوف رايس بالدجاج
     kabsameat: كبسه لحم|كبسه حاشي|كبسه كفته|مجبوس لحم|مدفون لحم|منسف|قوزي|رز كابلي|عيش ابو لحم|mansaf|باقلا بولو|قابلي|تاماليس|مليحيه|قبولي لحم|دونبوري|فيجوادا|اوياكودون
     mandi: مندي|مندي دجاج|مظبي|مظبي دجاج|نفر مندي دجاج|mandi|قدره خليليه|كاتشي
@@ -132,7 +132,7 @@ public enum DishArt {
     chilisauce: دقوس|شطه|سحاوق|هريسه حاره|صوص سويت تشيلي|صوص سريراتشا|صوص بافلو|محمره|سلطه حاره|salsa|hot sauce|sriracha|harissa
     mustard: خردل|عمبه|mustard
     mayo: مايونيز|صوص رانش|صلصه سلطه رانش|صوص سيزر|صوص الجبن|mayonnaise|mayo|salad dressing|ranch dressing|dressing
-    soysauce: صوص صويا|صوص ترياكي|صوص سمك|soy sauce|teriyaki sauce|worcestershire
+    soysauce: صوص صويا|صوص محار|صوص هويسن|صوص ورشستر|صوص ترياكي|صوص سمك|soy sauce|teriyaki sauce|worcestershire
     oil: زيت|سمن|خل|صلصه خل وزيت|oil|ghee|vinegar
     butter: زبده|مارجرين|butter|margarine
     taboula: تبوله|tabbouleh|taboula
@@ -204,7 +204,7 @@ public enum DishArt {
     chocolate: شوكولاته|شوكولاته بالحليب|بروتين بار|شوكولاته بالبندق|chocolate|chocolate bar|protein bar|candy bar|milk chocolate
     darkchocolate: شوكولاته داكنه|كاكاو|ترافل شوكولاته|dark chocolate|cocoa|cocoa powder|truffle
     cookies: كوكيز|cookie|بلوندي|باركي|رايس كريسبي
-    biscuits: بسكويت|ويفر|برازق|biscuit|wafer|graham cracker|تاياكي|بيسكوتي|مادلين|ماكرون|انزاك|تايياكي
+    biscuits: بسكويت|اصابع الست|ويفر|برازق|biscuit|wafer|graham cracker|تاياكي|بيسكوتي|مادلين|ماكرون|انزاك|تايياكي
     crackers: كراكرز|كعك رز|cracker|rice cake|crispbread
     brownie: براونيز|brownie|حلي قهوه
     pancakes: بان كيك|تشباب|pancake|بغرير|بليني|بوفرتيس|كاك انجيرو|انجيرا|هوبرز|اوتابام|ادلي|كايزرشمارن|دوراياكي|مارتاباك حلو|بروتين بان كيك
@@ -217,7 +217,7 @@ public enum DishArt {
     pretzel: برتزل|pretzel|بريتزل ألماني
     marshmallow: مارشميلو|marshmallow|سمورز
     candy: حلوي صلبه|جيلي بين|علكه|راحه الحلقوم|candy|candies|gum|gummy|jellybean|من السما|گز|تشورتشخيلا|دورين|كرات طاقة بالتمر
-    jello: جيلي|gelatin|gelatin dessert
+    jello: جيلي|جيلاتين|gelatin|gelatin dessert
     halawa: حلاوه طحينيه|حلاوه|halva|halavah|halawa|راحه|برفي|لادو|بولتونغ حلو
     cheeseslices: جبن شرايح|جبن شيدر|جبن مثلثات|cheese|cheese slice|processed cheese|cheddar|حلومي مشوي
     hardcheese: جبن|جبن سويسري|جبن جودا|جبن بارميزان|جبن قشقوان|parmesan|swiss cheese|gouda|emmental|خاتشابوري جبن
@@ -240,13 +240,13 @@ public enum DishArt {
     seeds: بذور دوار الشمس|بذور قرع|بذور|بذر|فصفص|sunflower seed|pumpkin seed|seed
     chia: بذور شيا|فلفل اسود|chia|chia seed|poppy seed
     sesame: سمسم|بذور كتان|نخاله|هيل|sesame seed|flaxseed|wheat bran|oat bran
-    sugar: سكر|ملح|طحين|دقيق|كرياتين|كازين|حليب بودره|sugar|salt|flour|sweetener|baking powder|نشا|بيكنج باودر|خميره
+    sugar: سكر|لؤلؤ التابيوكا|لولو التابيوكا|ملح|طحين|دقيق|كرياتين|كازين|حليب بودره|sugar|salt|flour|sweetener|baking powder|نشا|بيكنج باودر|خميره
     brownsugar: سكر بني|قرفه|كركم|زعفران|ماس جينر|brown sugar|cinnamon|turmeric|spice
     oats: شوفان|اوفرنايت اوتس|بارفيه جرانولا|اساي بول|زبادي بالعسل|oat|oatmeal|overnight oat|acai bowl
     cornflakes: كورن فليكس|رقايق ارز|corn flake|cornflake|cereal|flake
     granola: جرانولا|موسلي|granola|muesli|granola bar
     quinoa: كينوا|سلطه كينوا|quinoa
-    bulgur: برغل|فريك|bulgur|freekeh|كيسير|تهديك|قمح مجروش|سميد|فريكه
+    bulgur: برغل|حنطه سوداء|تيف|فريك|bulgur|freekeh|كيسير|تهديك|قمح مجروش|سميد|فريكه
     couscous: كسكس|couscous|مفتول|اتييكيه|شخشوخه|رفيسه|كسكسي تونسي بالسمك|كسكسي تونسي بالعلوش|كسكسي ليبي بالبصلة
     barley: شعير|barley|farro|wheat|قمح حب|دخن
     lentils: عدس|عدس بحامض|lentil|قيمه نجفيه|حراق اصبعه|مسير وات|دال بهات|لوبيه بالبقوليات|ماش
