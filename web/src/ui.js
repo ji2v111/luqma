@@ -239,7 +239,7 @@ export function Menu({ m }) {
 }
 /** Appearance and language: the same two buttons at the end of the bar on every page. Nothing typed is lost. */
 export const Look = () => {
-  const dark = document.documentElement.classList.contains('dark');
+  const dark = app.dark;
   return html`<div class="look glass"><button aria-label=${dark ? L('الوضع الفاتح') : L('الوضع الداكن')} onClick=${() => { buzz(); app.setTheme(dark ? 1 : 2); }}><${Icon} key=${dark} n=${dark ? 'sun-horizon' : 'moon-stars'} s=${20} /></button>
     <button lang=${Lang.en ? 'ar' : 'en'} aria-label=${Lang.en ? 'العربية' : 'English'} onClick=${() => { buzz(); document.activeElement?.blur?.(); app.setLang(Lang.en ? 'ar' : 'en'); }}><span>${Lang.en ? 'ع' : 'EN'}</span></button></div>`;
 };

@@ -227,6 +227,17 @@ test('appearance and language are on every page, fit a small phone and keep what
   await p.end();
 });
 
+test('one tap changes the appearance, every time, and the old address offers to move the diary', async () => {
+  const p = await open('?nosw&demo&moved'), dark = () => p.evaluate(() => document.documentElement.classList.contains('dark'));
+  let was = await dark();
+  for (let i = 0; i < 5; i++) { await p.locator('.homebar .look button').first().click(); await p.waitForTimeout(700); assert.equal(await dark(), !was, `tap ${i + 1}`); was = !was; }
+  await p.locator('text=انقل يومياتي').click(); await settled(p);
+  assert.equal(await top(p, 'a.line.act').getAttribute('href'), 'https://luqma-app.pages.dev');
+  const [file] = await Promise.all([p.waitForEvent('download'), top(p, 'text=حفظ النسخة').click()]);
+  assert.ok(JSON.parse(readFileSync(await file.path(), 'utf8')));
+  await p.context().close();
+});
+
 test('steps from Health: pasted from a shortcut, or sent to the linked server', async () => {
   const p = await open('?demo&still&nosw', { permissions: ['clipboard-read', 'clipboard-write'] });
   await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), { StepsView } = await import('/src/today.js'); Nav.open(StepsView); });

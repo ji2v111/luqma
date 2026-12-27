@@ -83,8 +83,10 @@ export const app = {
     return Lang.en && !app.bookEn ? import('./book.en.js').then(m => { app.bookEn = true; Object.assign(EN, m.BOOK_EN); refresh(); }).catch(e => console.warn(e)) : null; },
   setLang(l) { Prefs.set('lang', l); app.applyLang(l); refresh(); },
   get theme() { return Prefs.get('theme', 0); },
+  /** What the user chose, not what the page shows: a view transition changes the page a moment later. */
+  get dark() { return app.theme === 2 || (app.theme === 0 && matchMedia('(prefers-color-scheme: dark)').matches); },
   applyTheme() {
-    const t = app.theme, dark = t === 2 || (t === 0 && matchMedia('(prefers-color-scheme: dark)').matches);
+    const dark = app.dark;
     document.documentElement.classList.toggle('dark', dark);
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0C1514' : '#F1F4F0');
   },

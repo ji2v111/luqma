@@ -8,7 +8,7 @@
 
 يوميات أكل وماء وتمارين ووزن بالعربي والإنجليزي. نسختان بنفس التصميم والوظائف: **تطبيق آيفون** بـ Swift وSwiftUI، و**تطبيق ويب** يتثبت على أي جهاز ويشتغل كاملًا بدون إنترنت. يومياتك في جهازك، والتسجيل ما يحتاج حساب
 
-**[افتح لقمة الآن](https://luqma-71e.pages.dev)** · [اسأل المدرب](docs/COACH.md) · [ثبّتها على جهازك](docs/INSTALL-WINDOWS.md) · [خطواتك من صحتي](docs/STEPS-SHORTCUT.md) · [اربطها مع Claude](docs/DEPLOY-CLOUDFLARE.md)
+**[افتح لقمة الآن](https://luqma-app.pages.dev)** · [اسأل المدرب](docs/COACH.md) · [ثبّتها على جهازك](docs/INSTALL-WINDOWS.md) · [خطواتك من صحتي](docs/STEPS-SHORTCUT.md) · [اربطها مع Claude](docs/DEPLOY-CLOUDFLARE.md)
 
 ![اليوم وإضافة الفطور والبحث وتفاصيل الصنف](docs/images/ar-log.jpg)
 
@@ -58,7 +58,7 @@
 
 ## التشغيل والتركيب
 
-- **نسخة الويب:** افتح [لقمة](https://luqma-71e.pages.dev) و[أضفها لشاشتك الرئيسية](docs/INSTALL-WINDOWS.md#1-نسخة-الويب). بدون حساب ولا سيرفر
+- **نسخة الويب:** افتح [لقمة](https://luqma-app.pages.dev) و[أضفها لشاشتك الرئيسية](docs/INSTALL-WINDOWS.md#1-نسخة-الويب). بدون حساب ولا سيرفر
 - **الخطوات من «صحتي»:** [اختصار جاهز](docs/STEPS-SHORTCUT.md) تضيفه مرة وحدة، والشرح بالصور
 - **موصل Claude (اختياري):** [سو سيرفرك الخاص على Cloudflare](docs/DEPLOY-CLOUDFLARE.md)، خطوات بالصور وبدون أوامر
 - **تطبيق الآيفون من ويندوز:** [خطوات AltStore](docs/INSTALL-WINDOWS.md#2-تطبيق-الآيفون-من-ويندوز-عن-طريق-altstore). مع حساب Apple المجاني يحتاج تجديدًا كل 7 أيام، والحساب المدفوع (99 دولار في السنة) مدته سنة
@@ -161,7 +161,7 @@ swift test --package-path Packages/LuqmaCore
 
 A diary for food, water, exercise and weight, in Arabic and English. There are two versions with the same design and features: an **iPhone app** in Swift and SwiftUI, and a **web app** that installs on any device and works fully offline. Your diary stays on your device, and logging needs no account
 
-**[Open Luqma now](https://luqma-71e.pages.dev)** · [Ask the coach](docs/COACH.en.md) · [Install it](docs/INSTALL-WINDOWS.en.md) · [Steps from Health](docs/STEPS-SHORTCUT.en.md) · [Connect it to Claude](docs/DEPLOY-CLOUDFLARE.en.md)
+**[Open Luqma now](https://luqma-app.pages.dev)** · [Ask the coach](docs/COACH.en.md) · [Install it](docs/INSTALL-WINDOWS.en.md) · [Steps from Health](docs/STEPS-SHORTCUT.en.md) · [Connect it to Claude](docs/DEPLOY-CLOUDFLARE.en.md)
 
 ![Today, adding breakfast, search and food details](docs/images/en-log.jpg)
 
@@ -211,7 +211,7 @@ Write the way you talk: it logs for you, picks a dinner that fits the rest of yo
 
 ## Running and installing
 
-- **Web app:** open [Luqma](https://luqma-71e.pages.dev) and [add it to your home screen](docs/INSTALL-WINDOWS.en.md#1-the-web-app). No account and no server
+- **Web app:** open [Luqma](https://luqma-app.pages.dev) and [add it to your home screen](docs/INSTALL-WINDOWS.en.md#1-the-web-app). No account and no server
 - **Steps from Health:** [a ready-made shortcut](docs/STEPS-SHORTCUT.en.md) you add once, explained with pictures
 - **Claude connector (optional):** [create your own server on Cloudflare](docs/DEPLOY-CLOUDFLARE.en.md), with pictures and no commands
 - **iPhone app from Windows:** [AltStore steps](docs/INSTALL-WINDOWS.en.md#2-the-iphone-app-from-windows-through-altstore). A free Apple account needs renewing every 7 days; a paid one ($99 a year) lasts a year

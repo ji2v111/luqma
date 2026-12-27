@@ -6,7 +6,7 @@ import { userRecipe, CHAT } from './ask.js';
 
 const DAY = 864e5, MOST = 2000, local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 /** The public site holds the shared book, wherever this copy of the app is open. */
-const at = path => (local ? location.origin : 'https://luqma-71e.pages.dev') + '/api/recipes' + path;
+const at = path => (local ? location.origin : 'https://luqma-app.pages.dev') + '/api/recipes' + path;
 const round = x => Math.round((x ?? 0) * 100) / 100;
 
 /** Only what someone else needs to cook it. */

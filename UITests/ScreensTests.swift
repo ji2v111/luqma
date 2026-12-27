@@ -54,7 +54,10 @@ final class ScreensTests: XCTestCase {
 
     func testTabs() {
         launch("-demo", "-still")
-        wait(has("وجباتك"), "today", 20); shot("10-today"); app.swipeUp(); shot("11-today-lower"); app.swipeUp(); shot("12-today-end")
+        wait(has("وجباتك"), "today", 20)
+        // One tap changes the appearance, and one tap brings it back.
+        for _ in 0..<2 { for (now, then) in [("الوضع الداكن", "الوضع الفاتح"), ("الوضع الفاتح", "الوضع الداكن")] { app.buttons[now].firstMatch.tap(); wait(app.buttons[then].firstMatch, then) } }
+        shot("10-today"); app.swipeUp(); shot("11-today-lower"); app.swipeUp(); shot("12-today-end")
         app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
         tap("اليوميات"); wait(has("يوميات"), "diary"); shot("13-diary")
         let entry = has("كبسة دجاج"); wait(entry, "entry"); entry.tap(); wait(app.buttons["حجم الحصة"], "detail"); shot("14-food-detail"); close()

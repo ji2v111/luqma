@@ -6,7 +6,7 @@ There are two ways. The first is easier and never expires
 
 ## 1. The web app
 
-**[Open Luqma](https://luqma-71e.pages.dev)** and install it on your device. It needs no computer, no account and no renewal
+**[Open Luqma](https://luqma-app.pages.dev)** and install it on your device. It needs no computer, no account and no renewal
 
 ![Open the site, tap Share, then Add to Home Screen](images/guide/en-install.png)
 

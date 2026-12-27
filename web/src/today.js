@@ -5,7 +5,7 @@ import { app, Nav, Cloud, Prefs, refresh } from './state.js';
 import { SearchView, FoodDetail, intoMeal } from './food.js';
 import { FastingCard, GLP1Card, WaterView, ExerciseView, DayExercises } from './habits.js';
 import { MeasureEntry, NutritionView } from './progress.js';
-import { MoreView, AdvancedView } from './more.js';
+import { MoreView, AdvancedView, MovedView } from './more.js';
 import { HealthGuide } from './guide.js';
 import { CoachCard } from './coach.js';
 
@@ -30,6 +30,7 @@ export function Today() {
     <button class="hero" onClick=${() => Nav.open(NutritionView, {}, 'page')}><${Orb} eaten=${s.food.calories} goal=${s.goal.target.calories} value=${Math.abs(s.remaining)} format=${app.energy} caption=${over ? L('%@ زيادة', app.energyUnit) : L('%@ باقية', app.energyUnit)} />
       <div class="figures">${fig(L('الهدف'), app.energy(s.goal.base.calories))}${fig(L('الأكل'), app.energy(s.food.calories))}${fig(L('التمرين'), (app.settings.addExerciseCalories ? '\u200e+' : '') + app.energy(s.exerciseCalories))}</div></button>
     <div class="stack">
+      ${app.moved && html`<${Card} title=${L('لقمة صار له عنوان جديد')}><p class="mute">${L('انقل يومياتك له بملف واحد')}</p><button class="pill" onClick=${() => Nav.open(MovedView)}>${L('انقل يومياتي')}</button><//>`}
       ${j.needsRecalculation() && html`<${Card} title=${L('تغيّر وزنك')}><p class="mute">${L('تغير وزنك 4.5 كغ أو أكثر من آخر حساب. تبي نحدّث هدف السعرات؟')}</p><button class="pill" onClick=${() => app.change(L('تحدّث هدفك'), x => x.recalculate())}>${L('حدّث الهدف')}</button><//>`}
       <${PhotoJobs} />
       <${Rise} i=${1}><${NutrientPager} s=${s} /><//>

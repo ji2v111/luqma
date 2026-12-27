@@ -3344,5 +3344,14 @@
   "انتقل إلى %@": "Moved to %@",
   "نسخ ليوم": "Copy to day",
   "انضاف ليومك: %@": "Added to your day: %@",
-  "التمارين: %@": "Exercises: %@"
+  "التمارين: %@": "Exercises: %@",
+  "عنوان لقمة الجديد": "Luqma's new address",
+  "يومياتك محفوظة في العنوان القديم، وما تنتقل لحالها. انقلها بملف واحد، والقديم يبقى شغال لين تخلص": "Your diary is saved at the old address and does not move by itself. Bring it over in one file. The old address keeps working until you are done",
+  "ملف واحد فيه كل شي ما عدا مفاتيح الذكاء الاصطناعي": "One file with everything except your AI keys",
+  "2. افتح العنوان الجديد": "2. Open the new address",
+  "في أول شاشة اضغط «عندي نسخة محفوظة» واختر الملف. وإذا كان لقمة على شاشتك الرئيسية، أضفه من العنوان الجديد قبل ما ترجّع النسخة": "On the first screen, tap “I have a saved copy” and pick the file. If Luqma is on your home screen, add it from the new address before you restore the copy",
+  "افتح العنوان الجديد": "Open the new address",
+  "لقمة صار له عنوان جديد": "Luqma has a new address",
+  "انقل يومياتك له بملف واحد": "Bring your diary over in one file",
+  "انقل يومياتي": "Move my diary"
 }

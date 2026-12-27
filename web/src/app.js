@@ -2,6 +2,7 @@ import { html, render, useState, useEffect, useLayoutEffect, useRef, Icon, Sky, 
 import { L, Day, newID, portion, toRef, Lang } from './core.js';
 import { Shared } from './shared.js';
 import { app, Nav, Cloud, Prefs, setPaint, refresh } from './state.js';
+import { HOME, OLD_HOME } from './more.js';
 import { Onboarding } from './onboarding.js';
 import { Today, QuickAdd } from './today.js';
 import { Plan } from './plan.js';
@@ -116,6 +117,9 @@ async function worker() {
     return;
   }
   if (local && q.has('demo') && !app.journal.isSetUp) demo();
+  // The site has a new address. A diary belongs to the address it was written at, so only a visitor without one is sent on.
+  app.moved = location.hostname === OLD_HOME || (local && q.has('moved'));
+  if (app.moved && !app.journal.isSetUp && navigator.onLine && !local) return location.replace(HOME + location.pathname + location.search + location.hash);
   addEventListener('popstate', e => Nav.popped(e));
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (app.adding) { app.adding = false; refresh(); } else if (!app.dialog && !app.menu) app.layers.at(-1)?.nav.close(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { app.applyTheme(); refresh(); });

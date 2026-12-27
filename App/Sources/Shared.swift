@@ -13,7 +13,7 @@ final class SharedBook {
     @ObservationIgnored private var raw: [SharedRecipe] = []
     @ObservationIgnored private var busy = false
     private let store = UserDefaults.standard
-    private static let site = "https://luqma-71e.pages.dev/api/recipes"
+    private static let site = "https://luqma-app.pages.dev/api/recipes"
     private static let file = URL.applicationSupportDirectory.appending(path: "shared.json")
     private static let day = 86400.0
     /// The names of everything kept in the settings, for erasing.

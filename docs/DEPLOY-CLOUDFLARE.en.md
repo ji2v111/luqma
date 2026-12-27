@@ -2,7 +2,7 @@
 
 # Connecting Luqma to Claude with your own server
 
-**Luqma works fully without this page.** Open the [web app](https://luqma-71e.pages.dev) and start logging; your data stays on your device
+**Luqma works fully without this page.** Open the [web app](https://luqma-app.pages.dev) and start logging; your data stays on your device
 
 This guide is for people who want Claude to read their day, log for them and read product photos. That takes a small server of your own on Cloudflare. There are no commands to type, and the free plan is enough for personal use
 
@@ -62,7 +62,7 @@ To change the code later, edit it in the same place. Linked devices stay linked,
 
 ## 2. Link your server from Luqma
 
-Open Luqma wherever you normally log: the [web app](https://luqma-71e.pages.dev) or the iPhone app. **Your data stays where it is**, and you do not need to open Luqma from the server's address
+Open Luqma wherever you normally log: the [web app](https://luqma-app.pages.dev) or the iPhone app. **Your data stays where it is**, and you do not need to open Luqma from the server's address
 
 ![From the home screen to More, Settings and Advanced settings](images/guide/en-app-1.jpg)
 

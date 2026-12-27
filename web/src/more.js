@@ -155,6 +155,17 @@ export async function restoreFrom(e, replacing) {
 }
 const saveCopy = async () => save(`luqma-${Day.key()}.json`, await app.exportAll(), 'application/json');
 
+/** Where the public site lives now, and where it lived before. */
+export const HOME = 'https://luqma-app.pages.dev', OLD_HOME = 'luqma-71e.pages.dev';
+/** Shown at the old address to someone who has a diary there: save the file, open the new address, pick the file. */
+export function MovedView({ nav }) {
+  const [saved, setSaved] = useState(false);
+  return html`<${Page} t=${L('عنوان لقمة الجديد')} nav=${nav}><${Form}>
+    <${Section} foot=${L('يومياتك محفوظة في العنوان القديم، وما تنتقل لحالها. انقلها بملف واحد، والقديم يبقى شغال لين تخلص')}><p class="line" dir="ltr"><b>luqma-app.pages.dev</b></p><//>
+    <${Section} t=${L('1. احفظ نسخة')} foot=${L('ملف واحد فيه كل شي ما عدا مفاتيح الذكاء الاصطناعي')}><${Act} icon=${saved ? 'check' : 'export'} on=${async () => { if (await saveCopy() !== false) setSaved(true); }}>${saved ? L('انحفظت النسخة') : L('حفظ النسخة')}<//><//>
+    <${Section} t=${L('2. افتح العنوان الجديد')} foot=${L('في أول شاشة اضغط «عندي نسخة محفوظة» واختر الملف. وإذا كان لقمة على شاشتك الرئيسية، أضفه من العنوان الجديد قبل ما ترجّع النسخة')}><${Act} icon="globe" href=${HOME}>${L('افتح العنوان الجديد')}<//><//><//><//>`;
+}
+
 /** Save a copy, then delete everything from this device. */
 function EraseView({ nav }) {
   const [saved, setSaved] = useState(false), [busy, setB] = useState(false), all = k => app.store.all(k), days = new Set(all('entry').map(e => e.date)).size, shots = all('measure').filter(m => m.photo).length;
