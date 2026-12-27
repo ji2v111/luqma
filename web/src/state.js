@@ -130,7 +130,10 @@ export const app = {
     if (s !== app.settings.tuning?.day) Cloud.changed();
     if (Math.abs(by) >= 30) app.show(by > 0 ? L('زاد هدفك %@ سعرة حسب سجلك', Fmt.int(by)) : L('نقص هدفك %@ سعرة حسب سجلك', Fmt.int(-by)));
   },
-  show(text) { app.toast = { text, id: newID() }; const id = app.toast.id; refresh(); setTimeout(() => { if (app.toast?.id === id) { app.toast = null; refresh(); } }, 2200); },
+  /** `undo` puts back what was just taken out. */
+  show(text, undo) { app.toast = { text, undo, id: newID(), ms: undo ? 5200 : Math.max(2200, text.length * 62) }; const { id, ms } = app.toast; refresh(); setTimeout(() => { if (app.toast?.id === id) { app.toast = null; refresh(); } }, ms); },
+  /** Deletes records and offers to bring them back. */
+  remove(kind, list, text) { if (app.change(null, j => list.forEach(x => j.store.delete(kind, x.id)))) app.show(text, () => { app.toast = null; app.change(null, j => list.forEach(x => j.store.save(kind, x))); }); },
   get settings() { return app.journal.settings; },
   get profile() { return app.journal.profile; },
   set(change) { return app.change(null, j => j.setSettings(change)); },
@@ -144,7 +147,7 @@ export const app = {
   /** The meal that usually matches the time of day. */
   get mealNow() { const h = new Date().getHours(); return Math.min(h < 11 ? 0 : h < 16 ? 1 : h < 18 ? 3 : 2, app.settings.mealNames.length - 1); },
   log(portions, meal, at) { return app.change(L('انضاف إلى %@', app.mealName(meal)), j => j.add(portions, app.day, meal, at)); },
-  favourite(food) { const on = !!app.store.get('favorite', food.id); app.change(null, j => (on ? j.store.delete('favorite', food.id) : j.store.save('favorite', { id: food.id, food }))); },
+  favourite(food) { const on = !!app.store.get('favorite', food.id); app.change(on ? null : L('في المفضلة، وتلقاها في صفحة الوصفات'), j => (on ? j.store.delete('favorite', food.id) : j.store.save('favorite', { id: food.id, food }))); },
   isFavourite: id => !!app.store.get('favorite', id),
 
   get energyUnit() { return app.settings.useKilojoules ? L('ك.جول') : L('سعرة'); },
@@ -278,17 +281,17 @@ export const Cloud = {
   },
   settle(list) {
     const by = new Map(list.map(c => [c.id, c]));
-    let done = 0;
+    let done = 0, bad = 0;
     Cloud.jobs = Cloud.jobs.filter(j => {
       if (j.state !== 'sent') return true;
       const c = by.get(j.id);
       if (c?.status === 'done') { done++; return false; }
-      if (c?.status === 'failed') { j.state = 'failed'; j.message = c.message; }
+      if (c?.status === 'failed') { j.state = 'failed'; j.message = c.message; bad++; }
       else if (!c && Date.now() - j.at > 864e5) { j.state = 'failed'; j.message = L('ما انقرت خلال 24 ساعة، فانحذفت الصورة'); }
       return true;
     });
     Cloud.keepJobs();
-    if (done) app.show(L('وصلت من Claude وانضافت ليومك'));
+    if (bad) app.show(L('فيه صورة ما انقرت، والسبب في صفحة اليوم')); else if (done) app.show(L('وصلت من Claude وانضافت ليومك'));
   },
   async send(blob, { kind, day, meal, note, barcode }) {
     const j = { id: newID(), kind, day, meal, note, barcode, state: 'waiting', at: Date.now() };

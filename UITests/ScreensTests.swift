@@ -90,6 +90,22 @@ final class ScreensTests: XCTestCase {
         app.buttons["دليل الصور والباركود"].firstMatch.tap(); wait(has("الباركود المقبول"), "guide"); sleep(1); shot("73-media-guide"); app.swipeUp(); sleep(1); shot("74-media-guide-lower")
     }
 
+    /// Favourites have their own page; exercises and routines can be changed; foods move between meals.
+    func testManage() {
+        launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)
+        tab("الخطة"); let favs = app.buttons["favourites"].firstMatch; wait(favs, "favourites row"); shot("80-recipes-favourites"); favs.tap()
+        wait(has("تصفّح الوصفات"), "favourites page"); sleep(1); shot("81-favourites-empty"); app.navigationBars.buttons.firstMatch.tap(); sleep(1)
+        app.buttons["إضافة للمفضلة"].firstMatch.tap(); wait(has("في المفضلة، وتلقاها في صفحة الوصفات"), "where favourites are"); sleep(4)
+        favs.tap(); sleep(1); shot("82-favourites"); app.navigationBars.buttons.firstMatch.tap(); sleep(1)
+        tab("تسجيل"); tap("تمرين"); let edit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "عدّل مشي سريع")).firstMatch
+        wait(edit, "today's exercise"); sleep(1); shot("83-exercises"); edit.tap(); wait(app.buttons["احذف التمرين"], "edit an exercise"); sleep(1); shot("84-exercise-edit"); app.navigationBars.buttons.firstMatch.tap(); sleep(1)
+        tap("جداولي"); tap("احفظ تمارين اليوم كجدول"); wait(app.buttons["احفظ الجدول"], "routine editor"); sleep(1); shot("85-routine-edit")
+        tap("أضف تمرين"); wait(app.buttons["مشي بطيء (3 كم/س)"].firstMatch, "exercise list"); app.buttons["مشي بطيء (3 كم/س)"].firstMatch.tap(); wait(app.buttons["أضفه للجدول"], "exercise for the routine"); app.buttons["أضفه للجدول"].tap(); sleep(1)
+        wait(app.buttons["احفظ الجدول"], "back in the editor"); shot("86-routine-two"); app.buttons["احفظ الجدول"].tap(); wait(app.buttons["سجّله كله"], "routine card"); sleep(3); shot("87-routines"); close()
+        tab("اليوم"); app.swipeDown(velocity: .fast); tap("اليوميات"); wait(app.buttons["تعديل"].firstMatch, "diary"); app.buttons["تعديل"].firstMatch.tap(); sleep(1)
+        has("بيض مسلوق").tap(); sleep(1); shot("88-diary-edit"); app.buttons["نقل لوجبة"].firstMatch.tap(); sleep(1); shot("89-diary-move"); app.buttons["العشاء"].firstMatch.tap(); wait(has("انتقل إلى العشاء"), "moved"); shot("89b-diary-moved")
+    }
+
     /// Typed text goes through the phrase parser, the review list and the diary.
     func testTypedPhrase() {
         launch("-demo", "-still"); wait(has("وجباتك"), "today", 20)

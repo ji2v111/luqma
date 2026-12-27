@@ -38,30 +38,101 @@ struct WaterView: View {
     private func add(_ v: Double) { let d = model.day; animate { model.change { try $0.updateLog(d) { $0.waterMl = max(0, $0.waterMl + v) } } } }
 }
 
+/// An exercise that can be changed by tapping it and deleted by its own button.
+struct ExerciseRow: View {
+    @Environment(AppModel.self) private var model
+    var e: ExerciseEntry
+    var open: () -> Void, drop: () -> Void
+    /// Move it in a routine; the first cannot go up and the last cannot go down.
+    var up: (() -> Void)? = nil, down: (() -> Void)? = nil
+    var body: some View {
+        HStack(spacing: 4) {
+            Button(action: open) {
+                HStack(spacing: 12) {
+                    Round("person-simple-run", 42, fill: .protein.opacity(0.13), tint: .protein)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(tr(e.name)).lq(16, .semi, .ink).lineLimit(2).multilineTextAlignment(.leading)
+                        HStack(spacing: 6) { Text(doing).lineLimit(1).minimumScaleFactor(0.8); Icon("note-pencil", 15) }.font(.lq(13, .semi)).foregroundStyle(Color.brand).padding(.horizontal, 11).frame(minHeight: 28).background(Color.brandSoft, in: Capsule())
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 9).contentShape(Rectangle())
+            }
+            .buttonStyle(Press(scale: 0.98)).accessibilityLabel(L("عدّل \(tr(e.name))"))
+            if up != nil || down != nil {
+                VStack(spacing: 0) { arrow("caret-up", L("ارفع \(tr(e.name))"), up); arrow("caret-down", L("نزّل \(tr(e.name))"), down) }
+            }
+            BinButton(label: L("احذف \(tr(e.name))"), action: drop)
+        }
+    }
+    private func arrow(_ icon: String, _ t: String, _ go: (() -> Void)?) -> some View {
+        Button { animate { go?() } } label: { Icon(icon, 15).foregroundStyle(Color.brand).frame(width: 36, height: 28).contentShape(Rectangle()) }.buttonStyle(.press).disabled(go == nil).opacity(go == nil ? 0.25 : 1).accessibilityLabel(t)
+    }
+    /// How long it took and what it burned, or its sets.
+    private var doing: String {
+        if e.isCardio { return L("\(Fmt.int(e.minutes)) دقيقة") + (e.calories > 0 ? L("، ") + "\(model.energy(e.calories)) \(model.energyUnit)" : "") }
+        return "\(e.sets) × \(e.reps)" + (e.weightKg > 0 ? L("، ") + model.weight(e.weightKg) : "")
+    }
+}
+struct BinButton: View {
+    var label: String, icon = "trash", tint = Color.over
+    var action: () -> Void
+    var body: some View { Button { animate { action() } } label: { Icon(icon, 19).foregroundStyle(tint).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.press).accessibilityLabel(label) }
+}
+
+/// Finds an exercise and logs it. With `pick` it is handed over instead, for a routine.
 struct ExerciseView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    var pick: ((ExerciseEntry) -> Void)?
     @State private var tab = 0
     @State private var text = ""
+    @State private var editing: ExerciseEntry?
+    @State private var routine: Routine?
+    /// Names the user took off the recent ones, one a line.
+    @AppStorage("exHidden") private var hidden = ""
     private func ok(_ s: String) -> Bool { text.isEmpty || TextNorm.fold(s).contains(TextNorm.fold(text)) || TextNorm.fold(tr(s)).contains(TextNorm.fold(text)) }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) { Icon("magnifying-glass", 20).foregroundStyle(Color.mute); TextField(L("ابحث عن تمرين"), text: $text).autocorrectionDisabled() }.padding(.horizontal, 18).frame(minHeight: 54).background(Color.card, in: Capsule())
-                Chips(items: [(0, L("كارديو")), (1, L("مقاومة")), (2, L("جداولي"))], pick: $tab)
-                if tab < 2 {
-                    let recent = recents(tab == 0)
-                    if text.isEmpty, !recent.isEmpty { Heading(L("آخر تمارينك")); Rows(recent) { e in NavigationLink { ExerciseForm(e: e, met: met(e)) { dismiss() } } label: { line(e.name, e.isCardio ? L("\(Fmt.int(e.minutes)) دقيقة") : "\(e.sets) × \(e.reps)") }.buttonStyle(.press) } }
-                    Heading(L("كل التمارين"))
-                    NavigationLink { form(text, tab == 0, nil) } label: { line(L("تمرين مخصص"), nil, "plus").card(8) }.buttonStyle(.press)
-                    if tab == 0 { Rows(Exercises.cardio.filter { ok($0.name) }) { a in NavigationLink { form(a.name, true, a.met) } label: { line(a.name, nil) }.buttonStyle(.press) } }
-                    else { Rows(Exercises.strength.filter(ok), id: \.self) { n in NavigationLink { form(n, false, nil) } label: { line(n, nil) }.buttonStyle(.press) } }
-                } else { routines }
+                if pick == nil, text.isEmpty { today }
+                Chips(items: [(0, L("كارديو")), (1, L("مقاومة"))] + (pick == nil ? [(2, L("جداولي"))] : []), pick: $tab)
+                if tab < 2 { lists } else { routines }
             }
             .padding(18)
         }
         .background(Color.page).scrollDismissesKeyboard(.immediately)
-        .titled(L("تسجيل تمرين")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
+        .navigationDestination(item: $editing) { ExerciseForm(e: $0, old: true) }
+        .navigationDestination(item: $routine) { RoutineEditor(r: $0) }
+        .titled(pick == nil ? L("تسجيل تمرين") : L("اختر تمرينًا")).navigationBarTitleDisplayMode(.inline).toolbar { if pick == nil { CloseButton() } }
+    }
+    @ViewBuilder private var today: some View {
+        let list = model.summary().exercises
+        if !list.isEmpty {
+            Heading(L("تمارين \(dayTitle(model.day))"))
+            Rows(list) { e in ExerciseRow(e: e, open: { editing = e }, drop: { model.dropExercise(e) }) }
+        }
+    }
+    @ViewBuilder private var lists: some View {
+        let recent = recents(tab == 0)
+        if text.isEmpty, !recent.isEmpty {
+            Heading(L("آخر تمارينك"))
+            Rows(recent) { e in
+                HStack(spacing: 0) {
+                    NavigationLink { form(e) } label: { line(e.name, e.isCardio ? L("\(Fmt.int(e.minutes)) دقيقة") : "\(e.sets) × \(e.reps)") }.buttonStyle(.press)
+                    BinButton(label: L("شيل \(tr(e.name)) من آخر تمارينك"), icon: "x", tint: .mute) {
+                        let was = hidden
+                        hidden += e.name + "\n"
+                        model.show(L("ما عاد يطلع في آخر تمارينك"), undo: { hidden = was; model.toast = nil })
+                    }
+                }
+            }
+        }
+        Heading(L("كل التمارين"))
+        NavigationLink { fresh(text) } label: { line(L("تمرين مخصص"), nil, "plus").card(8) }.buttonStyle(.press)
+        if tab == 0 { Rows(Exercises.cardio.filter { ok($0.name) }) { a in NavigationLink { fresh(a.name) } label: { line(a.name, nil) }.buttonStyle(.press) } }
+        else { Rows(Exercises.strength.filter(ok), id: \.self) { n in NavigationLink { fresh(n) } label: { line(n, nil) }.buttonStyle(.press) } }
     }
     private func line(_ t: String, _ sub: String?, _ icon: String? = nil) -> some View {
         HStack(spacing: 12) {
@@ -72,39 +143,107 @@ struct ExerciseView: View {
         }
         .padding(.vertical, 8).contentShape(Rectangle())
     }
-    private func met(_ e: ExerciseEntry) -> Double? { Exercises.cardio.first { $0.name == e.name }?.met }
-    private func form(_ n: String, _ cardio: Bool, _ met: Double?) -> some View {
-        ExerciseForm(e: ExerciseEntry(date: model.day, name: n, isCardio: cardio, minutes: cardio ? 30 : 0, sets: cardio ? 0 : 3, reps: cardio ? 0 : 10), met: met) { dismiss() }
+    private func form(_ e: ExerciseEntry) -> some View { ExerciseForm(e: e, give: pick) { if pick == nil { dismiss() } } }
+    private func fresh(_ n: String) -> some View {
+        let cardio = tab == 0
+        return form(ExerciseEntry(date: model.day, name: n, isCardio: cardio, minutes: cardio ? 30 : 0, sets: cardio ? 0 : 3, reps: cardio ? 0 : 10))
     }
     private func recents(_ cardio: Bool) -> [ExerciseEntry] {
-        var seen = Set<String>()
+        var seen = Set(hidden.split(separator: "\n").map(String.init))
         return Array(model.read([ExerciseEntry]()) { try $0.store.all(ExerciseEntry.self) }.reversed().filter { $0.isCardio == cardio && seen.insert($0.name).inserted }.prefix(6))
     }
     @ViewBuilder private var routines: some View {
-        let list = model.read([Routine]()) { try $0.store.all(Routine.self) }.filter { ok($0.name) }, today = model.summary().exercises
-        if list.isEmpty { Empty(icon: "list", title: L("ما عندك جداول"), text: L("سجّل تمارين يومك ثم احفظها كجدول عشان تعيدها بضغطة")).card(0) }
-        else {
-            Rows(list) { r in
-                Button {
-                    let d = model.day
-                    if model.change(L("انضاف جدول \(r.name)"), { j in try j.store.save(all: r.exercises.map { var e = $0; e.id = newID(); e.date = d; return e }) }) { dismiss() }
-                } label: { VStack(alignment: .leading, spacing: 2) { Text(r.name).lq(16, .semi, .ink); Text(r.exercises.map { tr($0.name) }.joined(separator: L("، "))).lq(13, .regular, .mute) }.padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading) }
-                .buttonStyle(.press).contextMenu { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(r) } } }
-            }
+        let list = model.read([Routine]()) { try $0.store.all(Routine.self) }.filter { ok($0.name) }, done = model.summary().exercises
+        if list.isEmpty { Empty(icon: "list", title: L("ما عندك جداول"), text: L("الجدول مجموعة تمارين تسجلها كلها بضغطة. سوّ واحد جديد، أو احفظ تمارين يومك")).card(0) }
+        ForEach(list) { r in card(r).transition(.scale(scale: 0.94).combined(with: .opacity)) }
+        Button { routine = Routine(name: "", exercises: []) } label: { HStack(spacing: 8) { Icon("plus", 19); Text(L("جدول جديد")) } }.buttonStyle(list.isEmpty ? .primary : .soft)
+        if !done.isEmpty {
+            Button(L("احفظ تمارين اليوم كجدول")) { routine = Routine(name: L("جدول \((Day.date(model.day) ?? Date()).ar(.dateTime.weekday(.wide)))"), exercises: done) }.buttonStyle(.soft)
         }
-        if !today.isEmpty { Button(L("احفظ تمارين اليوم كجدول")) { model.change(L("انحفظ الجدول")) { try $0.store.save(Routine(name: L("جدول \(dayTitle(model.day))"), exercises: today)) } }.buttonStyle(.soft) }
+    }
+    private func card(_ r: Routine) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 0) {
+                Button { routine = r } label: { VStack(alignment: .leading, spacing: 1) { Text(r.name).lq(17, .semi, .ink).lineLimit(2).multilineTextAlignment(.leading); Text(r.size).lq(13, .regular, .mute) }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.press)
+                BinButton(label: L("عدّل \(r.name)"), icon: "note-pencil", tint: .brand) { routine = r }
+                BinButton(label: L("احذف \(r.name)")) { model.remove([r], L("انحذف \(r.name)")) }
+            }
+            Flow(spacing: 6) { ForEach(r.exercises) { e in Text(tr(e.name)).lq(13, .medium, .ink).padding(.horizontal, 12).frame(minHeight: 28).background(Color.protein.opacity(0.11), in: Capsule()) } }
+            Button {
+                let d = model.day
+                if model.change(L("انضاف ليومك: \(r.name)"), { j in try j.store.save(all: r.exercises.map { var e = $0; e.id = newID(); e.date = d; return e }) }) { dismiss() }
+            } label: { HStack(spacing: 8) { Icon("plus", 18); Text(L("سجّله كله")) } }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 48))
+        }
+        .card()
+    }
+}
+extension Routine {
+    @MainActor var size: String { let min = exercises.map(\.minutes).reduce(0, +); return L("التمارين: \(exercises.count)") + (min > 0 ? L("، ") + L("\(Fmt.int(min)) دقيقة") : "") }
+}
+extension AppModel {
+    func dropExercise(_ e: ExerciseEntry) { remove([e], L("انحذف \(tr(e.name))")) }
+}
+
+/// A set of exercises that is logged together: its name, what is in it, and their order.
+struct RoutineEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State var r: Routine
+    @State private var editing: ExerciseEntry?
+    @State private var adding = false
+    private var name: String { r.name.trimmingCharacters(in: .whitespaces) }
+    var body: some View {
+        let old = model.read(nil as Routine?) { try $0.store.get(Routine.self, r.id) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                TextField(L("اسم الجدول، مثل: يوم الصدر"), text: $r.name).font(.lq(20, .semi)).multilineTextAlignment(.center).padding(.horizontal, 20).frame(minHeight: 58).background(Color.card, in: Capsule())
+                Heading(r.exercises.isEmpty ? L("تمارين الجدول") : r.size)
+                if r.exercises.isEmpty { Empty(icon: "person-simple-run", title: L("الجدول فاضي"), text: L("أضف تمارينك بالترتيب اللي تلعبها فيه")).card(0) } else {
+                    Rows(r.exercises) { e in
+                        let i = r.exercises.firstIndex { $0.id == e.id } ?? 0
+                        ExerciseRow(e: e, open: { editing = e }, drop: { r.exercises.removeAll { $0.id == e.id } },
+                                    up: i > 0 ? { r.exercises.swapAt(i, i - 1) } : nil, down: i < r.exercises.count - 1 ? { r.exercises.swapAt(i, i + 1) } : nil)
+                    }
+                }
+                Button { adding = true } label: { HStack(spacing: 8) { Icon("plus", 19); Text(L("أضف تمرين")) } }.buttonStyle(.soft)
+                if let old { Button { model.remove([old], L("انحذف \(old.name)")); dismiss() } label: { HStack(spacing: 8) { Icon("trash", 19); Text(L("احذف الجدول")) } }.buttonStyle(.danger) }
+            }
+            .padding(18)
+        }
+        .background(Color.page).scrollDismissesKeyboard(.interactively)
+        .titled(old == nil ? L("جدول جديد") : L("تعديل الجدول"), draft: true).navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $adding) { ExerciseView(pick: { e in animate { r.exercises.append(e) }; adding = false }) }
+        .navigationDestination(item: $editing) { e in
+            ExerciseForm(e: e, old: true, give: { x in if let i = r.exercises.firstIndex(where: { $0.id == x.id }) { r.exercises[i] = x } }, drop: { animate { r.exercises.removeAll { $0.id == e.id } } })
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button(L("احفظ الجدول")) {
+                var x = r; x.name = name
+                let new = x
+                if model.change(L("انحفظ الجدول"), { try $0.store.save(new) }) { dismiss() }
+            }
+            .buttonStyle(.primary).disabled(name.isEmpty || r.exercises.isEmpty).padding(.horizontal, 18).padding(.bottom, 8)
+        }
     }
 }
 
 struct ExerciseForm: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @State var e: ExerciseEntry
-    var met: Double?
-    var done: () -> Void
+    /// It is there already: saving changes it, and it can be deleted.
+    var old = false
+    /// Hands the result over instead of logging it.
+    var give: ((ExerciseEntry) -> Void)?
+    var drop: (() -> Void)?
+    var done: () -> Void = {}
     @State private var name = ""
     @State private var sets = 3.0
     @State private var reps = 10.0
     @State private var load = 0.0
+    @State private var ready = false
+    @AppStorage("exHidden") private var hidden = ""
+    private var met: Double? { Exercises.cardio.first { $0.name == e.name }?.met }
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
@@ -117,23 +256,33 @@ struct ExerciseForm: View {
                     mini(L("المجموعات"), $sets, 1...30, 1, ""); mini(L("التكرارات"), $reps, 1...200, 1, ""); mini(L("الوزن"), $load, 0...500, model.settings.usePounds ? 5 : 2.5, model.weightUnit)
                     Text(L("تمارين المقاومة ما تزيد هدف السعرات")).lq(13, .regular, .mute)
                 }
+                if old { Button { if let drop { drop() } else { model.dropExercise(e) }; dismiss() } label: { HStack(spacing: 8) { Icon("trash", 19); Text(L("احذف التمرين")) } }.buttonStyle(.danger) }
             }
             .padding(18)
         }
         .background(Color.page).scrollDismissesKeyboard(.interactively)
-        .titled(e.isCardio ? L("كارديو") : L("مقاومة"), draft: true).navigationBarTitleDisplayMode(.inline)
-        .onAppear { name = tr(e.name); if !e.isCardio { sets = Double(max(e.sets, 1)); reps = Double(max(e.reps, 1)) }; load = model.weightValue(e.weightKg); if e.calories == 0 { estimate() } }
+        .titled(old ? L("تعديل التمرين") : e.isCardio ? L("كارديو") : L("مقاومة"), draft: true).navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard !ready else { return }
+            ready = true; name = tr(e.name); if !e.isCardio { sets = Double(max(e.sets, 1)); reps = Double(max(e.reps, 1)) }; load = model.weightValue(e.weightKg); if e.calories == 0 { estimate() }
+        }
         .onChange(of: e.minutes) { _, _ in estimate() }
         .safeAreaInset(edge: .bottom) {
-            Button(L("احفظ التمرين")) {
-                var x = e
-                if name != tr(e.name) { x.name = name }
-                x.id = newID(); x.date = model.day; x.sets = e.isCardio ? 0 : Int(sets); x.reps = e.isCardio ? 0 : Int(reps); x.weightKg = model.kilograms(load)
-                let new = x
-                if model.change(L("انحفظ التمرين"), { try $0.store.save(new) }) { done() }
-            }
-            .buttonStyle(.primary).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty).padding(.horizontal, 18).padding(.bottom, 8)
+            Button(old ? L("احفظ التعديل") : give != nil ? L("أضفه للجدول") : L("احفظ التمرين")) { save() }
+                .buttonStyle(.primary).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty).padding(.horizontal, 18).padding(.bottom, 8)
         }
+    }
+    private func save() {
+        var x = e
+        if name != tr(e.name) { x.name = name.trimmingCharacters(in: .whitespaces) }
+        if !old { x.id = newID(); x.date = model.day }
+        x.sets = e.isCardio ? 0 : Int(sets); x.reps = e.isCardio ? 0 : Int(reps); x.weightKg = e.isCardio ? 0 : model.kilograms(load)
+        let new = x
+        if let give { give(new) } else {
+            hidden = hidden.split(separator: "\n").filter { $0 != new.name }.map { $0 + "\n" }.joined()
+            guard model.change(old ? L("انحفظ التعديل") : L("انحفظ التمرين"), { try $0.store.save(new) }) else { return }
+        }
+        if old { dismiss() } else { done() }
     }
     private func mini(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, _ s: Double, _ u: String) -> some View {
         VStack(spacing: 8) {

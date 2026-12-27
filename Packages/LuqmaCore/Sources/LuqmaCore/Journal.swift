@@ -163,6 +163,11 @@ public final class Journal {
         try store.save(all: entries.map { DiaryEntry(date: day, meal: meal ?? $0.meal, portion: $0.portion, quick: $0.quick) })
     }
 
+    /// Puts entries in another meal of their day.
+    public func move(_ entries: [DiaryEntry], to meal: Int) throws {
+        try store.save(all: entries.filter { $0.meal != meal }.map { var e = $0; e.meal = meal; return e })
+    }
+
     /// Plain foods people have at breakfast, lunch, dinner and in between, for a diary with no habits yet.
     static let mealIdeas = [["بيض مسلوق", "فول مدمس", "خبز عربي بر", "لبنة", "شكشوكة", "شوفان جاف", "تميس"], ["كبسة دجاج", "صدر دجاج مشوي", "رز بسمتي مطبوخ", "سلطة خضراء", "مندي دجاج", "لبن"], ["شوربة عدس", "شيش طاووق", "سلطة خضراء", "سلمون مطبوخ", "شاورما دجاج", "زبادي يوناني"], ["تمر", "تفاح", "موز", "لوز", "قهوة عربية", "زبادي يوناني"]]
     /// What to offer first for a meal: the user's own habits there, then common foods. `named` finds a food by its name.

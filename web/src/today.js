@@ -3,7 +3,7 @@ import { L, tr, undotted, Lang, Fmt, Day, NUTRIENTS, LIMITS, netCarbs, entryNutr
 import { foodKind, stepsIn } from './logic.js';
 import { app, Nav, Cloud, Prefs, refresh } from './state.js';
 import { SearchView, FoodDetail, intoMeal } from './food.js';
-import { FastingCard, GLP1Card, WaterView, ExerciseView } from './habits.js';
+import { FastingCard, GLP1Card, WaterView, ExerciseView, DayExercises } from './habits.js';
 import { MeasureEntry, NutritionView } from './progress.js';
 import { MoreView, AdvancedView } from './more.js';
 import { HealthGuide } from './guide.js';
@@ -147,19 +147,20 @@ export function Diary({ nav, focus }) {
     app.change(L('انحفظت الوجبة'), j => j.store.save('meal', { id: newID(), name: n.trim(), items })); stop();
   };
   const part = (v, t, c) => html`<span class=${cx('part', c, v < 0 && 'neg')}><b>${app.energy(v)}</b><small>${t}</small></span>`;
-  return html`<${Page} t=${L('يوميات %@', dayTitle(app.day))} nav=${nav} action=${[selecting ? L('تم') : L('تحديد'), () => { pick(new Set()); setSel(!selecting); }]}
-    foot=${selecting && html`<div class="row"><button class="btn primary" disabled=${!chosen.length} onClick=${() => copyTo(chosen)}><span>${L('نسخ')}</span></button><button class="btn soft" disabled=${!chosen.length} onClick=${() => keep(chosen)}><span>${L('حفظ كوجبة')}</span></button><button class="plus" disabled=${!chosen.length} aria-label=${L('حذف')} onClick=${() => { app.change(null, j => chosen.forEach(e => j.store.delete('entry', e.id))); stop(); }}><${Round} n="trash" s=${52} bg="color-mix(in srgb,var(--over) 14%,transparent)" fg="var(--over)" /></button></div>`}>
+  return html`<${Page} t=${L('يوميات %@', dayTitle(app.day))} nav=${nav} action=${[selecting ? L('تم') : L('تعديل'), () => { pick(new Set()); setSel(!selecting); }]}
+    foot=${selecting && html`<div class="editbar"><p><b>${chosen.length ? L('اخترت %@', chosen.length) : L('اختر الأصناف اللي تبي تنقلها أو تحذفها')}</b>${s.entries.length > 0 && html`<button onClick=${() => { buzz(); pick(new Set(chosen.length === s.entries.length ? [] : s.entries.map(e => e.id))); }}>${chosen.length === s.entries.length ? L('إلغاء الكل') : L('اختر الكل')}</button>`}</p>
+      <div>${[['arrows-left-right', L('نقل لوجبة'), ev => menu(ev, st.mealNames.map((_, i) => [app.mealName(i), () => { app.change(L('انتقل إلى %@', app.mealName(i)), j => chosen.forEach(e => j.store.save('entry', { ...e, meal: i }))); stop(); }]))], ['copy', L('نسخ ليوم'), () => copyTo(chosen)], ['book-open', L('حفظ كوجبة'), () => keep(chosen)], ['trash', L('حذف'), () => { app.remove('entry', chosen, L('انحذف %@', chosen.length)); stop(); }]].map(([icon, t, on]) => html`<button class=${cx(icon === 'trash' && 'bad')} disabled=${!chosen.length} onClick=${on}><${Icon} n=${icon} s=${22} />${t}</button>`)}</div></div>`}>
     <${Form}><${Section}><div class="equation">${part(s.goal.base.calories, L('الهدف'))}<i>−</i>${part(s.food.calories, L('الأكل'))}<i>+</i>${part(s.exerciseCalories, L('التمرين'))}<i>=</i>${part(st.addExerciseCalories ? s.remaining : s.goal.base.calories - s.food.calories, L('الباقي'), 'left')}</div><//>
     ${st.mealNames.map((_, i) => {
       const e = s.meal(i), name = app.mealName(i), sum = s.mealTotal(i).calories, split = pct[i] != null && pct.reduce((a, b) => a + b, 0) === 100, before = app.store.on('entry', y).filter(x => x.meal === i);
       return html`<${Section} id=${'meal' + i} t=${name} end=${app.energy(sum) + (split ? ` / ${app.energy(s.goal.target.calories * pct[i] / 100)}` : '')}>
         ${e.map(x => { const row = html`<div class="row">${selecting && html`<${Round} n=${picked.has(x.id) ? 'check' : 'plus'} s=${30} bg=${picked.has(x.id) ? 'var(--brand)' : 'var(--line)'} fg=${picked.has(x.id) ? 'var(--on)' : 'transparent'} />`}<${FoodRow} name=${entryTitle(x)} food=${x.portion?.food ?? null} n=${{ calories: 0, ...entryNutrients(x) }} detail=${(x.portion ? amountText(x.portion) : L('بدون تفاصيل')) + (st.showTimestamps ? L('، ') + clock(fromRef(x.loggedAt)) : '')}
             open=${() => { if (selecting) { const n = new Set(picked); if (!n.delete(x.id)) n.add(x.id); pick(n); buzz(); } else if (x.portion) nav.sheet(FoodDetail, { start: x.portion, meal: x.meal, entry: x }); }} /></div>`;
-          return html`<div key=${x.id}>${selecting ? row : html`<${Swipe} on=${() => app.change(null, j => j.store.delete('entry', x.id))}>${row}<//>`}</div>`; })}
+          return html`<div key=${x.id}>${selecting ? row : html`<${Swipe} on=${() => app.remove('entry', [x], L('انحذف %@', entryTitle(x)))}>${row}<//>`}</div>`; })}
         <div class="row sp addline"><button class="line act" onClick=${() => nav.sheet(SearchView, { meal: i })}><${Icon} n="plus" s=${18} />${L('إضافة أكل')}</button>
           <button class="ic" aria-label=${L('خيارات %@', name)} onClick=${ev => menu(ev, [[L('إضافة سريعة'), () => nav.sheet(QuickAdd, { meal: i })], before.length && [L('نسخ من أمس'), () => app.change(L('انتسخت وجبة أمس'), j => j.copy(before, app.day))], e.length && [L('نسخ إلى يوم'), () => copyTo(e)], e.length && [L('حفظ كوجبة'), () => keep(e, name)]])}><${Icon} n="dots-three" s=${24} /></button></div><//>`;
     })}
-    <${Section} t=${L('التمارين')}>${s.exercises.map(e => html`<${Swipe} key=${e.id} on=${() => app.change(null, j => j.store.delete('exercise', e.id))}><${Line} a=${tr(e.name)} sub=${e.isCardio ? L('%@ دقيقة', Fmt.int(e.minutes)) : `${e.sets} × ${e.reps}${L('، ')}${app.weight(e.weightKg)}`} b=${e.isCardio ? '\u200e+' + app.energy(e.calories) : null} /><//>`)}
+    <${Section} t=${L('التمارين')}><${DayExercises} nav=${nav} list=${s.exercises} />
       ${s.stepCalories > 0 && html`<${Line} a=${L('تعديل الخطوات')} b=${'\u200e+' + app.energy(s.stepCalories)} />`}<${Act} icon="plus" on=${() => nav.sheet(ExerciseView)}>${L('إضافة تمرين')}<//><//>
     <${Section} t=${L('ملاحظات')}>${[['foodNote', L('ملاحظات الأكل')], ['exerciseNote', L('ملاحظات التمرين')]].map(([k, t]) => html`<${Note} key=${k + app.day} k=${k} t=${t} day=${app.day} />`)}<//><//><//>`;
 }

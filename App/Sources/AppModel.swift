@@ -68,9 +68,18 @@ final class AppModel {
     }
     /// Records came from the server: read them again without queueing them back.
     func pulled() { try? journal.reload(); revision += 1 }
-    func show(_ text: String) {
-        toast = text
-        Task { try? await Task.sleep(for: .seconds(2)); if toast == text { toast = nil } }
+    /// Puts back what was just taken out, while its message is up.
+    @ObservationIgnored private(set) var undo: (() -> Void)?
+    @ObservationIgnored private var shown = 0
+    func show(_ text: String, undo: (() -> Void)? = nil) {
+        toast = text; self.undo = undo; shown += 1
+        let mine = shown, wait = undo == nil ? max(2, Double(text.count) * 0.06) : 5
+        Task { try? await Task.sleep(for: .seconds(wait)); if shown == mine { toast = nil } }
+    }
+    /// Deletes records and offers to bring them back.
+    func remove<T: Record>(_ list: [T], _ text: String) {
+        guard change(nil, { j in for x in list { try j.store.delete(x) } }) else { return }
+        show(text, undo: { [weak self] in self?.toast = nil; self?.change { try $0.store.save(all: list) } })
     }
 
     var settings: AppSettings { _ = revision; return journal.settings }

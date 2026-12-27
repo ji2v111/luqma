@@ -200,15 +200,17 @@ final class Cloud {
     /// Finished photos leave the list; unreadable ones say why; ones the server deleted after a day are marked too.
     private func settle(_ s: [CaptureStatus]) {
         let by = Dictionary(s.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var bad = false
         for j in jobs where j.state == .sent {
             let i = jobs.firstIndex { $0.id == j.id }!
             switch by[j.id]?.status {
             case "done": jobs.remove(at: i); model?.show(L("وصلت من Claude وانضافت ليومك"))
-            case "failed": jobs[i].state = .failed; jobs[i].message = by[j.id]?.message
+            case "failed": jobs[i].state = .failed; jobs[i].message = by[j.id]?.message; bad = true
             case nil where Date().timeIntervalSince(j.at) > 86_400: jobs[i].state = .failed; jobs[i].message = L("ما انقرت خلال 24 ساعة، فانحذفت الصورة")
             default: break
             }
         }
+        if bad { model?.show(L("فيه صورة ما انقرت، والسبب في صفحة اليوم")) }
         keep()
     }
     static let openClaude = URL(string: "https://claude.ai/new")!

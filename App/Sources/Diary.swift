@@ -5,6 +5,7 @@ struct DiaryView: View {
     @Environment(AppModel.self) private var model
     var focus: Int?
     @State private var editing: DiaryEntry?
+    @State private var exercise: ExerciseEntry?
     @State private var selecting = false
     @State private var picked = Set<String>()
     @State private var naming: [DiaryEntry]?
@@ -20,10 +21,7 @@ struct DiaryView: View {
                 ForEach(model.settings.mealNames.indices, id: \.self) { meal(s, $0, model.mealName($0)) }
                 Section(L("التمارين")) {
                     ForEach(s.exercises) { e in
-                        LabeledContent {
-                            if e.isCardio { Text("\u{200E}+\(model.energy(e.calories))") }
-                        } label: { Text(tr(e.name)); Text(e.isCardio ? L("\(Fmt.int(e.minutes)) دقيقة") : "\(e.sets) × \(e.reps)" + L("، ") + model.weight(e.weightKg)).font(.lq(13)) }
-                        .swipeActions { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(e) } } }
+                        ExerciseRow(e: e, open: { exercise = e }, drop: { model.dropExercise(e) }).listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 8))
                     }
                     if s.stepCalories > 0 { LabeledContent(L("تعديل الخطوات"), value: "\u{200E}+\(model.energy(s.stepCalories))") }
                     Button(L("إضافة تمرين")) { model.sheet = .exercise }
@@ -38,11 +36,12 @@ struct DiaryView: View {
         .titled(L("يوميات \(dayTitle(model.day))")).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { animate { selecting.toggle(); picked = [] } } label: { Text(selecting ? L("تم") : L("تحديد")).font(.lq(15, .semi)) }
+                Button { animate { selecting.toggle(); picked = [] } } label: { Text(selecting ? L("تم") : L("تعديل")).font(.lq(15, .semi)) }
             }
         }
-        .safeAreaInset(edge: .bottom) { if selecting { selectionBar(s.entries.filter { picked.contains($0.id) }).transition(.move(edge: .bottom).combined(with: .opacity)) } }
+        .safeAreaInset(edge: .bottom) { if selecting { editBar(s.entries).transition(.move(edge: .bottom).combined(with: .opacity)) } }
         .popup(item: $editing) { e in FoodDetailView(portion: e.portion!, meal: e.meal, entry: e).feedback() }
+        .popup(item: $exercise) { e in NavigationStack { ExerciseForm(e: e, old: true).toolbar { CloseButton() } }.font(.lq(16)).foregroundStyle(Color.ink).presentationCornerRadius(38).feedback() }
         .popup(item: $copying) { c in
             DayPicker(title: L("نسخ إلى يوم"), day: Date()) { to in
                 let d = Day.key(to)
@@ -62,13 +61,34 @@ struct DiaryView: View {
         }
     }
 
-    private func selectionBar(_ e: [DiaryEntry]) -> some View {
-        HStack(spacing: 10) {
-            Button(L("نسخ")) { copying = Copying(entries: e) }.buttonStyle(Primary(height: 48))
-            Button(L("حفظ كوجبة")) { mealName = ""; naming = e }.buttonStyle(Primary(fill: .brandSoft, text: .brand, height: 48))
-            Button { model.change { j in for x in e { try j.store.delete(x) } }; animate { selecting = false; picked = [] } } label: { Round("trash", 48, fill: .over.opacity(0.14), tint: .over) }.buttonStyle(.press).accessibilityLabel(L("حذف"))
+    private func stop() { animate { selecting = false; picked = [] } }
+    /// What can be done with the picked foods: move them to another meal, copy them to a day, keep them as a meal, or delete them.
+    private func editBar(_ all: [DiaryEntry]) -> some View {
+        let e = all.filter { picked.contains($0.id) }, full = !all.isEmpty && e.count == all.count
+        return VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Text(e.isEmpty ? L("اختر الأصناف اللي تبي تنقلها أو تحذفها") : L("اخترت \(e.count)")).lq(14, .semi, .ink).contentTransition(.numericText())
+                Spacer(minLength: 0)
+                if !all.isEmpty { Button { animate { picked = full ? [] : Set(all.map(\.id)) } } label: { Text(full ? L("إلغاء الكل") : L("اختر الكل")).lq(14, .semi, .brand).frame(minHeight: 32) }.buttonStyle(.press) }
+            }
+            .padding(.horizontal, 8)
+            HStack(spacing: 8) {
+                Menu {
+                    ForEach(model.settings.mealNames.indices, id: \.self) { i in
+                        Button(model.mealName(i)) { if model.change(L("انتقل إلى \(model.mealName(i))"), { try $0.move(e, to: i) }) { stop() } }
+                    }
+                } label: { act("arrows-left-right", L("نقل لوجبة")) }
+                Button { copying = Copying(entries: e) } label: { act("copy", L("نسخ ليوم")) }
+                Button { mealName = ""; naming = e } label: { act("book-open", L("حفظ كوجبة")) }
+                Button { model.remove(e, L("انحذف \(e.count)")); stop() } label: { act("trash", L("حذف"), bad: true) }
+            }
+            .buttonStyle(.press).disabled(e.isEmpty).opacity(e.isEmpty ? 0.4 : 1).dynamicTypeSize(...DynamicTypeSize.large)
         }
-        .disabled(e.isEmpty).padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 34, style: .continuous)).padding(.horizontal, 14)
+        .padding(12).background(Color.card, in: RoundedRectangle(cornerRadius: 30, style: .continuous)).shadow(color: .black.opacity(0.16), radius: 17, y: 8).padding(.horizontal, 14)
+    }
+    private func act(_ icon: String, _ t: String, bad: Bool = false) -> some View {
+        VStack(spacing: 5) { Icon(icon, 22); Text(t).font(.lq(13, .semi)).lineLimit(1).minimumScaleFactor(0.7) }.foregroundStyle(bad ? Color.over : .brand).padding(.horizontal, 3)
+            .frame(maxWidth: .infinity, minHeight: 66).background(bad ? Color.over.opacity(0.12) : .brandSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).contentShape(Rectangle())
     }
 
     private func equation(_ s: DaySummary) -> some View {
@@ -97,7 +117,7 @@ struct DiaryView: View {
                 }
                 .buttonStyle(Press(scale: 0.98)).accessibilityAddTraits(picked.contains(x.id) ? .isSelected : [])
                 .listRowInsets(EdgeInsets(top: 2, leading: 14, bottom: 2, trailing: 16))
-                .swipeActions { Button(L("حذف"), role: .destructive) { model.change { try $0.store.delete(x) } } }
+                .swipeActions { Button(L("حذف"), role: .destructive) { model.remove([x], L("انحذف \(x.title)")) } }
             }
             HStack {
                 Button { model.sheet = .logFood(meal: i) } label: { HStack(spacing: 8) { Icon("plus", 18); Text(L("إضافة أكل")).font(.lq(15, .semi)) }.foregroundStyle(Color.brand).frame(minHeight: 40) }.buttonStyle(.press)

@@ -169,13 +169,14 @@ public enum AI {
     public static func photo(_ a: AIAccount, jpeg: Data, label: Bool, hint: String) throws -> URLRequest {
         let num = ["type": "number"], keys = ["name", "grams", "calories", "protein", "carbs", "fat"]
         let item: [String: Any] = ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: keys.map { ($0, $0 == "name" ? ["type": "string"] : num) }), "required": keys]
-        let schema: [String: Any] = ["type": "object", "additionalProperties": false, "properties": ["items": ["type": "array", "items": item]], "required": ["items"]]
+        let schema: [String: Any] = ["type": "object", "additionalProperties": false, "properties": ["items": ["type": "array", "items": item], "seen": ["type": "string"]], "required": ["items", "seen"]]
         let lang = Lang.isEnglish ? "الإنجليزية" : "العربية"
         let ask = (label
             ? "حدد الأطعمة: هذه صورة ملصق منتج غذائي. اقرأ جدول القيم الغذائية كما هو مكتوب وأرجع صنفًا واحدًا: اسم المنتج مع الشركة بـ\(lang)، ووزن الكمية المأكولة بالغرام حسب ملاحظة المستخدم وإلا حصة واحدة كما في الملصق، ثم السعرات والبروتين والكربوهيدرات والدهون لهذا الوزن. لا تخمّن قيمة غير واضحة. إذا كان الجدول غير مقروء أرجع قائمة فارغة"
             : "حدد الأطعمة الظاهرة في الصورة. لكل صنف اكتب اسمه بـ\(lang)، ووزنه التقريبي بالغرام كما يظهر، ثم السعرات والبروتين والكربوهيدرات والدهون لهذا الوزن كاملًا. إذا لم يوجد طعام أرجع قائمة فارغة")
+            + ". وفي seen اكتب بـ\(lang) في كلمتين إلى خمس وش يظهر في الصورة"
             + (hint.isEmpty ? "" : "\nملاحظة من المستخدم: " + hint)
-            + (a.provider.native ? "" : "\nReply with JSON only, no other text: {\"items\":[{\"name\":\"\",\"grams\":0,\"calories\":0,\"protein\":0,\"carbs\":0,\"fat\":0}]}")
+            + (a.provider.native ? "" : "\nReply with JSON only, no other text: {\"items\":[{\"name\":\"\",\"grams\":0,\"calories\":0,\"protein\":0,\"carbs\":0,\"fat\":0}],\"seen\":\"\"}")
         return try chat(a, system: nil, turns: [(true, ask)], jpeg: jpeg, schema: a.provider.native ? schema : nil)
     }
 
@@ -232,16 +233,19 @@ public enum AI {
         if made.isEmpty, reply.isEmpty || !raw.isEmpty { throw AIFailure(.cut, a.title) }
         return (reply, made)
     }
-    public static func foods(_ a: AIAccount, _ d: Data, status: Int, after: String? = nil) throws -> [Food] {
-        let t = try text(a, d, status: status, after: after, image: true)
-        guard let items = json(t)?["items"] as? [[String: Any]] else { throw AIFailure(.cut, a.title) }
+    /// The foods in a picture, and what the picture shows, for when there is no food in it.
+    public static func foods(_ a: AIAccount, _ d: Data, status: Int, after: String? = nil) throws -> (foods: [Food], seen: String) {
+        let j = json(try text(a, d, status: status, after: after, image: true))
+        guard let items = j?["items"] as? [[String: Any]] else { throw AIFailure(.cut, a.title) }
+        let seen = (j?["seen"] as? String ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
         func n(_ v: Any?) -> Double { max(0, (v as? NSNumber)?.doubleValue ?? (v as? String).flatMap(Double.init) ?? 0) }
-        return items.compactMap { i in
+        let foods: [Food] = items.compactMap { i in
             let g = n(i["grams"]), name = (i["name"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
             guard g > 0, !name.isEmpty else { return nil }
             return .per100g(id: "ai:" + newID(), name: name, nutrients: Nutrients(calories: n(i["calories"]), carbs: n(i["carbs"]), fat: n(i["fat"]), protein: n(i["protein"])) * (100 / g),
                             serving: "الكمية المقدرة", grams: g, source: .ai)
         }
+        return (foods, String(seen.prefix(60)).undotted)
     }
     /// Chat models, newest first; tools for sound, search or drawing are left out.
     public static func models(_ a: AIAccount, _ d: Data, status: Int, after: String? = nil) throws -> [String] {

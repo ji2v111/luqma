@@ -105,6 +105,7 @@ struct Primary: ButtonStyle {
 extension ButtonStyle where Self == Primary {
     static var primary: Primary { Primary() }
     static var soft: Primary { Primary(fill: .brandSoft, text: .brand) }
+    static var danger: Primary { Primary(fill: .over.opacity(0.12), text: .over, height: 52) }
 }
 /// A small filled button inside a card.
 struct Pill: ButtonStyle {

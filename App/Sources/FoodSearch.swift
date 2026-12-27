@@ -9,8 +9,8 @@ struct FoodSearchView: View {
     /// When set, picking a food returns it (for meals and recipes) instead of logging it.
     var onPick: ((Portion) -> Void)?
 
-    enum Scope: CaseIterable { case all, meals, recipes, foods
-        var name: String { switch self { case .all: L("الكل"); case .meals: L("وجباتي"); case .recipes: L("وصفاتي"); case .foods: L("أغذيتي") } } }
+    enum Scope: CaseIterable { case all, favs, meals, recipes, foods
+        var name: String { switch self { case .all: L("الكل"); case .favs: L("المفضلة"); case .meals: L("وجباتي"); case .recipes: L("وصفاتي"); case .foods: L("أغذيتي") } } }
     enum Tool: Hashable { case barcode, voice, scan, quick }
     @State private var scope = Scope.all
     @State private var text = ""
@@ -39,7 +39,7 @@ struct FoodSearchView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    switch scope { case .all: all; case .meals: meals; case .recipes: recipes; case .foods: foods }
+                    switch scope { case .all: all; case .favs: liked; case .meals: meals; case .recipes: recipes; case .foods: foods }
                 }
                 .padding(.bottom, 30)
             }
@@ -148,21 +148,36 @@ struct FoodSearchView: View {
     private var why: String {
         switch scope {
         case .all: ""
+        case .favs: L("أكلك ووصفاتك اللي حطيت عليها قلب")
         case .meals: L("وجبة كاملة تسجلها بضغطة، مثل فطورك المعتاد")
         case .recipes: L("أكلة تطبخها أنت، ونحسب لك سعرات الحصة منها")
         case .foods: L("منتج أو أكل ما لقيته في البحث وكتبت قيمه بنفسك")
         }
     }
+    private var favs: [Favorite] { model.read([Favorite]()) { try $0.store.all(Favorite.self) }.reversed() }
     private var saved: some View {
-        Button { animate { scope = onPick == nil ? .meals : .recipes } } label: {
+        let n = favs.count
+        return block {
+            shelf("heart-fill", L("المفضلة"), n > 0 ? L("عددها \(n)، وتسجلها بضغطة") : L("كل أكل تحط عليه قلب تلقاه هنا"), .berry, .favs)
+            Color.line.frame(height: 1)
+            shelf("book-open", L("محفوظاتي"), L("وجبات ووصفات وأصناف سويتها أنت"), .brand, onPick == nil ? .meals : .recipes)
+        }
+    }
+    private func shelf(_ icon: String, _ t: String, _ sub: String, _ tint: Color, _ to: Scope) -> some View {
+        Button { animate { scope = to } } label: {
             HStack(spacing: 12) {
-                Round("book-open", 40)
-                VStack(alignment: .leading, spacing: 1) { Text(L("محفوظاتي")).lq(16, .semi, .ink); Text(L("وجبات ووصفات وأصناف سويتها أنت")).lq(13, .regular, .mute) }
+                Round(icon, 40, fill: tint == .brand ? .brandSoft : tint.opacity(0.14), tint: tint)
+                VStack(alignment: .leading, spacing: 1) { Text(t).lq(16, .semi, .ink); Text(sub).lq(13, .regular, .mute) }
                 Spacer(); Icon(Icon.forward, 15).foregroundStyle(Color.mute)
             }
-            .padding(.horizontal, 16).padding(.vertical, 13).background(Color.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .padding(.vertical, 9).contentShape(Rectangle())
         }
         .buttonStyle(.press)
+    }
+    @ViewBuilder private var liked: some View {
+        let list = favs.filter { matches($0.food.name, $0.food.title) }
+        if list.isEmpty { Empty(icon: "heart", title: text.isEmpty ? L("المفضلة فاضية") : L("ما لقيناه في المفضلة"), text: L("افتح أي أكل أو وصفة واضغط القلب فوق، وتلقاه هنا بضغطة")).card(0) }
+        else { Rows(list) { f in HStack(spacing: 2) { HeartOff(f: f); row(Portion(food: f.food)) } } }
     }
     @ViewBuilder private var browse: some View {
         Heading(L("مطابخ العالم"), link: (L("الكل"), { kitchen = .init() }))
@@ -171,10 +186,10 @@ struct FoodSearchView: View {
     /// Favourites and the last foods logged, without those already offered above.
     @ViewBuilder private func recent(_ shown: [Portion]) -> some View {
         let have = Set(shown.map(\.food.id))
-        let fav = model.read([Favorite]()) { try $0.store.all(Favorite.self) }.filter { !have.contains($0.food.id) }
+        let fav = favs.filter { !have.contains($0.food.id) }
         let h = Array(model.read([Portion]()) { try $0.history(byFrequency: frequent) }.filter { !have.contains($0.food.id) }.prefix(10))
         if onPick != nil { saved }
-        if !fav.isEmpty { Heading(L("المفضلة")); Rows(fav) { row(Portion(food: $0.food)) } }
+        if !fav.isEmpty { Heading(L("المفضلة"), link: (L("الكل"), { animate { scope = .favs } })); Rows(Array(fav.prefix(5))) { row(Portion(food: $0.food)) } }
         if !h.isEmpty {
             Heading(frequent ? L("الأكثر تسجيلًا") : L("آخر ما سجلت"), link: (frequent ? L("الأحدث") : L("الأكثر"), { animate { frequent.toggle() } }))
             Rows(h, id: \.food.id) { row($0) }

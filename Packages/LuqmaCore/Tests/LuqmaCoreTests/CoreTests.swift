@@ -79,6 +79,9 @@ final class CoreTests: XCTestCase {
         let j = try Journal(store: Store(path: path))
         XCTAssertTrue(j.isSetUp)
         XCTAssertEqual(try j.summary(t).meal(2).first?.nutrients.calories, 400)
+        let two = try j.summary(y).meal(0)
+        try j.move(two, to: 3)
+        XCTAssertEqual(try j.summary(y).meal(3).map(\.id), two.map(\.id), "moved, not copied"); XCTAssertTrue(try j.summary(y).meal(0).isEmpty)
         XCTAssertEqual(try j.history().map(\.food.name), ["أ", "ب"])
         XCTAssertEqual(try j.history().first?.quantity, 2)
         XCTAssertEqual(try j.streak(), 2)
@@ -216,10 +219,10 @@ final class CoreTests: XCTestCase {
         let q = try AI.coach(o, facts: "x", turns: [(true, "hi")])
         XCTAssertEqual(q.url?.absoluteString, "https://api.openai.com/v1/chat/completions"); XCTAssertEqual(q.value(forHTTPHeaderField: "Authorization"), "Bearer k")
         XCTAssertEqual((try body(q)["messages"] as? [[String: Any]])?.count, 2)
-        let inner = #"{\"items\":[{\"name\":\"رز\",\"grams\":200,\"calories\":260,\"protein\":5,\"carbs\":56,\"fat\":0.6}]}"#
-        let f = try AI.foods(c, Data("{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\"},{\"type\":\"text\",\"text\":\"\(inner)\"}]}".utf8), status: 200)
-        XCTAssertEqual(f[0].nutrients.calories, 130, accuracy: 1e-9); XCTAssertEqual(f[0].nutrients(serving: 0, quantity: 1).calories, 260, accuracy: 1e-9)
-        XCTAssertEqual(try AI.foods(o, Data("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"```json\\n\(inner)\\n```\"}}]}".utf8), status: 200).count, 1)
+        let inner = #"{\"items\":[{\"name\":\"رز\",\"grams\":200,\"calories\":260,\"protein\":5,\"carbs\":56,\"fat\":0.6}],\"seen\":\"صحن رز.\"}"#
+        let (f, seen) = try AI.foods(c, Data("{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\"},{\"type\":\"text\",\"text\":\"\(inner)\"}]}".utf8), status: 200)
+        XCTAssertEqual(seen, "صحن رز"); XCTAssertEqual(f[0].nutrients.calories, 130, accuracy: 1e-9); XCTAssertEqual(f[0].nutrients(serving: 0, quantity: 1).calories, 260, accuracy: 1e-9)
+        XCTAssertEqual(try AI.foods(o, Data("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"```json\\n\(inner)\\n```\"}}]}".utf8), status: 200).foods.count, 1)
         XCTAssertThrowsError(try AI.text(c, Data("{\"stop_reason\":\"refusal\",\"content\":[]}".utf8), status: 200)) { XCTAssertEqual(($0 as? AIFailure)?.kind, .refuse) }
         XCTAssertThrowsError(try AI.models(AIAccount(id: "custom", key: "", base: "http://x"))) { XCTAssertEqual(($0 as? AIFailure)?.kind, .blocked) }
         for p in AIProvider.all where p.id != "custom" { XCTAssertEqual(try AI.models(AIAccount(id: p.id, key: "k")).url?.scheme, "https", p.id) }

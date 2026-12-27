@@ -107,7 +107,7 @@ export const GuideLink = ({ nav }) => html`<button class="link guidelink" onClic
 
 /** The user's guide: what is accepted, how to paste, and every message with its cure. */
 export function MediaGuide({ nav }) {
-  const [open, setOpen] = useState(null), trouble = MEDIA.filter(([, s]) => s !== 'ok');
+  const [open, setOpen] = useState(null), trouble = MEDIA.filter(([id, s]) => s !== 'ok' && id !== 'photo-food');   // only the iPhone looks at pictures by itself
   const Good = ({ ok, children, t }) => html`<div class=${cx('sample', ok ? 'ok' : 'bad')}><div>${children}</div><span><${Icon} n=${ok ? 'check' : 'x'} s=${14} />${t}</span></div>`;
   const part = (i, icon, t, body) => html`<${Rise} i=${i}><section class="card gpart"><div class="row"><${Round} n=${icon} s=${42} /><h3>${t}</h3></div>${body}</section><//>`;
   return html`<${Page} t=${L('دليل الصور والباركود')} nav=${nav} cls="stack pickpage">

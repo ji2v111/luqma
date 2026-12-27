@@ -26,6 +26,7 @@ struct MoreView: View {
                         tile("chart-line-up", L("التقرير الأسبوعي"), 3) { DigestView(days: Day.last(7)) }
                     }
                     group {
+                        link("heart", L("المفضلة")) { FavouritesView() }; hair
                         Button { sheet = .fasting } label: { row("timer", L("الصيام المتقطع")) }.buttonStyle(.press); hair
                         Button { sheet = .glp1 } label: { row("syringe", L("متابعة GLP-1")) }.buttonStyle(.press); hair
                         link("sneaker-move", L("الخطوات")) { StepsView() }; hair
@@ -216,6 +217,8 @@ struct LibraryView: View {
                 NavigationLink { RecipeImportView() } label: { Label(L("استيراد من رابط"), image: "icon-link") } }
             Section(L("أغذيتي")) { ForEach(model.read([CustomFood]()) { try $0.store.all(CustomFood.self) }) { f in NavigationLink(f.food.name) { CreateFoodView(editing: f.food) }.swipeActions { del(f) } }
                 NavigationLink { CreateFoodView() } label: { Label(L("صنف جديد"), image: "icon-plus") } }
+            Section(L("جداول التمارين")) { ForEach(model.read([Routine]()) { try $0.store.all(Routine.self) }) { r in NavigationLink(r.name) { RoutineEditor(r: r) }.swipeActions { del(r) } }
+                NavigationLink { RoutineEditor(r: Routine(name: "", exercises: [])) } label: { Label(L("جدول جديد"), image: "icon-plus") } }
         }
         .titled(L("مكتبتي"))
     }

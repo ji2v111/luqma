@@ -137,19 +137,21 @@ export const AI = {
     if (!made.length && (!d.reply || d.recipes?.length)) throw new AIError('cut', titleOf(a));
     return { text: undotted(String(d.reply ?? '')).slice(0, 400), made, tokens };
   },
-  /** A photo of a plate, or of a product's nutrition label. */
+  /** A photo of a plate, or of a product's nutrition label: its foods, and what it shows for when there is no food in it. */
   async photo(a, jpeg, { label, hint }) {
     const num = { type: 'number' }, keys = ['name', 'grams', 'calories', 'protein', 'carbs', 'fat'], lang = Lang.en ? 'الإنجليزية' : 'العربية';
     const item = { type: 'object', additionalProperties: false, properties: Object.fromEntries(keys.map(k => [k, k === 'name' ? { type: 'string' } : num])), required: keys };
-    const schema = { type: 'object', additionalProperties: false, properties: { items: { type: 'array', items: item } }, required: ['items'] };
+    const schema = { type: 'object', additionalProperties: false, properties: { items: { type: 'array', items: item }, seen: { type: 'string' } }, required: ['items', 'seen'] };
     const ask = (label
       ? `حدد الأطعمة: هذه صورة ملصق منتج غذائي. اقرأ جدول القيم الغذائية كما هو مكتوب وأرجع صنفًا واحدًا: اسم المنتج مع الشركة بـ${lang}، ووزن الكمية المأكولة بالغرام حسب ملاحظة المستخدم وإلا حصة واحدة كما في الملصق، ثم السعرات والبروتين والكربوهيدرات والدهون لهذا الوزن. لا تخمّن قيمة غير واضحة. إذا كان الجدول غير مقروء أرجع قائمة فارغة`
       : `حدد الأطعمة الظاهرة في الصورة. لكل صنف اكتب اسمه بـ${lang}، ووزنه التقريبي بالغرام كما يظهر، ثم السعرات والبروتين والكربوهيدرات والدهون لهذا الوزن كاملًا. إذا لم يوجد طعام أرجع قائمة فارغة`)
+      + `. وفي seen اكتب بـ${lang} في كلمتين إلى خمس وش يظهر في الصورة`
       + (hint ? '\nملاحظة من المستخدم: ' + hint : '')
-      + (a.id === 'claude' ? '' : '\nReply with JSON only, no other text: {"items":[{"name":"","grams":0,"calories":0,"protein":0,"carbs":0,"fat":0}]}');
-    const { items } = json((await chat(a, { turns: [{ user: true, text: ask }], jpeg, schema })).text, a);
+      + (a.id === 'claude' ? '' : '\nReply with JSON only, no other text: {"items":[{"name":"","grams":0,"calories":0,"protein":0,"carbs":0,"fat":0}],"seen":""}');
+    const { items, seen } = json((await chat(a, { turns: [{ user: true, text: ask }], jpeg, schema })).text, a);
     if (!Array.isArray(items)) throw new AIError('cut', titleOf(a));
     const n = v => Math.max(0, +v || 0);
-    return items.filter(i => n(i?.grams) > 0 && String(i.name ?? '').trim()).map(i => per100g({ id: 'ai:' + newID(), name: String(i.name).trim(), nutrients: scale(macros4(n(i.calories), n(i.carbs), n(i.fat), n(i.protein)), 100 / n(i.grams)), serving: 'الكمية المقدرة', grams: n(i.grams), source: 'ai' }));
+    const foods = items.filter(i => n(i?.grams) > 0 && String(i.name ?? '').trim()).map(i => per100g({ id: 'ai:' + newID(), name: String(i.name).trim(), nutrients: scale(macros4(n(i.calories), n(i.carbs), n(i.fat), n(i.protein)), 100 / n(i.grams)), serving: 'الكمية المقدرة', grams: n(i.grams), source: 'ai' }));
+    return { foods, seen: undotted(String(seen ?? '').split(/\s+/).filter(Boolean).join(' ').slice(0, 60)) };
   },
 };

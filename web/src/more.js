@@ -4,12 +4,12 @@ import { SERVER } from './data.js';
 import { app, Nav, Cloud, Prefs, Photos, refresh } from './state.js';
 import { ways, rateName } from './onboarding.js';
 import { NutritionView, DigestView } from './progress.js';
-import { FastingView, GLP1View } from './habits.js';
+import { FastingView, GLP1View, RoutineEditor } from './habits.js';
 import { StepsView, unitOf } from './today.js';
 import { AIKeys, titleOf } from './ai.js';
 import { AIView } from './aiview.js';
 import { Shared } from './shared.js';
-import { RecipeDetail } from './recipes.js';
+import { RecipeDetail, Favourites } from './recipes.js';
 import { CHAT, userRecipe } from './ask.js';
 import { MealEditor, RecipeEditor, RecipeImport, CreateFood } from './food.js';
 
@@ -17,7 +17,7 @@ export function MoreView({ nav }) {
   const tile = (icon, t, i, view, props) => html`<${Rise} i=${i}><button class="card tile big" onClick=${() => nav.page(view, props)}><${Round} n=${icon} s=${46} /><b>${t}</b></button><//>`, row = (icon, a, on) => html`<${Go} icon=${icon} a=${a} on=${on} />`;
   return html`<${Page} t=${L('المزيد')} nav=${nav}><div class="stack pad"><${Rise}><button class="me" onClick=${() => nav.page(ProfileView)}><i>${[...app.profile.name][0]}</i><span class="grow"><b class="one">${app.profile.name}</b><small>${L('الهدف %@', app.weight(app.profile.goalWeightKg))}</small></span><${Icon} n=${forward()} s=${18} /></button><//>
     <div class="grid2">${tile('target', L('الأهداف'), 1, GoalsView)}${tile('chart-pie-slice', L('التغذية'), 2, NutritionView)}${tile('book-open', L('مكتبتي'), 3, LibraryView)}${tile('chart-line-up', L('التقرير الأسبوعي'), 4, DigestView, { days: Day.last(7) })}</div>
-    <div class="box">${row('timer', L('الصيام المتقطع'), () => Nav.open(FastingView, {}, 'full'))}${row('syringe', L('متابعة GLP-1'), () => nav.sheet(GLP1View))}${row('sneaker-move', L('الخطوات'), () => nav.page(StepsView))}${row('bell', L('التذكيرات'), () => nav.page(RemindersView))}</div>
+    <div class="box">${row('heart', L('المفضلة'), () => nav.page(Favourites))}${row('timer', L('الصيام المتقطع'), () => Nav.open(FastingView, {}, 'full'))}${row('syringe', L('متابعة GLP-1'), () => nav.sheet(GLP1View))}${row('sneaker-move', L('الخطوات'), () => nav.page(StepsView))}${row('bell', L('التذكيرات'), () => nav.page(RemindersView))}</div>
     <div class="box">${row('gear', L('الإعدادات'), () => nav.page(SettingsView))}${row('sparkle', L('الذكاء الاصطناعي'), () => nav.page(AIView))}${row('export', L('التصدير والنسخ الاحتياطي'), () => nav.page(DataView))}${row('info', L('عن التطبيق ومصادر البيانات'), () => nav.page(AboutView))}</div></div><//>`;
 }
 
@@ -75,7 +75,8 @@ function LibraryView({ nav }) {
   const list = (kind, name, open) => app.store.all(kind).map(r => html`<${Swipe} key=${r.id} on=${() => app.change(null, j => j.store.delete(kind, r.id))}><${Go} a=${name(r)} on=${() => open(r)} /><//>`);
   return html`<${Page} t=${L('مكتبتي')} nav=${nav}><${Form}><${Section} t=${L('وجباتي')}>${list('meal', m => m.name, meal => nav.page(MealEditor, { meal }))}<${Act} icon="plus" on=${() => nav.page(MealEditor)}>${L('وجبة جديدة')}<//><//>
     <${Section} t=${L('وصفاتي')}>${list('recipe', r => r.name, recipe => (recipe.by === CHAT ? nav.page(RecipeDetail, { item: userRecipe(recipe) }) : nav.page(RecipeEditor, { recipe })))}<${Act} icon="plus" on=${() => nav.page(RecipeEditor)}>${L('وصفة جديدة')}<//><${Act} icon="link" on=${() => nav.page(RecipeImport)}>${L('استيراد من رابط')}<//><//>
-    <${Section} t=${L('أغذيتي')}>${list('food', f => f.food.name, f => nav.page(CreateFood, { editing: f.food }))}<${Act} icon="plus" on=${() => nav.page(CreateFood)}>${L('صنف جديد')}<//><//><//><//>`;
+    <${Section} t=${L('أغذيتي')}>${list('food', f => f.food.name, f => nav.page(CreateFood, { editing: f.food }))}<${Act} icon="plus" on=${() => nav.page(CreateFood)}>${L('صنف جديد')}<//><//>
+    <${Section} t=${L('جداول التمارين')}>${list('routine', r => r.name, r => nav.page(RoutineEditor, { r }))}<${Act} icon="plus" on=${() => nav.page(RoutineEditor)}>${L('جدول جديد')}<//><//><//><//>`;
 }
 
 // ── Reminders ── a web page cannot wake itself while closed, so the device's calendar does it

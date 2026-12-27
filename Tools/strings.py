@@ -88,7 +88,7 @@ for l in open(root / 'Tools/dishes_world.tsv', encoding='utf8'):
     if l.startswith('## '): used.setdefault(l[3:].split('\t')[0].strip(), 'kitchen')
 table = json.load(open(root / 'App/Resources/en.json', encoding='utf8')) if (root / 'App/Resources/en.json').exists() else {}
 # Kept in Arabic on purpose: the language's own name, the decimal mark, and text sent to Claude rather than shown.
-keep = ('العربية', 'ع', '٫', 'الإنجليزية', 'حدد الأطعمة', 'أنت مدرب', 'عدّل هذي الوصفة حسب الطلب', '\nملاحظة من', '%@ سعرة، بروتين %@غ، كارب')
+keep = ('العربية', 'ع', '٫', 'الإنجليزية', 'حدد الأطعمة', 'أنت مدرب', 'عدّل هذي الوصفة حسب الطلب', '\nملاحظة من', '. وفي seen', '%@ سعرة، بروتين %@غ، كارب')
 missing = {k: w for k, w in used.items() if k not in table and k not in keep and not k.startswith(keep[4:])}
 bad = [k for k, v in table.items() if k.count('%@') != v.count('%@')]
 # Text on screen ends without a full stop.

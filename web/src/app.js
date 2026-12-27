@@ -71,7 +71,7 @@ function Root() {
   return html`<div class=${cx('tabs', app.layers.length > 0 && 'covered')} inert=${!free}>${Object.keys(TABS).map(t => (app.seen?.has(t) || t === app.tab) && ((app.seen ??= new Set()).add(t), html`<${Tab} key=${t} name=${t} on=${app.tab === t} />`))}${app.adding && html`<${AddMenu} />`}<${Bar} /></div>
     ${shown.map((l, i) => html`<${Layer} key=${l.id} l=${l} leaving=${l === app.leaving} top=${!app.dialog && !app.menu && l === app.layers.at(-1)} />`)}
     ${app.menu && html`<${Menu} m=${app.menu} />`}${app.dialog && html`<${Dialog} key=${app.dialog.t} d=${app.dialog} />`}
-    <div class="toasts" role="status">${app.toast && html`<div class="toast" key=${app.toast.id}><${Icon} n="check" s=${18} />${app.toast.text}</div>`}</div>
+    <div class="toasts" role="status">${app.toast && html`<div class=${cx('toast', app.toast.undo && 'undo')} style=${{ '--ms': app.toast.ms + 'ms' }} key=${app.toast.id}><${Icon} n=${app.toast.undo ? 'trash' : 'check'} s=${18} />${app.toast.text}${app.toast.undo && html`<button onClick=${app.toast.undo}>${L('تراجع')}</button>`}</div>`}</div>
     ${app.saveError && html`<div class="toast fixed bad" role="alert"><${Icon} n="info" s=${18} />${app.saveError}</div>`}
     ${app.update && free && html`<div class="toast fixed"><span>${L('فيه نسخة جديدة')}</span><button onClick=${() => { app.update.postMessage('update'); }}>${L('حدّث')}</button><button aria-label=${L('إغلاق')} onClick=${() => { app.update = null; refresh(); }}><${Icon} n="x" s=${15} /></button></div>`}`;
 }

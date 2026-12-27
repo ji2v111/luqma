@@ -312,8 +312,11 @@ struct Feedback: ViewModifier {
         content
             .overlay(alignment: .top) {
                 if top, let t = model.toast {
-                    HStack(spacing: 10) { Icon("check", 18).foregroundStyle(Color(hex: 0x8FE0BD)); Text(t).font(.lq(14, .semi)).foregroundStyle(.white).lineLimit(2) }
-                        .padding(.horizontal, 18).padding(.vertical, 12).background(Color(hex: 0x0A3A2C), in: Capsule())
+                    HStack(spacing: 10) {
+                        Icon(model.undo == nil ? "check" : "trash", 18).foregroundStyle(Color(hex: model.undo == nil ? 0x8FE0BD : 0xFFB3A0)); Text(t).font(.lq(14, .semi)).foregroundStyle(.white).lineLimit(2)
+                        if model.undo != nil { Button { model.undo?() } label: { Text(L("تراجع")).font(.lq(14, .bold)).foregroundStyle(.white).padding(.horizontal, 13).frame(minHeight: 36).background(.white.opacity(0.16), in: Capsule()) }.buttonStyle(.press).padding(.trailing, -8).padding(.vertical, -5) }
+                    }
+                        .padding(.horizontal, 18).padding(.vertical, 12).background(Color(hex: model.undo == nil ? 0x0A3A2C : 0x571B30), in: Capsule())
                         .shadow(color: .black.opacity(0.2), radius: 14, y: 6).padding(.top, 8).padding(.horizontal, 24)
                         .transition(.move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.9)))
                         .accessibilityAddTraits(.updatesFrequently)

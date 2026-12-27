@@ -37,12 +37,13 @@ struct BarcodeView: View {
     @State private var kept: UIImage?
     @State private var pick: PhotosPickerItem?
     private var right: Bool { !MediaCheck.barcode(typed).code.isEmpty }
+    private var waiting: Bool { access == .authorized && !busy && found == nil && missing == nil && told == nil && typed.isEmpty }
     var body: some View {
         VStack(spacing: 14) {
             ZStack {
                 RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color(hex: 0x0A1512))
                 if access == .authorized {
-                    BarcodeCamera(paused: busy || found != nil || missing != nil) { c in Task { await look(c) } }.clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                    BarcodeCamera(paused: busy || found != nil || missing != nil, onQR: { if told?.id != "code-qr" { kept = nil; animate { told = MediaCheck.verdict("code-qr") } } }) { c in Task { await look(c) } }.clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
                     ScanFrame(busy: busy)
                 } else if access != .notDetermined {
                     VStack(spacing: 10) { Icon("camera", 34); Text(L("الكاميرا مقفلة")).font(.lq(18, .semi)); Text(L("فعّلها من إعدادات الآيفون، أو اكتب رقم الباركود تحت")).font(.lq(14)).multilineTextAlignment(.center).opacity(0.8) }.foregroundStyle(.white).padding(30)
@@ -55,6 +56,11 @@ struct BarcodeView: View {
         .padding(18).background(Color.page).animation(Motion.on ? Motion.spring : nil, value: missing)
         .titled(L("مسح الباركود")).navigationBarTitleDisplayMode(.inline).toolbar { CloseButton() }
         .task { if access == .notDetermined { _ = await AVCaptureDevice.requestAccess(for: .video); access = AVCaptureDevice.authorizationStatus(for: .video) } }
+        // The camera never stays silent: after a while without a barcode it says what it needs.
+        .task(id: waiting) {
+            guard waiting, (try? await Task.sleep(for: .seconds(8))) != nil else { return }
+            animate { told = MediaCheck.verdict("code-wait") }
+        }
         .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
         .navigationDestination(isPresented: $photo) { PhotoView(kind: "product", meal: meal, barcode: missing ?? "", given: kept) }
         .onChange(of: pick) { _, p in guard let p else { return }; pick = nil; Task { busy = true; let o = await Media.check(p); busy = false; await open(o) } }
@@ -104,7 +110,7 @@ struct BarcodeView: View {
     private func open(_ o: Media.Opened) async {
         guard let i = o.image else { kept = nil; animate { told = o.verdict }; return }
         busy = true; let c = await Media.barcode(i); busy = false
-        if let c { enter(c) } else { kept = i; animate { told = MediaCheck.verdict("code-none") } }
+        if let c { enter(c) } else if await Media.qr(i) { kept = nil; animate { told = MediaCheck.verdict("code-qr") } } else { kept = i; animate { told = MediaCheck.verdict("code-none") } }
     }
     private func notFound(_ code: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -121,6 +127,7 @@ struct BarcodeView: View {
     private func look(_ raw: String) async {
         guard !busy else { return }
         busy = true; defer { busy = false }
+        if told != nil { animate { told = nil } }
         switch await Products.look(raw, model) {
         case .found(let f): told = nil; found = Portion(food: f)
         case .missing: offline = false; missing = raw
@@ -160,12 +167,14 @@ struct ScanFrame: View {
 
 struct BarcodeCamera: UIViewControllerRepresentable {
     var paused: Bool
+    var onQR: () -> Void
     var onCode: (String) -> Void
     func makeUIViewController(context: Context) -> Controller { Controller() }
-    func updateUIViewController(_ c: Controller, context: Context) { c.onCode = onCode; c.paused = paused }
+    func updateUIViewController(_ c: Controller, context: Context) { c.onCode = onCode; c.onQR = onQR; c.paused = paused }
 
     final class Controller: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
         var onCode: ((String) -> Void)?
+        var onQR: (() -> Void)?
         var paused = false
         private let session = AVCaptureSession()
         private let queue = DispatchQueue(label: "camera")
@@ -181,7 +190,7 @@ struct BarcodeCamera: UIViewControllerRepresentable {
             guard session.canAddOutput(o) else { return }
             session.addOutput(o)
             o.setMetadataObjectsDelegate(self, queue: .main)
-            o.metadataObjectTypes = [.ean13, .ean8, .upce, .code128].filter { o.availableMetadataObjectTypes.contains($0) }
+            o.metadataObjectTypes = [.ean13, .ean8, .upce, .code128, .qr].filter { o.availableMetadataObjectTypes.contains($0) }
             preview.videoGravity = .resizeAspectFill
             view.layer.addSublayer(preview)
         }
@@ -189,7 +198,9 @@ struct BarcodeCamera: UIViewControllerRepresentable {
         override func viewWillAppear(_ a: Bool) { super.viewWillAppear(a); let s = session; queue.async { s.startRunning() } }
         override func viewDidDisappear(_ a: Bool) { super.viewDidDisappear(a); let s = session; queue.async { s.stopRunning() } }
         func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection) {
-            guard !paused, let code = (objects.first as? AVMetadataMachineReadableCodeObject)?.stringValue else { return }
+            guard !paused else { return }
+            // Packs often carry both kinds; the product's own bars win.
+            guard let code = objects.first(where: { $0.type != .qr }).flatMap({ ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue }) else { if objects.contains(where: { $0.type == .qr }) { onQR?() }; return }
             if let last, last.0 == code, Date().timeIntervalSince(last.1) < 3 { return }
             last = (code, Date())
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -431,7 +442,13 @@ struct PhotoView: View {
     @State private var error: String?
     @State private var failure: AIFailure?
     @State private var ask: Pending?
+    @State private var create = false
     private var product: Bool { kind == "product" }
+    /// The picture could be opened, but nothing in it can be logged: offer the other ways.
+    private var nothing: Bool {
+        guard image != nil, let id = told?.id else { return false }
+        return id.hasPrefix("label-") || ["photo-none", "photo-other", "photo-food", "photo-next", "code-qr", "code-miss", "code-offline"].contains(id)
+    }
 
     var body: some View {
         Group {
@@ -444,41 +461,63 @@ struct PhotoView: View {
         .onChange(of: pick) { _, p in guard let p else { return }; pick = nil; Task { busy = true; let o = await Media.check(p); busy = false; await use(o) } }
         .task { if let given, image == nil { await use(Media.check(given)) } }
         .popup(item: $found) { p in FoodDetailView(portion: p, meal: meal, onLogged: { dismiss() }).feedback() }
+        .navigationDestination(isPresented: $create) { CreateFoodView(barcode: code.isEmpty ? barcode : code) { p in
+            let add = { (i: Int) in model.log([p], meal: i); dismiss() }
+            if let meal { add(meal) } else { ask = Pending(name: p.food.title, kcal: p.nutrients.calories, add: add) }
+        } }
         .asksMeal($ask)
     }
 
     private var shoot: some View {
-        let key = model.ai.active, linked = model.cloud.link != nil
-        return ScrollView {
+        let key = model.ai.active, linked = model.cloud.link != nil, height: CGFloat = image != nil && told.map { $0.state != .ok } == true ? 190 : 300
+        return ScrollViewReader { page in ScrollView {
             VStack(spacing: 14) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 34, style: .continuous).fill(LinearGradient(colors: product ? [Color(hex: 0xCBE9F8), Color(hex: 0x8CCBEB)] : [Color(hex: 0xFFD98A), Color(hex: 0xFFB45A)], startPoint: .top, endPoint: .bottom))
-                    if let image { Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 300).clipped().transition(.scale(scale: 0.9).combined(with: .opacity)) }
+                    if let image { Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: height).clipped().transition(.scale(scale: 0.9).combined(with: .opacity)) }
                     else { VStack(spacing: 10) { Icon(product ? "barcode" : "fork-knife", 54); Text(product ? L("صوّر الباركود أو جدول القيم الغذائية") : L("صوّر الصحن من فوق وخله كامل في الصورة")).font(.lq(15, .medium)).multilineTextAlignment(.center) }.foregroundStyle(product ? Color(hex: 0x0A3A57) : Color(hex: 0x4A2C00)).padding(30) }
                     if busy { Color.black.opacity(0.35); Loader(size: 72, look: .photo) }
                 }
-                .frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
-                sources
-                if let told { VerdictCard(v: told) }
-                if linked || key != nil { TextField(product ? L("كم أكلت؟ مثل: نص علبة (اختياري)") : L("ملاحظة تساعد التقدير (اختياري)"), text: $note, axis: .vertical).padding(.horizontal, 20).frame(minHeight: 54).background(Color.card, in: RoundedRectangle(cornerRadius: 27, style: .continuous)) }
+                .frame(height: height).clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous)).id("top")
+                if let told { VerdictCard(v: told) { next(told, reads: linked || key != nil || !product) } }
                 if let failure, let key { AINotice(e: failure, account: key) { Task { await scan(key) } } }
                 if let error { Notice(text: error) }
+                sources
+                if linked || key != nil { TextField(product ? L("كم أكلت؟ مثل: نص علبة (اختياري)") : L("ملاحظة تساعد التقدير (اختياري)"), text: $note, axis: .vertical).padding(.horizontal, 20).frame(minHeight: 54).background(Color.card, in: RoundedRectangle(cornerRadius: 27, style: .continuous)) }
                 Text(explain(key, linked)).lq(13, .regular, .mute).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
                 if !linked, key == nil { NavigationLink { AIView() } label: { HStack(spacing: 8) { Icon("sparkle", 18); Text(L("أضف مزود ذكاء اصطناعي")) } }.buttonStyle(.soft) }
                 if told == nil || told?.state == .ok { GuideLink() }
             }
             .padding(18)
         }
+        // Every answer stands right under the picture, so the page goes back up to it.
+        .onChange(of: told?.id) { animate { page.scrollTo("top", anchor: .top) } }
+        .onChange(of: failure != nil || error != nil) { _, on in if on { animate { page.scrollTo("top", anchor: .top) } } }
+        }
         .scrollDismissesKeyboard(.interactively).background(Color.page)
         .safeAreaInset(edge: .bottom) {
             if image != nil {
                 VStack(spacing: 8) {
-                    if linked { Button { send() } label: { HStack(spacing: 8) { Icon("sparkle", 19); Text(L("أرسلها إلى Claude")) } }.buttonStyle(.primary) }
-                    if key != nil || !product { Button(key.map { L("اقرأها الآن مع \($0.title)") } ?? L("تعرّف عليها في الجوال")) { Task { await scan(key) } }.buttonStyle(linked ? .soft : .primary) }
+                    if linked { Button { send() } label: { HStack(spacing: 8) { Icon("sparkle", 19); Text(L("أرسلها إلى Claude")) } }.buttonStyle(nothing ? .soft : .primary) }
+                    if key != nil || !product && !nothing { Button(key.map { L("اقرأها الآن مع \($0.title)") } ?? L("تعرّف عليها في الجوال")) { Task { await scan(key) } }.buttonStyle(linked || nothing ? .soft : .primary) }
                 }
                 .disabled(busy).padding(.horizontal, 18).padding(.vertical, 8).transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+    }
+    /// Under the verdict: what is left to do, or the other ways to log when the picture gave nothing.
+    @ViewBuilder private func next(_ v: MediaVerdict, reads: Bool) -> some View {
+        if nothing {
+            HStack(spacing: 8) {
+                Button { if case .logFood = model.sheet { dismiss() } else { model.sheet = .logFood(meal: meal) } } label: { way("magnifying-glass", L("سجّله بالبحث")) }
+                if product { Button { create = true } label: { way("note-pencil", L("اكتب القيم")) } }
+                else { NavigationLink { QuickAddView(meal: meal) } label: { way("lightning", L("سعرات فقط")) } }
+            }
+            .buttonStyle(.press).padding(.top, 12)
+        } else if v.state == .ok, image != nil, reads { FixLine(text: L("باقي خطوة: اضغط زر القراءة تحت")).padding(.top, 6) }
+    }
+    private func way(_ icon: String, _ t: String) -> some View {
+        HStack(spacing: 6) { Icon(icon, 17); Text(t).lineLimit(1).minimumScaleFactor(0.75) }.font(.lq(14, .semi)).foregroundStyle(Color.brand).padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 46).background(Color.brandSoft, in: Capsule())
     }
     private func explain(_ key: AIAccount?, _ linked: Bool) -> String {
         if let key { return L("تُرسل الصورة من جهازك إلى \(key.title) لما تضغط. النتيجة تقديرية وتقدر تعدلها") }
@@ -516,7 +555,14 @@ struct PhotoView: View {
         error = nil; failure = nil; code = ""
         animate { image = o.image; told = o.verdict }
         // The camera may already see a barcode we know.
-        guard let i = o.image, let c = await Media.barcode(i) else { return }
+        guard let i = o.image else { return }
+        guard let c = await Media.barcode(i) else {
+            if product {
+                if await Media.qr(i) { animate { told = MediaCheck.verdict("code-qr") } }
+                else if model.ai.active == nil, model.cloud.link == nil { animate { told = MediaCheck.verdict("label-next") } }
+            }
+            return
+        }
         code = c
         busy = true; defer { busy = false }
         switch await Products.look(c, model) {
@@ -541,14 +587,18 @@ struct PhotoView: View {
         let small = image.resized(min(1, 1280 / max(image.size.width, image.size.height)))
         do {
             let foods: [Food]
+            var id = product ? "label-none" : "photo-none", what = ""
             if let key, let jpeg = small.jpegData(compressionQuality: 0.8) {
                 let r = try await AIStore.send(key, AI.photo(key, jpeg: jpeg, label: product, hint: note.trimmingCharacters(in: .whitespaces)))
-                foods = try AI.foods(key, r.data, status: r.status, after: r.after)
+                (foods, what) = try AI.foods(key, r.data, status: r.status, after: r.after)
+                if !what.isEmpty { id = product ? "label-other" : "photo-other" }
             } else {
                 var seen = Set<String>()
-                foods = try await Self.labels(small).compactMap { FoodLabels.food($0, model.foods) }.filter { seen.insert($0.id).inserted }
+                let labels = try await Self.labels(small)
+                if labels.contains("food") { id = "photo-food" }
+                foods = labels.compactMap { FoodLabels.food($0, model.foods) }.filter { seen.insert($0.id).inserted }
             }
-            if foods.isEmpty { error = product ? L("ما قدرنا نقرأ الجدول. قرّب الصورة وخلّ القيم واضحة") : L("ما تعرفنا على أكل في الصورة. جرّب صورة أوضح أو سجّل بالبحث") } else { animate { items = foods.map(Portion.weighed) } }
+            if foods.isEmpty { animate { told = what.isEmpty ? MediaCheck.verdict(id) : MediaCheck.verdict(id).with(what) } } else { animate { items = foods.map(Portion.weighed) } }
         } catch let e as AIFailure { animate { failure = e } } catch is CancellationError {} catch { self.error = L("تعذر التحليل. تأكد من الإنترنت وحاول مرة ثانية") }
     }
 

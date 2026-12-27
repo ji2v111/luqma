@@ -45,6 +45,16 @@ enum Media {
         }.value
         return r.map { MediaCheck.barcode($0).code }.flatMap { $0.isEmpty ? nil : $0 }
     }
+    /// A square code instead of a product's bars is a common mix-up, so it gets its own message.
+    nonisolated static func qr(_ image: UIImage) async -> Bool {
+        guard let cg = image.cgImage else { return false }
+        return await Task.detached {
+            let r = VNDetectBarcodesRequest()
+            r.symbologies = [.qr]
+            try? VNImageRequestHandler(cgImage: cg).perform([r])
+            return r.results?.isEmpty == false
+        }.value
+    }
     private nonisolated static func gray(_ image: UIImage) -> (bytes: [UInt8], columns: Int)? {
         guard let cg = image.cgImage else { return nil }
         let k = min(1, 512 / Double(max(cg.width, cg.height))), w = max(1, Int(Double(cg.width) * k)), h = max(1, Int(Double(cg.height) * k))

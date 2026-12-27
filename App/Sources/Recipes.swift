@@ -42,6 +42,7 @@ struct RecipesTab: View {
         VStack(alignment: .leading, spacing: 16) {
             SearchBox(prompt: L("ابحث باسم الوصفة أو مكوّن"), text: $text)
             if browsing {
+                FavBar()
                 KitchenWall()
                 if let hero = Planner.suggestions(model.suited, remaining: model.left, limit: 1).first ?? model.catalog.first { heroCard(hero, fav.contains("recipe:" + hero.id)) }
             }
@@ -223,6 +224,97 @@ private struct Tiles: View {
         .dynamicTypeSize(...DynamicTypeSize.large)
     }
 }
+/// Takes a favourite off the list, and offers to bring it back.
+struct HeartOff: View {
+    @Environment(AppModel.self) private var model
+    var f: Favorite
+    var body: some View { Button { animate { model.remove([f], L("انشال من المفضلة")) } } label: { Icon("heart-fill", 20).foregroundStyle(Color.berry).frame(width: 44, height: 48).contentShape(Rectangle()) }.buttonStyle(.press).padding(.leading, -10).accessibilityLabel(L("شيل \(f.food.title) من المفضلة")) }
+}
+/// Leads to the favourites from the top of the recipes, so they are never looked for.
+struct FavBar: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        let l = model.read([Favorite]()) { try $0.store.all(Favorite.self) }
+        NavigationLink { FavouritesView().covers() } label: {
+            HStack(spacing: 12) {
+                Round("heart-fill", 46, fill: .berry.opacity(0.14), tint: .berry)
+                VStack(alignment: .leading, spacing: 1) { Text(L("المفضلة")).lq(16, .semi, .ink); Text(l.isEmpty ? L("كل أكل أو وصفة تحط عليها قلب تلقاها هنا") : L("عددها \(l.count)، وتسجلها بضغطة")).lq(13, .regular, .mute) }.multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if !l.isEmpty { HStack(spacing: -14) { ForEach(l.suffix(3).reversed()) { Plate($0.food, 38).padding(2).background(Color.card, in: Circle()) } } }
+                Icon(Icon.forward, 16).foregroundStyle(Color.mute)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12).background(Color.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+        .buttonStyle(.press).accessibilityIdentifier("favourites")
+    }
+}
+/// Everything with a heart on it, in one place.
+struct FavouritesView: View {
+    @Environment(AppModel.self) private var model
+    @State private var kind = 0
+    @State private var detail: Portion?
+    @State private var eat: CatalogRecipe?
+    @State private var ask: Pending?
+    var body: some View {
+        let all = Array(model.read([Favorite]()) { try $0.store.all(Favorite.self) }.reversed())
+        let recipes = all.filter { $0.food.id.hasPrefix("recipe:") }, foods = all.filter { !$0.food.id.hasPrefix("recipe:") }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                hero(all).rise()
+                if all.isEmpty { how } else {
+                    if !recipes.isEmpty, !foods.isEmpty { Chips(items: [(0, L("الكل")), (1, L("وصفات")), (2, L("أكل ومنتجات"))], pick: $kind) }
+                    if !recipes.isEmpty, kind != 2 || foods.isEmpty { dishes(recipes) }
+                    if !foods.isEmpty, kind != 1 || recipes.isEmpty {
+                        Heading(L("أكل ومنتجات"))
+                        Rows(foods) { f in HStack(spacing: 2) { HeartOff(f: f); food(Portion(food: f.food)) } }
+                    }
+                }
+            }
+            .padding(18)
+        }
+        .background(Color.page).navigationTitle(L("المفضلة")).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .topBarTrailing) { LookButtons(bare: true) } }
+        .popup(item: $detail) { FoodDetailView(portion: $0).feedback() }
+        .popup(item: $eat) { EatSheet(item: $0).feedback() }
+        .asksMeal($ask)
+    }
+    private func food(_ p: Portion) -> some View {
+        Button { detail = p } label: { FoodRow(p) { mark in ask = Pending(name: p.food.title, kcal: p.nutrients.calories) { model.log([p], meal: $0); mark() } } }.buttonStyle(Press(scale: 0.98))
+    }
+    @ViewBuilder private func dishes(_ l: [Favorite]) -> some View {
+        let ids = Set(l.map(\.food.id)), known = Dictionary((model.myRecipes + model.catalog + model.sharedRecipes).filter { ids.contains("recipe:" + $0.id) }.map { ("recipe:" + $0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        Heading(L("وصفات"))
+        Rows(l) { f in
+            HStack(spacing: 2) {
+                HeartOff(f: f)
+                if let c = known[f.food.id] {
+                    NavigationLink { RecipeDetail(item: c).covers() } label: { FoodRow(name: f.food.title, detail: c.minutes > 0 ? L("\(c.minutes) دقيقة") : L("وصفة"), nutrients: c.recipe.perServing, plate: .some(Dishes.kind(f.food))) { _ in eat = c } }.buttonStyle(Press(scale: 0.98))
+                } else { food(Portion(food: f.food)) }
+            }
+        }
+    }
+    private func hero(_ all: [Favorite]) -> some View {
+        VStack(alignment: .leading, spacing: 4) { Text(L("المفضلة")).font(.lq(26, .bold)).accessibilityAddTraits(.isHeader); Text(all.isEmpty ? L("كل أكل أو وصفة تحط عليها قلب تلقاها هنا") : L("عددها \(all.count)، وتسجلها بضغطة")).font(.lq(14)).opacity(0.9) }
+            .foregroundStyle(.white).frame(maxWidth: 190, alignment: .leading).padding(22).frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+            .background(alignment: .bottomTrailing) {
+                if let f = all.first?.food { Plate(f, 150).shadow(color: .black.opacity(0.26), radius: 10, y: 9).offset(x: 18, y: 22) } else { Round("heart-fill", 84, fill: .white.opacity(0.2), tint: .white).padding(24) }
+            }
+            .background(LinearGradient(colors: [Color(hex: 0xD93A58), Color(hex: 0x9A3450)], startPoint: .topLeading, endPoint: .bottomTrailing)).clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+    }
+    private var how: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 14) {
+                step("magnifying-glass", L("افتح أي أكل أو وصفة"), 1); step("heart", L("اضغط القلب فوق في الصفحة"), 2); step("plus", L("ترجع هنا وتسجله بضغطة"), 3)
+            }
+            .card()
+            NavigationLink { FoodSearchView().covers() } label: { HStack(spacing: 8) { Icon("magnifying-glass", 19); Text(L("ابحث عن أكل")) } }.buttonStyle(.primary)
+            NavigationLink { AllKitchens().covers() } label: { HStack(spacing: 8) { Icon("globe-hemisphere", 19); Text(L("تصفّح الوصفات")) } }.buttonStyle(.soft)
+        }
+    }
+    private func step(_ icon: String, _ t: String, _ i: Int) -> some View {
+        HStack(spacing: 13) { Round(icon, 42, fill: .berry.opacity(0.13), tint: .berry); Text(t).lq(16, .semi, .ink); Spacer(minLength: 0) }.rise(i)
+    }
+}
+
 /// The world's kitchens, by region, with the user's own shelves under them.
 struct KitchenWall: View {
     @Environment(AppModel.self) private var model
@@ -445,7 +537,7 @@ extension AppModel {
         let w = [c.recipe.name] + c.kitchens + c.recipe.ingredients.map(\.food.name)
         return (w + w.compactMap { Lang.table[$0] }).map(TextNorm.fold).joined(separator: "\n")
     }
-    func favourite(_ f: Food, _ on: Bool) { let x = Favorite(food: f); change { try on ? $0.store.delete(x) : $0.store.save(x) } }
+    func favourite(_ f: Food, _ on: Bool) { let x = Favorite(food: f); change(on ? nil : L("في المفضلة، وتلقاها في صفحة الوصفات")) { try on ? $0.store.delete(x) : $0.store.save(x) } }
 }
 
 // MARK: The pages of one recipe

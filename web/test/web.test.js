@@ -353,7 +353,7 @@ test('any AI service: key check, model choice, answers, photos and clear errors'
   assert.deepEqual(kinds, [['credit', null], ['credit', null], ['limit', 80], ['daily', 34], ['key', null], ['model', null], ['vision', null], ['denied', null], ['long', null], ['busy', null], ['region', null], ['time', null], ['other', null]]);
   reply = { json: { choices: [{ finish_reason: 'stop', message: { content: '```json\n{"items":[{"name":"كبسة","grams":"300","calories":480,"protein":25,"carbs":60,"fat":14}]}\n```' } }] } };
   const foods = await p.evaluate(async () => { const { AI, AIKeys } = await import('/src/ai.js'); return AI.photo(AIKeys.active, 'AAAA', { label: false, hint: '' }); });
-  assert.equal(foods.length, 1); assert.equal(Math.round(foods[0].nutrients.calories), 160);
+  assert.equal(foods.foods.length, 1); assert.equal(Math.round(foods.foods[0].nutrients.calories), 160);
   assert.equal(seen.at(-1).body.messages[0].content[1].image_url.url, 'data:image/jpeg;base64,AAAA');
   reply = { json: { stop_reason: 'refusal', content: [] } };
   const err = await p.evaluate(async () => { const { AI } = await import('/src/ai.js'); try { await AI.coach({ id: 'claude', key: 'k', model: 'claude-opus-5-6' }, 'x', [{ user: true, text: 'q' }]); } catch (e) { return e.kind; } });
@@ -411,6 +411,42 @@ test('pictures and barcodes: what is accepted, why not, pasting and dropping', a
   await top(p, '.codein input').fill('6281007023451'); await top(p, '.scan .plus').click(); await says('فيه رقم غلط أو ناقص في الباركود');
   await draw(900, 700, 'food'); await top(p, '.pick3 .btn').nth(1).click(); await says('الصورة مقبولة، بس ما فيها باركود واضح');
   await top(p, '.verdict .btn').click(); await top(p, '.shot img').waitFor(); await says('الصورة مقبولة');
+  assert.equal(await top(p, '.vacts button').count(), 2, 'without a reader, the other ways to log are offered');
+  await p.goBack(); await p.goBack(); await settled(p);
+  // A picture that is not food says so, and what it shows.
+  let body = '{"items":[],"seen":"كيبورد على مكتب"}';
+  await p.route('https://api.anthropic.com/**', r => r.fulfill({ json: { stop_reason: 'end_turn', content: [{ type: 'text', text: body }] } }));
+  await p.evaluate(async () => { const { AIKeys } = await import('/src/ai.js'); AIKeys.save({ id: 'claude', key: 'k', model: 'claude-opus-5-6' }); });
+  await go('PhotoView', { kind: 'meal' }); await draw(900, 700, 'food'); await paste(); await says('باقي خطوة');
+  await top(p, '.actions .btn').click(); await says('هذي مو صورة أكل'); await says('كيبورد على مكتب'); assert.equal(await top(p, '.shot.small').count(), 1);
+  body = '{"items":[],"seen":""}'; await top(p, '.actions .btn').click(); await says('ما شفنا أكل في الصورة');
+  await top(p, '.vacts button').first().click(); await top(p, '.search input').waitFor();
+  await p.end();
+});
+test('favourites have their page, exercises and routines can be changed, and foods move between meals', async () => {
+  const p = await open('?still&demo&nosw'); await p.waitForFunction(() => luqma.journal.isSetUp);
+  const go = (f, v, kind) => p.evaluate(async ([f, v, kind]) => { const { Nav } = await import('/src/state.js'), m = await import('/src/' + f); Nav.open(m[v], {}, kind); }, [f, v, kind]), count = k => p.evaluate(k => luqma.store.all(k).length, k);
+  await p.locator('.tabbar button').nth(1).click(); await p.locator('.favbar').click(); await top(p, '.howfav').waitFor(); await p.goBack(); await settled(p);
+  await p.evaluate(() => { luqma.favourite(luqma.catalog[0].food); luqma.favourite(luqma.foods.named('موز')); });
+  await p.locator('.favbar').click(); await settled(p); assert.equal(await top(p, '.favrow').count(), 2);
+  await top(p, '.heartoff').first().click(); await settled(p); assert.equal(await count('favorite'), 1);
+  await p.locator('.toast.undo button').click(); await settled(p); assert.equal(await count('favorite'), 2, 'undo brings it back'); await p.goBack(); await settled(p);
+  await go('habits.js', 'ExerciseView');
+  const n = await p.evaluate(() => luqma.summary().exercises.length); assert.ok(n > 0);
+  await top(p, '.exrow .main').first().click(); await top(p, '.numfield input, .box input').last().fill('222'); await top(p, '.actions .btn').click(); await settled(p);
+  assert.equal(await p.evaluate(() => luqma.summary().exercises[0].calories), 222, 'changed'); assert.equal(await p.evaluate(() => luqma.summary().exercises.length), n, 'and not added again');
+  await top(p, '.chip').nth(2).click(); await top(p, '.btn').last().click(); await settled(p);
+  await top(p, '.btn.soft').click(); await top(p, '.rows .linkrow').last().click(); await top(p, '.actions .btn').click(); await settled(p);
+  assert.equal(await top(p, '.exrow').count(), n + 1); const names = () => top(p, '.exrow b').allInnerTexts(), was = await names();
+  await top(p, '.order button').nth(1).click(); await settled(p); assert.deepEqual((await names()).slice(0, 2), was.slice(0, 2).reverse());
+  await top(p, '.name').fill('يوم المشي'); await top(p, '.actions .btn').click(); await settled(p); await top(p, '.routine .btn').waitFor();
+  assert.deepEqual(await p.evaluate(() => luqma.store.all('routine').map(r => [r.name, r.exercises.length])), [['يوم المشي', n + 1]]);
+  await top(p, '.routine .bin').last().click(); await settled(p); assert.equal(await count('routine'), 0);
+  await top(p, '.rows .bin').first().click(); await settled(p); assert.equal(await p.evaluate(() => luqma.summary().exercises.length), n - 1, 'an exercise is deleted by its button');
+  await p.goBack(); await settled(p); await go('today.js', 'Diary', 'page');
+  const all = await p.evaluate(() => luqma.summary().entries.length);
+  await top(p, '.top .save').click(); await top(p, '.food .main').first().click(); await top(p, '.editbar button').nth(1).click(); await p.locator('.menu button').nth(3).click(); await settled(p);
+  assert.equal(await p.evaluate(() => luqma.summary().entries.length), all, 'moved, not copied'); assert.ok(await p.evaluate(() => luqma.summary().entries.filter(e => e.meal === 3).length) > 0);
   await p.end();
 });
 
@@ -439,7 +475,7 @@ test('adding to breakfast starts with breakfast foods, and what the user made si
   await p.locator('button[aria-label="سجّل الفطور"]').click(); await settled(p);
   assert.equal(await top(p, '.askfood').innerText(), 'وش أكلت في الفطور؟'); assert.equal(await top(p, '.chip').count(), 0);
   assert.match(await top(p, '.results .food').first().innerText(), /بيض مسلوق/); assert.equal(await top(p, '.tools button').count(), 3);
-  await top(p, '.linkrow').click(); await top(p, '.chip').nth(2).waitFor(); await top(p, 'header button[aria-label="رجوع"]').click();
+  await top(p, '.linkrow').last().click(); await top(p, '.chip').nth(2).waitFor(); await top(p, 'header button[aria-label="رجوع"]').click();
   await top(p, '.results .food button[aria-label^="أضف"]').first().click();
   await p.waitForFunction(n => luqma.store.all('entry').length === n + 1, n); assert.equal(await p.evaluate(() => luqma.store.all('entry').at(-1).meal), 0);
   await p.evaluate(async () => { const { Nav } = await import('/src/state.js'), { GoalsView } = await import('/src/more.js'); Nav.open(GoalsView); }); await settled(p);

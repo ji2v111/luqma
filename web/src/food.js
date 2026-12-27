@@ -1,6 +1,6 @@
 import { RecipeDetail } from './recipes.js';
 import { CHAT, userRecipe } from './ask.js';
-import { html, Look, useState, useEffect, useRef, Icon, Plate, Round, Bar, Ring, Heading, Rows, Btn, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, NumberField, Select, Ruler, When, Chips, Page, Spin, Rise, Num, menu, ask, tell, cx, buzz, fit, hm, colorOf, forward, still, useShown } from './ui.js';
+import { html, Look, useState, useEffect, useRef, Icon, Plate, Round, Bar, Ring, Heading, Rows, Btn, Empty, Notice, Swipe, FoodRow, Form, Section, Line, Act, Go, Field, NumberField, Select, Ruler, When, Chips, Page, Spin, Rise, Num, menu, ask, tell, cx, buzz, fit, hm, colorOf, forward, still, useShown } from './ui.js';
 import { L, tr, Lang, Fmt, Day, NUTRIENTS, SOURCE, fold, newID, title, servingLabel, gramIndex, portion, amount, total, macros4, makeFood, recipePerServing, recipeFood, fromRef, toRef } from './core.js';
 import { foodKind, offSearch, normalizeBarcode, parseLine, resolveItem, parseRecipePage } from './logic.js';
 import { app, Nav, Cloud, refresh } from './state.js';
@@ -24,6 +24,9 @@ export const intoMeal = (meal, add, about = {}) => (meal == null ? Nav.open(Meal
 const mealsMenu = (e, on) => menu(e, app.settings.mealNames.map((_, i) => [app.mealName(i), () => on(i)]));
 const Link = ({ t, icon, on }) => html`<button class="linkrow" onClick=${on}><${Round} n=${icon} s=${40} /><b class="grow">${t}</b><span class="mute"><${Icon} n=${forward()} s=${15} /></span></button>`;
 
+/** Takes a favourite off the list, and offers to bring it back. */
+export const HeartOff = ({ f }) => html`<button class="heartoff" aria-label=${L('شيل %@ من المفضلة', title(f.food))} onClick=${() => { buzz(14); app.remove('favorite', [f], L('انشال من المفضلة')); }}><${Icon} n="heart-fill" s=${20} /></button>`;
+
 /** Finds foods and logs them. With `pick`, a tapped food is returned instead (for meals and recipes). */
 export function SearchView({ nav, meal: m = null, pick }) {
   const [meal, setMeal] = useState(m), [scope, setScope] = useState('all'), [text, setText] = useState(''), [results, setR] = useState([]), [online, setO] = useState([]), [busy, setB] = useState(false), [err, setE] = useState(null), [often, setOften] = useState(false), [added, setA] = useState(0), field = useRef(), asked = useRef('');
@@ -38,7 +41,7 @@ export function SearchView({ nav, meal: m = null, pick }) {
     return () => { on = false; clearTimeout(t); };
   }, [text]);
 
-  const store = app.store, hits = (...s) => !text || s.some(x => fold(x).includes(fold(text)));
+  const store = app.store, favs = store.all('favorite').reverse(), hits = (...s) => !text || s.some(x => fold(x).includes(fold(text)));
   const quick = (list, name) => { if (pick) { nav.close(); pick(list[0]); } else intoMeal(meal, i => { if (app.log(list, i)) setA(n => n + 1); }, { name: name ?? title(list[0].food), kcal: total(list.map(amount)).calories }); };
   const detail = p => { field.current?.blur(); nav.sheet(FoodDetail, { start: p, meal, pick: pick && (x => { nav.close(); pick(x); }), logged: () => setA(n => n + 1) }); };
   const row = p => html`<${FoodRow} p=${p} open=${() => detail(p)} add=${() => quick([p])} />`;
@@ -55,11 +58,12 @@ export function SearchView({ nav, meal: m = null, pick }) {
   };
   const tool = (view, props, icon, name, bg, fg) => html`<button class="tool" style=${{ background: bg, color: fg }} onClick=${() => nav.page(view, { meal, ...props })}><${Icon} n=${icon} s=${25} /><span>${name}</span></button>`;
 
-  const savedLink = () => html`<div class="rows"><button class="linkrow" onClick=${() => setScope(pick ? 'recipes' : 'meals')}><${Round} n="book-open" s=${40} /><span class="grow"><b>${L('محفوظاتي')}</b><small class="mute">${L('وجبات ووصفات وأصناف سويتها أنت')}</small></span><span class="mute"><${Icon} n=${forward()} s=${15} /></span></button></div>`;
+  const shelfRow = (icon, t, sub, to, fg) => html`<button class="linkrow" onClick=${() => setScope(to)}><${Round} n=${icon} s=${40} fg=${fg} bg=${fg && `color-mix(in srgb,${fg} 14%,transparent)`} /><span class="grow"><b>${t}</b><small class="mute">${sub}</small></span><span class="mute"><${Icon} n=${forward()} s=${15} /></span></button>`;
+  const savedLink = () => html`<div class="rows">${shelfRow('heart-fill', L('المفضلة'), favs.length ? L('عددها %@، وتسجلها بضغطة', favs.length) : L('كل أكل تحط عليه قلب تلقاه هنا'), 'favs', 'var(--berry)')}${shelfRow('book-open', L('محفوظاتي'), L('وجبات ووصفات وأصناف سويتها أنت'), pick ? 'recipes' : 'meals')}</div>`;
   const browse = () => html`<${Heading} t=${L('مطابخ العالم')} link=${[L('الكل'), () => nav.page(KitchenView, { meal, pick })]} /><${Kitchens} items=${places().slice(0, 14)} on=${name => nav.page(KitchenView, { name, meal, pick })} all=${() => nav.page(KitchenView, { meal, pick })} />`;
   const recent = shown => {
-    const have = new Set(shown.map(p => p.food.id)), fav = store.all('favorite').filter(f => !have.has(f.food.id)), h = app.journal.history({ byFrequency: often }).filter(p => !have.has(p.food.id));
-    return html`${pick && savedLink()}${fav.length > 0 && html`<${Heading} t=${L('المفضلة')} /><${Rows} items=${fav} row=${f => row(portion(f.food))} />`}
+    const have = new Set(shown.map(p => p.food.id)), fav = favs.filter(f => !have.has(f.food.id)), h = app.journal.history({ byFrequency: often }).filter(p => !have.has(p.food.id));
+    return html`${pick && savedLink()}${fav.length > 0 && html`<${Heading} t=${L('المفضلة')} link=${[L('الكل'), () => setScope('favs')]} /><${Rows} items=${fav.slice(0, 5)} row=${f => row(portion(f.food))} />`}
       ${h.length > 0 && html`<${Heading} t=${often ? L('الأكثر تسجيلًا') : L('آخر ما سجلت')} link=${[often ? L('الأحدث') : L('الأكثر'), () => setOften(!often)]} /><${Rows} items=${h.slice(0, 10)} id=${p => p.food.id} row=${row} />`}`;
   };
   const all = () => {
@@ -91,14 +95,19 @@ export function SearchView({ nav, meal: m = null, pick }) {
     return html`<div class="rows"><${Link} t=${L('إنشاء صنف')} icon="plus" on=${() => create()} /></div>
       ${list.length > 0 && html`<${Rows} items=${list} row=${f => html`<${Swipe} on=${() => app.change(null, j => j.store.delete('food', f.id))}>${row(portion(f.food))}<//>`} />`}`;
   };
-  const saved = scope !== 'all', why = { meals: L('وجبة كاملة تسجلها بضغطة، مثل فطورك المعتاد'), recipes: L('أكلة تطبخها أنت، ونحسب لك سعرات الحصة منها'), foods: L('منتج أو أكل ما لقيته في البحث وكتبت قيمه بنفسك') };
+  const liked = () => {
+    const list = favs.filter(f => hits(f.food.name, title(f.food)));
+    return !list.length ? html`<${Empty} card icon="heart" t=${text ? L('ما لقيناه في المفضلة') : L('المفضلة فاضية')} text=${L('افتح أي أكل أو وصفة واضغط القلب فوق، وتلقاه هنا بضغطة')} />`
+      : html`<${Rows} items=${list} row=${f => html`<div class="favrow"><${HeartOff} f=${f} />${row(portion(f.food))}</div>`} />`;
+  };
+  const saved = scope !== 'all', why = { favs: L('أكلك ووصفاتك اللي حطيت عليها قلب'), meals: L('وجبة كاملة تسجلها بضغطة، مثل فطورك المعتاد'), recipes: L('أكلة تطبخها أنت، ونحسب لك سعرات الحصة منها'), foods: L('منتج أو أكل ما لقيته في البحث وكتبت قيمه بنفسك') };
   return html`<header class="top">${saved ? html`<button class="ic" onClick=${() => { setText(''); setScope('all'); }} aria-label=${L('رجوع')}><${Icon} n=${Lang.en ? 'caret-left' : 'caret-right'} s=${20} /></button>` : html`<button class="ic" onClick=${nav.close} aria-label=${L('إغلاق')}><${Icon} n="x" s=${20} /></button>`}
       ${saved ? html`<h2>${L('محفوظاتي')}</h2>` : pick ? html`<h2>${L('اختر مكونًا')}</h2>` : meal == null ? html`<h2>${L('إضافة أكل')}</h2>` : html`<button class="mealpick" onClick=${e => mealsMenu(e, setMeal)}>${app.mealName(meal)}<${Icon} n="caret-down" s=${16} /></button>`}
       ${added > 0 ? html`<button class="pill pop" onClick=${nav.close}>${L('تم، %@', added)}</button>` : null}<${Look} /></header>
     <div class="searchhead">${!saved && !pick && !text && html`<h1 class="askfood">${meal == null ? L('وش أكلت؟') : L('وش أكلت في %@؟', app.mealName(meal))}</h1>`}<label class="search"><${Icon} n="magnifying-glass" s=${20} /><input ref=${field} type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck=${false} dir="auto" placeholder=${saved ? L('ابحث في محفوظاتي') : L('اكتب اسم الأكل، مثل: بيض')} aria-label=${L('ابحث عن أكل')} value=${text} onInput=${e => setText(e.target.value)} onKeyDown=${e => e.key === 'Enter' && netSearch()} />
       ${text ? html`<button aria-label=${L('مسح')} onClick=${() => { setText(''); field.current.focus(); }}><${Icon} n="x" s=${17} /></button>` : !pick && html`<button aria-label=${L('تسجيل صوتي')} onClick=${() => nav.page(VoiceView, { meal })}><${Icon} n="microphone" s=${22} /></button>`}</label>
-      ${saved && html`<${Chips} items=${[!pick && ['meals', L('وجباتي')], ['recipes', L('وصفاتي')], ['foods', L('أغذيتي')]].filter(Boolean)} pick=${scope} on=${setScope} /><p class="mute s">${why[scope]}</p>`}</div>
-    <div key=${scope} class="scroll body stack results" onScroll=${() => document.activeElement === field.current && field.current.blur()}>${{ all, meals, recipes, foods }[scope]()}</div>`;
+      ${saved && html`<${Chips} items=${[['favs', L('المفضلة')], !pick && ['meals', L('وجباتي')], ['recipes', L('وصفاتي')], ['foods', L('أغذيتي')]].filter(Boolean)} pick=${scope} on=${setScope} /><p class="mute s">${why[scope]}</p>`}</div>
+    <div key=${scope} class="scroll body stack results" onScroll=${() => document.activeElement === field.current && field.current.blur()}>${{ all, favs: liked, meals, recipes, foods }[scope]()}</div>`;
 }
 
 /** One food: the plate, its values and how much was eaten. */

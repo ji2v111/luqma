@@ -15,34 +15,68 @@ export function WaterView({ nav }) {
 
 const met = n => CARDIO.find(c => c[0] === n)?.[1];
 const ExLine = ({ t, sub, icon = 'person-simple-run', on }) => html`<button class="linkrow" onClick=${on}><${Round} n=${icon} s=${38} bg="color-mix(in srgb,var(--protein) 13%,transparent)" fg="var(--protein)" /><b class="grow">${tr(t)}</b>${sub && html`<span class="mute s">${sub}</span>`}<span class="mute"><${Icon} n=${forward()} s=${14} /></span></button>`;
-export function ExerciseView({ nav }) {
-  const [tab, setTab] = useState(0), [text, setText] = useState(''), ok = s => !text || fold(s).includes(fold(text)) || fold(tr(s)).includes(fold(text)), cardio = tab === 0;
-  const open = e => nav.page(ExerciseForm, { e, done: nav.close });
+/** How long it took and what it burned, or its sets. */
+const doing = e => (e.isCardio ? L('%@ دقيقة', Fmt.int(e.minutes)) + (e.calories > 0 ? L('، ') + `${app.energy(e.calories)} ${app.energyUnit}` : '') : `${e.sets} × ${e.reps}` + (e.weightKg > 0 ? L('، ') + app.weight(e.weightKg) : ''));
+/** An exercise that can be changed by tapping it and deleted by its own button. */
+export const ExerciseRow = ({ e, open, drop, up, down }) => html`<div class="exrow"><button class="main" aria-label=${L('عدّل %@', tr(e.name))} onClick=${open}><${Round} n="person-simple-run" s=${42} bg="color-mix(in srgb,var(--protein) 13%,transparent)" fg="var(--protein)" /><span class="grow"><b class="two">${tr(e.name)}</b><span class="amt"><span class="one">${doing(e)}</span><${Icon} n="note-pencil" s=${15} /></span></span></button>
+  ${(up || down) && html`<span class="order"><button disabled=${!up} aria-label=${L('ارفع %@', tr(e.name))} onClick=${() => { buzz(); up(); }}><${Icon} n="caret-up" s=${15} /></button><button disabled=${!down} aria-label=${L('نزّل %@', tr(e.name))} onClick=${() => { buzz(); down(); }}><${Icon} n="caret-down" s=${15} /></button></span>`}
+  <button class="bin" aria-label=${L('احذف %@', tr(e.name))} onClick=${() => { buzz(14); drop(); }}><${Icon} n="trash" s=${19} /></button></div>`;
+export const dropExercise = e => app.remove('exercise', [e], L('انحذف %@', tr(e.name)));
+export const DayExercises = ({ nav, list }) => list.map(e => html`<div class="r" key=${e.id}><${ExerciseRow} e=${e} open=${() => (nav.kind === 'page' ? nav.sheet : nav.page)(ExerciseForm, { e, old: true })} drop=${() => dropExercise(e)} /></div>`);
+
+/** Finds an exercise and logs it. With `pick` it is handed over instead, for a routine. */
+export function ExerciseView({ nav, pick }) {
+  const [tab, setTab] = useState(0), [text, setText] = useState(''), ok = s => !text || fold(s).includes(fold(text)) || fold(tr(s)).includes(fold(text)), cardio = tab === 0, today = app.summary().exercises;
+  const open = e => nav.page(ExerciseForm, { e, done: nav.close, give: pick });
   const fresh = name => open({ name, isCardio: cardio, minutes: cardio ? 30 : 0, calories: 0, sets: cardio ? 0 : 3, reps: cardio ? 0 : 10, weightKg: 0 });
+  const hidden = Prefs.get('exHidden', []), hide = e => { Prefs.set('exHidden', [...hidden, e.name]); app.show(L('ما عاد يطلع في آخر تمارينك'), () => { Prefs.set('exHidden', hidden); app.toast = null; refresh(); }); };
   const lists = () => {
-    const seen = new Set(), recent = app.store.all('exercise').reverse().filter(e => e.isCardio === cardio && !seen.has(e.name) && seen.add(e.name)).slice(0, 6);
-    return html`${!text && recent.length > 0 && html`<${Heading} t=${L('آخر تمارينك')} /><${Rows} items=${recent} row=${e => html`<${ExLine} t=${e.name} sub=${cardio ? L('%@ دقيقة', Fmt.int(e.minutes)) : `${e.sets} × ${e.reps}`} on=${() => open(e)} />`} />`}
+    const seen = new Set(hidden), recent = app.store.all('exercise').reverse().filter(e => e.isCardio === cardio && !seen.has(e.name) && seen.add(e.name)).slice(0, 6);
+    return html`${!text && recent.length > 0 && html`<${Heading} t=${L('آخر تمارينك')} /><${Rows} items=${recent} row=${e => html`<div class="exrow"><${ExLine} t=${e.name} sub=${cardio ? L('%@ دقيقة', Fmt.int(e.minutes)) : `${e.sets} × ${e.reps}`} on=${() => open(e)} /><button class="bin quiet" aria-label=${L('شيل %@ من آخر تمارينك', tr(e.name))} onClick=${() => { buzz(); hide(e); }}><${Icon} n="x" s=${15} /></button></div>`} />`}
       <${Heading} t=${L('كل التمارين')} /><div class="rows"><${ExLine} t=${L('تمرين مخصص')} icon="plus" on=${() => fresh(text)} /></div>
       <${Rows} items=${(cardio ? CARDIO.map(c => c[0]) : STRENGTH).filter(ok)} id=${n => n} row=${n => html`<${ExLine} t=${n} on=${() => fresh(n)} />`} />`;
   };
+  const log = r => { if (app.change(L('انضاف ليومك: %@', r.name), j => r.exercises.forEach(e => j.store.save('exercise', { ...e, id: newID(), date: app.day })))) nav.close(); };
   const routines = () => {
-    const list = app.store.all('routine').filter(r => ok(r.name)), today = app.summary().exercises;
-    return html`${!list.length ? html`<${Empty} card icon="list" t=${L('ما عندك جداول')} text=${L('سجّل تمارين يومك ثم احفظها كجدول عشان تعيدها بضغطة')} />`
-      : html`<${Rows} items=${list} row=${r => html`<${Swipe} on=${() => app.change(null, j => j.store.delete('routine', r.id))}><button class="linkrow col" onClick=${() => { if (app.change(L('انضاف جدول %@', r.name), j => r.exercises.forEach(e => j.store.save('exercise', { ...e, id: newID(), date: app.day })))) nav.close(); }}><b>${r.name}</b><span class="mute s">${r.exercises.map(e => tr(e.name)).join(L('، '))}</span></button><//>`} />`}
-      ${today.length > 0 && html`<${Btn} cls="soft" onClick=${() => app.change(L('انحفظ الجدول'), j => j.store.save('routine', { id: newID(), name: L('جدول %@', dayTitle(app.day)), exercises: today }))}>${L('احفظ تمارين اليوم كجدول')}<//>`}`;
+    const list = app.store.all('routine').filter(r => ok(r.name)), edit = r => nav.page(RoutineEditor, { r });
+    return html`${!list.length ? html`<${Empty} card icon="list" t=${L('ما عندك جداول')} text=${L('الجدول مجموعة تمارين تسجلها كلها بضغطة. سوّ واحد جديد، أو احفظ تمارين يومك')} />`
+      : list.map((r, i) => html`<section class="card routine rise" key=${r.id} style=${{ animationDelay: i * 45 + 'ms' }}><div class="row"><button class="grow" onClick=${() => edit(r)}><b class="two">${r.name}</b><span class="mute s">${sizeOf(r.exercises)}</span></button><button class="bin edit" aria-label=${L('عدّل %@', r.name)} onClick=${() => edit(r)}><${Icon} n="note-pencil" s=${20} /></button><button class="bin" aria-label=${L('احذف %@', r.name)} onClick=${() => { buzz(14); app.remove('routine', [r], L('انحذف %@', r.name)); }}><${Icon} n="trash" s=${19} /></button></div>
+          <div class="tags">${r.exercises.map((e, k) => html`<span key=${k}>${tr(e.name)}</span>`)}</div><${Btn} cls="soft" icon="plus" onClick=${() => log(r)}>${L('سجّله كله')}<//></section>`)}
+      <${Btn} cls=${list.length ? 'soft' : 'primary'} icon="plus" onClick=${() => edit()}>${L('جدول جديد')}<//>
+      ${today.length > 0 && html`<${Btn} cls="soft" onClick=${() => edit({ name: L('جدول %@', when(Day.date(app.day), { weekday: 'long' })), exercises: today })}>${L('احفظ تمارين اليوم كجدول')}<//>`}`;
   };
-  return html`<${Page} t=${L('تسجيل تمرين')} nav=${nav}><div class="stack pad"><label class="search"><${Icon} n="magnifying-glass" s=${20} /><input dir="auto" autocomplete="off" placeholder=${L('ابحث عن تمرين')} value=${text} onInput=${e => setText(e.target.value)} /></label>
-    <${Chips} items=${[[0, L('كارديو')], [1, L('مقاومة')], [2, L('جداولي')]]} pick=${tab} on=${setTab} />${tab < 2 ? lists() : routines()}</div><//>`;
+  return html`<${Page} t=${pick ? L('اختر تمرينًا') : L('تسجيل تمرين')} nav=${nav}><div class="stack pad"><label class="search"><${Icon} n="magnifying-glass" s=${20} /><input dir="auto" autocomplete="off" placeholder=${L('ابحث عن تمرين')} value=${text} onInput=${e => setText(e.target.value)} /></label>
+    ${!pick && !text && today.length > 0 && html`<${Heading} t=${L('تمارين %@', dayTitle(app.day))} /><div class="rows"><${DayExercises} nav=${nav} list=${today} /></div>`}
+    <${Chips} items=${[[0, L('كارديو')], [1, L('مقاومة')], !pick && [2, L('جداولي')]].filter(Boolean)} pick=${tab} on=${setTab} />${tab < 2 ? lists() : routines()}</div><//>`;
 }
-export function ExerciseForm({ nav, e, done }) {
+const sizeOf = l => { const min = l.reduce((t, e) => t + e.minutes, 0); return L('التمارين: %@', l.length) + (min > 0 ? L('، ') + L('%@ دقيقة', Fmt.int(min)) : ''); };
+
+/** A set of exercises that is logged together: its name, what is in it, and their order. */
+export function RoutineEditor({ nav, r }) {
+  const [name, setName] = useState(r?.name ?? ''), [list, set] = useState(() => (r?.exercises ?? []).map(e => ({ ...e, id: newID() }))), put = (i, e) => set(l => l.map((x, k) => (k === i ? e : x))), swap = (i, k) => set(l => { const n = [...l]; [n[i], n[k]] = [n[k], n[i]]; return n; });
+  const save = () => { if (app.change(L('انحفظ الجدول'), j => j.store.save('routine', { id: r?.id ?? newID(), name: name.trim(), exercises: list }))) nav.close(); };
+  return html`<${Page} t=${r?.id ? L('تعديل الجدول') : L('جدول جديد')} nav=${nav} foot=${html`<${Btn} disabled=${!name.trim() || !list.length} onClick=${save}>${L('احفظ الجدول')}<//>`}><div class="stack pad">
+    <input class="pillinput name" dir="auto" maxlength="60" placeholder=${L('اسم الجدول، مثل: يوم الصدر')} aria-label=${L('اسم الجدول')} value=${name} onInput=${x => setName(x.target.value)} />
+    <${Heading} t=${list.length ? sizeOf(list) : L('تمارين الجدول')} />
+    ${!list.length ? html`<${Empty} card icon="person-simple-run" t=${L('الجدول فاضي')} text=${L('أضف تمارينك بالترتيب اللي تلعبها فيه')} />` : html`<div class="rows">${list.map((e, i) => html`<div class="r" key=${e.id}><${ExerciseRow} e=${e} open=${() => nav.page(ExerciseForm, { e, old: true, give: x => put(i, { ...x, id: e.id }), drop: () => set(l => l.filter(x => x.id !== e.id)) })} drop=${() => set(l => l.filter(x => x.id !== e.id))} up=${i > 0 && (() => swap(i, i - 1))} down=${i < list.length - 1 && (() => swap(i, i + 1))} /></div>`)}</div>`}
+    <${Btn} cls="soft" icon="plus" onClick=${() => nav.page(ExerciseView, { pick: e => set(l => [...l, { ...e, id: newID() }]) })}>${L('أضف تمرين')}<//>
+    ${r?.id && html`<button class="btn danger" onClick=${() => { app.remove('routine', [r], L('انحذف %@', r.name)); nav.close(); }}><${Icon} n="trash" s=${19} /><span>${L('احذف الجدول')}</span></button>`}</div><//>`;
+}
+/** `old` is an exercise that is there already: saving changes it, and it can be deleted. `give` hands the result over instead of logging it. */
+export function ExerciseForm({ nav, e, done, old, give, drop }) {
   const m = met(e.name), burn = min => Math.round(Goal.exercise(m, app.journal.weight(app.day), min)), pounds = app.settings.usePounds;
   const [name, setName] = useState(tr(e.name)), [min, setMin] = useState(e.minutes || 30), [cal, setCal] = useState(e.calories || (m ? burn(e.minutes || 30) : 0)), [sets, setS] = useState(Math.max(e.sets, 1)), [reps, setR] = useState(Math.max(e.reps, 1)), [load, setL] = useState(app.weightValue(e.weightKg));
   const mini = (t, v, on, min, max, step, u = '') => html`<section class="card"><header class="row sp"><b>${t}</b><strong class="brand big">${Fmt.num(v)} ${u}</strong></header><${Ruler} v=${v} on=${on} min=${min} max=${max} step=${step} major=${5} gap=${14} h=${66} label=${t} unit=${u} /></section>`;
-  const save = () => { const c = e.isCardio; if (app.change(L('انحفظ التمرين'), j => j.store.save('exercise', { id: newID(), date: app.day, name: name === tr(e.name) ? e.name : name.trim(), isCardio: c, minutes: c ? min : 0, calories: c ? cal : 0, sets: c ? 0 : sets, reps: c ? 0 : reps, weightKg: c ? 0 : app.kilograms(load) }))) { nav.close(); done?.(); } };
-  return html`<${Page} t=${e.isCardio ? L('كارديو') : L('مقاومة')} nav=${nav} foot=${html`<${Btn} disabled=${!name.trim()} onClick=${save}>${L('احفظ التمرين')}<//>`}><div class="stack pad">
+  const save = () => {
+    const c = e.isCardio, x = { id: old ? e.id : newID(), date: old ? e.date : app.day, name: name === tr(e.name) ? e.name : name.trim(), isCardio: c, minutes: c ? min : 0, calories: c ? cal : 0, sets: c ? 0 : sets, reps: c ? 0 : reps, weightKg: c ? 0 : app.kilograms(load) };
+    if (give) give(x); else { Prefs.set('exHidden', Prefs.get('exHidden', []).filter(n => n !== x.name)); if (!app.change(old ? L('انحفظ التعديل') : L('انحفظ التمرين'), j => j.store.save('exercise', x))) return; }
+    nav.close(); done?.();
+  };
+  return html`<${Page} t=${old ? L('تعديل التمرين') : e.isCardio ? L('كارديو') : L('مقاومة')} nav=${nav} foot=${html`<${Btn} disabled=${!name.trim()} onClick=${save}>${old ? L('احفظ التعديل') : give ? L('أضفه للجدول') : L('احفظ التمرين')}<//>`}><div class="stack pad">
     <input class="pillinput name" dir="auto" placeholder=${L('اسم التمرين')} aria-label=${L('اسم التمرين')} value=${name} onInput=${x => setName(x.target.value)} />
     ${e.isCardio ? html`<${RulerField} v=${min} on=${v => { setMin(v); if (m) setCal(burn(v)); }} min=${1} max=${600} step=${1} places=${0} unit=${L('دقيقة')} label=${L('المدة')} /><div class="box"><${NumberField} a=${L('السعرات المحروقة')} v=${cal} on=${setCal} unit=${L('سعرة')} /></div>${m && html`<p class="mute s">${L('السعرات محسوبة من وزنك والمدة، وتقدر تعدلها حسب جهازك')}</p>`}`
-      : html`${mini(L('المجموعات'), sets, setS, 1, 30, 1)}${mini(L('التكرارات'), reps, setR, 1, 200, 1)}${mini(L('الوزن'), load, setL, 0, 500, pounds ? 5 : 2.5, app.weightUnit)}<p class="mute s">${L('تمارين المقاومة ما تزيد هدف السعرات')}</p>`}</div><//>`;
+      : html`${mini(L('المجموعات'), sets, setS, 1, 30, 1)}${mini(L('التكرارات'), reps, setR, 1, 200, 1)}${mini(L('الوزن'), load, setL, 0, 500, pounds ? 5 : 2.5, app.weightUnit)}<p class="mute s">${L('تمارين المقاومة ما تزيد هدف السعرات')}</p>`}
+    ${old && html`<button class="btn danger" onClick=${() => { buzz(14); nav.close(); drop ? drop() : dropExercise(e); }}><${Icon} n="trash" s=${19} /><span>${L('احذف التمرين')}</span></button>`}</div><//>`;
 }
 
 // ── Fasting ──
