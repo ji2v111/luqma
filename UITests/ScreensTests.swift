@@ -5,8 +5,8 @@ final class ScreensTests: XCTestCase {
     let app = XCUIApplication()
     override func setUp() { continueAfterFailure = true }
 
-    private func launch(_ args: String..., lang: String = "ar", theme: String = "1", hour: String = "9") {
-        app.launchArguments = ["-lang", lang, "-theme", theme, "-hour", hour] + args
+    private func launch(_ args: String..., lang: String = "ar", theme: String? = "1", hour: String = "9") {
+        app.launchArguments = ["-lang", lang, "-hour", hour] + (theme.map { ["-theme", $0] } ?? []) + args
         // A slow machine may show a permission question after its test has moved on, and it would cover every later test.
         for _ in 0..<3 where permission.exists { permission.tap(); sleep(1) }
         app.launch()
@@ -53,7 +53,8 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTabs() {
-        launch("-demo", "-still")
+        // A launch argument outranks the saved setting, so with "-theme" the button could never change anything.
+        launch("-demo", "-still", theme: nil)
         wait(has("وجباتك"), "today", 20)
         // One tap changes the appearance, and one tap brings it back.
         for _ in 0..<2 { for (now, then) in [("الوضع الداكن", "الوضع الفاتح"), ("الوضع الفاتح", "الوضع الداكن")] { app.buttons[now].firstMatch.tap(); wait(app.buttons[then].firstMatch, then) } }
