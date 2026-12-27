@@ -1,0 +1,16 @@
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME LuqmaUITests-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER app.luqma.LuqmaUITests.xctrunner --macro-expansion TESTPRODUCTNAME LuqmaUITests --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER app.luqma.LuqmaUITests --copy-value UIDeviceFamily /Users/runner/work/luqma/luqma/build/Build/Products/Debug-iphonesimulator/LuqmaUITests-Runner.app/PlugIns/LuqmaUITests.xctest/Info.plist --outdir /Users/runner/work/luqma/luqma/build/Build/Products/Debug-iphonesimulator/LuqmaUITests-Runner.app -- /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+** TEST SUCCEEDED **
+Test Case '-[LuqmaUITests.ScreensTests testAddMenu]' passed (161.223 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testBarcodeCheckAndGuide]' passed (50.975 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testCoach]' passed (72.260 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testEnglishDark]' passed (42.836 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testFirstRunAndLogFood]' passed (71.161 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testManage]' passed (104.329 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testMoreAndSync]' passed (94.493 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testRecipe]' passed (72.944 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testStepsGuide]' passed (71.351 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testTabs]' passed (103.127 seconds).
+Test Case '-[LuqmaUITests.ScreensTests testTypedPhrase]' passed (39.274 seconds).
+Test Suite 'All tests' passed at 2026-12-27 11:17:06.988.
+Test Suite 'LuqmaUITests.xctest' passed at 2026-12-27 11:17:06.988.
+Test Suite 'ScreensTests' passed at 2026-12-27 11:17:06.987.
